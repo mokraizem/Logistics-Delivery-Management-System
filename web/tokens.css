@@ -1,0 +1,85 @@
+:root {
+  color-scheme: light dark;
+
+  --ground: light-dark(#ecedee, #1b1c1e);
+  --surface: light-dark(#ffffff, #28292c);
+  --ink: light-dark(#1c1d1f, #f1f1f2);
+  --ink-2: light-dark(#55585d, #a9acb2);
+  --action: light-dark(#1c4fa8, #8db4f5);
+  --on-action: light-dark(#ffffff, #14233f);
+  --problem: light-dark(#b3261e, #ff9d94);
+  --separator: color-mix(in srgb, var(--ink) 12%, transparent);
+  --glass: color-mix(in srgb, var(--ground) 76%, transparent);
+
+  /* Shipment stages, after the copies of a multipart waybill. */
+  --copy-white: light-dark(#ffffff, #3b3d42);
+  --copy-yellow: light-dark(#f6e27a, #5c4f17);
+  --copy-blue: light-dark(#bfd9ee, #27465e);
+  --copy-green: light-dark(#c3e0c4, #2c4b34);
+  --copy-pink: light-dark(#f3bfcb, #63323f);
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 20px;
+  --s6: 24px;
+  --s8: 32px;
+
+  --r-panel: 28px;
+  --r-card: 20px;
+  --r-control: 8px;
+
+  --float: 0 1px 2px rgb(0 0 0 / 0.16), 0 12px 32px rgb(0 0 0 / 0.2);
+
+  font-family: "Overpass Variable", sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: var(--ground);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --glass: var(--ground);
+    --separator: var(--ink);
+    --ink-2: var(--ink);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+h1,
+h2,
+p,
+dl,
+dd {
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}

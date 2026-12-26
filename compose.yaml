@@ -1,0 +1,52 @@
+name: logistics-system
+
+services:
+  web:
+    build:
+      context: .
+      target: dev
+    ports:
+      - "127.0.0.1:5173:5173"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:5173').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    develop:
+      # Windows drives send no file-change events into containers, so Compose copies the files in.
+      watch:
+        - action: sync
+          path: ./web
+          target: /app/web
+        - action: sync+restart
+          path: ./vite.config.ts
+          target: /app/vite.config.ts
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+
+  # docker compose run --rm tools pnpm <command>
+  tools:
+    build:
+      context: .
+      target: dev
+    profiles: [tools]
+    volumes:
+      - .:/app
+      - /app/node_modules
+
+  # docker compose run --rm --build e2e
+  e2e:
+    build:
+      context: .
+      target: e2e
+    profiles: [e2e]
+    network_mode: service:web
+    depends_on:
+      web:
+        condition: service_healthy

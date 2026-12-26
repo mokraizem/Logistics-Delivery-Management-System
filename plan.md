@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **planning**. No application code exists yet. The tech stack below is a recommendation until Mohammed approves it.
+Status: **Phase 1 built, waiting for Mohammed to run it and approve the look.** The tech stack is approved.
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -31,11 +31,14 @@ This file is the single source of truth. Update it at the end of every step, bef
 | Date | Decision |
 |---|---|
 | 26 Dec 2026 | The nine rules above |
+| 26 Dec 2026 | Tech stack approved: React + Vite, Fastify, PostgreSQL, as in section 4 |
+| 26 Dec 2026 | Repository: github.com/mokraizem/Logistics-Delivery-Management-System |
+| 26 Dec 2026 | The dispatch board is the first real screen, because it has the most mouse interaction |
 
 ### Waiting for Mohammed
 | # | Question | What I assume until answered |
 |---|---|---|
-| Q1 | Do you approve the stack in section 4? | Yes, as recommended |
+| Q1 | Do you approve the look of the dispatch board, in light and dark? | Yes, unless you say otherwise |
 | Q2 | Who will use it: your own company, one client, or many companies sharing one system? | One company |
 | Q3 | Which country or city does it operate in? This decides the map data, the routing data, currency and address format. | Not set; needed before Phase 3 |
 | Q4 | Which languages? Is a right-to-left language such as Arabic needed? | English first, layout built so right-to-left can be added |
@@ -72,9 +75,9 @@ Warehouse floor, billing, customer accounts, reports beyond the basics, driver p
 
 ---
 
-## 4. Tech stack (recommended)
+## 4. Tech stack (approved 26 December 2026)
 
-Versions are the current stable releases, checked on the npm registry and container registries on 26 December 2026. They will be pinned exactly.
+Versions are the current stable releases, checked on the npm registry and container registries on 26 December 2026. They are pinned exactly. A package is installed only in the phase that first needs it, so Phase 1 has React, Vite, TypeScript, Motion, React Aria and the font. The font package is one release behind on purpose: the newest was less than a day old, and pnpm blocks releases that fresh as a safety measure.
 
 ### Front-end
 | Choice | Version | Why this one |
@@ -134,13 +137,14 @@ Node's built-in test runner for logic, Playwright 1.66.1 for mouse and keyboard 
 | Service | Image | Runs in |
 |---|---|---|
 | `web` | `node:26-bookworm-slim`, Vite dev server | development |
-| `api` | `node:26-bookworm-slim` | both |
-| `db` | `postgis/postgis:18-3.6` | both |
+| `api` | `node:26-bookworm-slim` | from Phase 2, both |
+| `db` | `postgis/postgis:18-3.6` | from Phase 2, both |
 | `caddy` | `caddy:2-alpine`, serves the built site, map file and API proxy | production, from Phase 6 |
 | `osrm` | `ghcr.io/project-osrm/osrm-backend:26.11.0-debian` | from Phase 4 |
 | `vroom` | `ghcr.io/vroom-project/vroom-docker:v1.15.0` | from Phase 4 |
 | `sim` | same image as `api`, runs one script that generates vehicle positions | from Phase 3, development and demo |
 | `tools` | same image as `web`, for installing packages, lint, tests, migrations | on demand |
+| `e2e` | `mcr.microsoft.com/playwright:v1.66.1-noble`, real browser tests of the mouse and keyboard | on demand |
 
 ### How it works on a Windows drive
 Docker's documentation says Linux containers receive file-change events only when the files live in the Linux file system, and that mounting a Windows drive is slower. The project must stay on `E:`, so:
@@ -150,12 +154,14 @@ Docker's documentation says Linux containers receive file-change events only whe
 - Watch copies in one direction only. Adding a package therefore goes through the `tools` service, which writes the updated lock file back to `E:`.
 - A `.gitattributes` file forces LF line endings, because Windows line endings break shell scripts inside Linux containers.
 
-### Commands Mohammed will use (from Phase 1)
+### Commands
 ```
-docker compose up --watch          start everything
-docker compose down                stop
-docker compose run --rm tools pnpm add <package>
-docker compose run --rm tools pnpm test
+docker compose up --watch                       start, then open http://localhost:5173
+docker compose down                             stop
+docker compose run --rm tools pnpm test         test the planning rules
+docker compose run --rm tools pnpm check        check types and code style
+docker compose run --rm --build e2e             test mouse and keyboard in a real browser
+docker compose run --rm tools pnpm add -E <package>
 ```
 
 ### Rules
@@ -170,7 +176,7 @@ Logistics System/
   api/       server, database schema, vehicle simulator script
   shared/    schemas used by both
 ```
-Folders for Caddy and map data are added in the phase that needs them.
+`e2e/` holds the browser tests. `api/`, `shared/` and the folders for Caddy and map data are added in the phase that needs them.
 
 ---
 
@@ -204,7 +210,7 @@ The look comes from the paperwork and signage of transport:
 - **Why not Apple's San Francisco font?** The license quoted on Apple's developer forum limits it to mock-ups of interfaces for Apple software. Using the system font instead would show a different typeface on Windows than on a Mac.
 - If Arabic is needed (Q4), a matching Arabic family is added, because Overpass has none.
 
-Working colors, contrast calculated; final values are settled in Phase 1 on real screens:
+Working colors, contrast calculated; the source of truth is `web/tokens.css`:
 
 | Role | Light | Dark |
 |---|---|---|
@@ -213,11 +219,11 @@ Working colors, contrast calculated; final values are settled in Phase 1 on real
 | Main text | `#1C1D1F` (14.4:1 on ground) | `#F1F1F2` (15.1:1) |
 | Secondary text | `#55585D` (6.1:1 on ground) | `#A9ACB2` (6.4:1 on surface) |
 | Action, stamp-ink blue | `#1C4FA8` (7.7:1 with white) | `#8DB4F5` (6.9:1 on surface) |
-| Problem | `#B3261E` (6.5:1 on surface) | set in Phase 1 |
-| Stage: confirmed and assigned, yellow copy | `#F6E27A` | set in Phase 1 |
-| Stage: moving, blue copy | `#BFD9EE` | set in Phase 1 |
-| Stage: delivered, green | `#C3E0C4` | set in Phase 1 |
-| Stage: held or failed, pink copy | `#F3BFCB` | set in Phase 1 |
+| Problem | `#B3261E` (6.5:1 on surface) | `#FF9D94` |
+| Stage: confirmed and assigned, yellow copy | `#F6E27A` | `#5C4F17` |
+| Stage: moving, blue copy | `#BFD9EE` | `#27465E` |
+| Stage: delivered, green | `#C3E0C4` | `#2C4B34` |
+| Stage: held or failed, pink copy | `#F3BFCB` | `#63323F` |
 
 Stages always carry a text label and a distinct shape as well, never color alone. Light is the default; dark follows the system setting because dispatch rooms run at night.
 
@@ -269,7 +275,7 @@ anime.js, Motion and GSAP can all animate the same element, and two libraries wr
 
 ### 7.2 Hard rules
 1. **One element, one owner.** Each animated element belongs to one library. If two effects are needed, nest two elements.
-2. **One clock.** GSAP's ticker drives Lenis (`autoRaf` off), as Lenis documents. anime.js has `useDefaultMainLoop = false` and `engine.update()`, so it can join the same ticker; confirmed in a Phase 1 test. Motion keeps its own loop because it can hand work to the browser compositor.
+2. **One clock.** GSAP's ticker drives Lenis (`autoRaf` off), as Lenis documents. anime.js has `useDefaultMainLoop = false` and `engine.update()`, so it joins the same ticker. **Tested on 26 December 2026:** GSAP's ticker drove Lenis and anime.js together correctly. The code is added with the first scrolling page, because the board does not scroll the page. Motion keeps its own loop because it can hand work to the browser compositor.
 3. **Only `transform` and `opacity`** for anything moving often. Never animate width, height, blur or CSS variables. Large layout changes go through Motion's layout feature.
 4. **Tables are the exception for dragging.** Rows dragged out of a table use React Aria, which includes the keyboard path.
 5. **Clean up.** GSAP through `useGSAP` with a scope, and `contextSafe` for handlers. anime.js through `createScope().revert()`. Three.js by disposing geometries, materials, textures and render targets.
@@ -344,7 +350,25 @@ P1 loads as a still image first, then becomes interactive, so the page is fast.
 
 The driver phone view (later) uses large buttons and no required gestures, with controls of at least 44 px.
 
-### 8.3 Signature moments
+### 8.3 The dispatch board as built (Phase 1)
+Orders are drawn as waybill slips with a tear-off stub, in the color of their stage. The line before a slip is the drive to it.
+
+| Mouse | Result |
+|---|---|
+| Drag a slip to a driver or another time | Plans it in 15-minute steps; the target shows where it lands, or why it cannot |
+| Drag to the waiting list | Takes it off the driver |
+| Drag the right end | Changes the time at the door |
+| Hover | Shows goods, expected time, drive and conflicts, and shades the expected window on the board |
+| Click, Ctrl or Shift click | Selects one or several; several move together |
+| Double click | Opens the order beside the board |
+| Right click, or "Move order" | Menu with drivers and their first free time |
+
+By keyboard: Enter opens, Space selects, Shift and arrows move, Ctrl+Z undoes, Escape cancels.
+**Refused:** overlap, overweight, outside working hours, time already passed, order on hold, on the road or delivered. **Allowed with a warning:** too little driving time, outside the time the customer expects.
+
+Limits for now: demo data, a fixed clock at 10:40, nothing is saved after a page reload, and drive times are estimates until OSRM arrives in Phase 4.
+
+### 8.4 Signature moments
 Only three places get a memorable animation; the rest stays quiet:
 1. **P1 / A7:** the trailer you can load yourself. The public opening uses the same 3D scene as the real tool.
 2. **P2:** the waybill travels with the parcel, and its colored copies separate at each handover.
@@ -362,7 +386,7 @@ Only three places get a memorable animation; the rest stays quiet:
 | First JavaScript, gzipped | under 150 KB | under 220 KB |
 | Dragging and map movement | 60 frames per second on a mid-range laptop | same |
 
-- These are our own targets, checked in Phase 1 against a first real build.
+- These are our own targets. **Phase 1 result**, production build in headless Chrome on the test machine with the processor slowed 4 times: first JavaScript 133 KB plus 42 KB of animation code loaded after; largest paint 0.4 s from a local server; slowest click 80 ms; dragging at 60 frames per second (median 16.6 ms, 95% under 22 ms); layout shift 0.003. To be repeated on Mohammed's PC.
 - Three.js and MapLibre never sit in the first download.
 - Live vehicle updates skip React and go straight to the map, at most four per second.
 - Long lists use React Aria's virtualizer.
@@ -416,10 +440,10 @@ Only three places get a memorable animation; the rest stays quiet:
 
 | Phase | Result | Finished when |
 |---|---|---|
-| **0 Plan** (now) | This file | Mohammed approves the stack and answers what he can |
-| **1 Foundation** | Docker setup, design tokens, one real screen in light and dark, shared animation clock | `docker compose up --watch` works on Mohammed's PC; visual direction approved |
+| **0 Plan** (done) | This file | Mohammed approves the stack and answers what he can |
+| **1 Foundation** (built, to be approved) | Docker setup, design tokens, dispatch board in light and dark with demo data | `docker compose up --watch` works on Mohammed's PC; visual direction approved |
 | **2 Core data** | Database, sign-in, roles, orders list and detail, demo data | An order can be created, edited and found |
-| **3 Dispatch** | Dispatch board, live map, simulator, exceptions, Today | An order can be dragged to a driver and followed on the map |
+| **3 Dispatch** | Dispatch board on real data, live map, simulator, exceptions, Today | An order can be dragged to a driver and followed on the map |
 | **4 Planning** | Route planner, 3D load planner, fleet, drivers | A route is optimized and a truck is loaded |
 | **5 Public site** | P1 to P6 and tracking | A customer can track a real order |
 | **6 Finish** | Reports, settings, performance, accessibility and slop checks, production setup | All budgets and checklists pass |
@@ -449,7 +473,9 @@ The public site comes after the system so it can show the real product instead o
 
 **Libraries:** [anime.js](https://animejs.com/) · [Motion](https://motion.dev/), [performance](https://motion.dev/docs/performance), [LazyMotion](https://motion.dev/docs/react-lazy-motion) · [GSAP](https://gsap.com/), [React](https://gsap.com/resources/React/), [license](https://gsap.com/standard-license) · [Lenis](https://lenis.dev/), [README](https://github.com/darkroomengineering/lenis) · [Three.js](https://threejs.org/), [WebGPURenderer](https://threejs.org/docs/pages/WebGPURenderer.html), [disposing objects](https://threejs.org/manual/pages/how-to-dispose-of-objects.html)
 
-Note: the anime.js website still showed version 4 in the copy I could read, while npm has 5.1.0. The version 5 facts here come from the published package. Its version 5 release notes must be read before Phase 1.
+**Phase 1 reading:** [anime.js 5.0.0 release notes](https://github.com/juliangarnier/anime/releases/tag/v5.0.0)
+
+Note: the anime.js website still showed version 4 in the copy I could read, while npm has 5.1.0. The version 5 facts here come from the published package. Its version 5 release notes were read on 26 December 2026; none of the breaking changes affects this plan.
 
 **AI slop:** [Merriam-Webster](https://www.merriam-webster.com/wordplay/word-of-the-year-2025/slop) · [AI slop web design guide](https://www.925studios.co/blog/ai-slop-web-design-guide) · [Catalog of AI design tells](https://github.com/funboy322/avoid-ai-design)
 
