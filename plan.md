@@ -1,0 +1,456 @@
+# Logistics & Delivery Management System: plan
+
+Last updated: 26 December 2026
+Status: **planning**. No application code exists yet. The tech stack below is a recommendation until Mohammed approves it.
+
+This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
+
+**Contents:** 1 Rules · 2 Decisions and open questions · 3 Assumed scope · 4 Tech stack · 5 Docker · 6 Design system · 7 Animation libraries · 8 Sections and interactions · 9 Performance · 10 No AI slop · 11 Build phases · 12 Risks · 13 Sources
+
+---
+
+## 1. Project rules (set by Mohammed)
+
+1. All project files live in `E:\Calude Work\Logistics System`.
+2. Claude never runs a git command. Every step ends with the exact commands for Mohammed to run.
+3. Plan the front-end and select the stack before building. Keep this file current.
+4. Cards, spacing and borders follow Apple's latest design system.
+5. Every section is interactive with the mouse: click, hover, double click, drag and drop, and so on.
+6. anime.js, Motion, GSAP, Lenis and Three.js are all used, each optimized and deliberately placed.
+7. Docker, and only Docker. Nothing is installed on the PC except Docker Desktop, git and an editor.
+8. The work must be nowhere near "AI slop".
+9. Use the ponytail skill: the smallest change that fully solves the task. No unrequested features, no spare abstractions, no dependency where the platform or an installed library already does the job. It never cuts validation, security, accessibility or anything Mohammed asked for.
+
+**Definition of done for any step:** it runs with Docker alone, the interactions listed for its sections work, the budgets in section 9 pass, the checklist in section 10 passes, this file is updated, and git commands are provided.
+
+---
+
+## 2. Decisions and open questions
+
+### Decided
+| Date | Decision |
+|---|---|
+| 26 Dec 2026 | The nine rules above |
+
+### Waiting for Mohammed
+| # | Question | What I assume until answered |
+|---|---|---|
+| Q1 | Do you approve the stack in section 4? | Yes, as recommended |
+| Q2 | Who will use it: your own company, one client, or many companies sharing one system? | One company |
+| Q3 | Which country or city does it operate in? This decides the map data, the routing data, currency and address format. | Not set; needed before Phase 3 |
+| Q4 | Which languages? Is a right-to-left language such as Arabic needed? | English first, layout built so right-to-left can be added |
+| Q5 | What is moved: parcels, pallets, full trucks, food? | Parcels and pallets, own fleet, last-mile and regional |
+| Q6 | Do you want a public website as well as the internal system? | Yes, a small one, plus shipment tracking |
+| Q7 | Is there a company name, logo or brand color? | None; the direction in 6.1 is used |
+| Q8 | Are real GPS devices or driver phones available? | No; a simulator produces vehicle positions |
+| Q9 | Where will it be hosted? | Undecided; the Docker setup keeps this open |
+
+---
+
+## 3. Scope (assumed, to be corrected)
+
+### People
+| Role | Main job in the system | Device |
+|---|---|---|
+| Dispatcher | Assign orders to drivers, react to problems | Desktop with mouse, all day |
+| Warehouse operator | Receive, stage and load goods | Desktop or tablet |
+| Manager | Watch service level and cost, spot trends | Desktop |
+| Driver | See stops, confirm delivery | Phone |
+| Customer | Track a shipment, request a delivery | Any |
+
+The dispatcher is the primary user. When two needs conflict, the dispatcher wins.
+
+### Shipment life cycle
+`Draft > Confirmed > Assigned > Picked up > In transit > Out for delivery > Delivered`
+Side states: `On hold`, `Failed attempt`, `Returned`, `Cancelled`.
+
+### First version
+Sign-in and roles, orders, dispatch board, live map with simulated vehicles, route planning, load planner, drivers and vehicles, exceptions, public tracking, small public site.
+
+### Later
+Warehouse floor, billing, customer accounts, reports beyond the basics, driver phone view with photo and signature, notifications, real GPS.
+
+---
+
+## 4. Tech stack (recommended)
+
+Versions are the current stable releases, checked on the npm registry and container registries on 26 December 2026. They will be pinned exactly.
+
+### Front-end
+| Choice | Version | Why this one |
+|---|---|---|
+| React | 19.3.1 | Motion, React Aria and TanStack all support it first-class |
+| TypeScript | 7.1.2 | Types shared between front-end and API |
+| Vite | 8.4.6 | Fast rebuilds, simple static output that any container can serve |
+| TanStack Router | 1.172.1 | Typed routes and per-route code splitting, which keeps Three.js and the map out of pages that do not use them |
+| TanStack Query | 5.108.10 | Server data, caching, optimistic updates with rollback for drag and drop |
+| React Aria Components | 1.23.0 | Unstyled and accessible. Also covers tables, column resizing, long lists and keyboard drag and drop, so no separate table library |
+| Plain CSS with CSS Modules | built into Vite | Our design tokens are CSS variables; no styling library and no default look to remove |
+| MapLibre GL | 6.23.1 | Open-source map, no API key |
+| Motion, GSAP, anime.js, Lenis, Three.js | see section 7 | Required by rule 6 |
+
+### Back-end
+| Choice | Version | Why this one |
+|---|---|---|
+| Node.js | 26 LTS (26.15.1) | One language across the project |
+| Fastify | 5.12.10 | Small, fast, built-in schema validation |
+| Zod | 4.6.7 | One schema validates forms and API |
+| Drizzle ORM | 0.45.4 | Close to SQL, which spatial queries need |
+| PostgreSQL + PostGIS | 18 + 3.6 | Orders and map geometry in one database |
+| Better Auth | 1.7.32 | Self-hosted sign-in and roles; its supported range includes this Drizzle version |
+| Server-Sent Events | built in | Vehicle positions flow one way, so WebSockets are not needed |
+
+### Maps and routing, all in containers
+| Choice | Version | Why this one |
+|---|---|---|
+| Protomaps PMTiles | pmtiles 4.5.0 | The whole regional map is one file we serve ourselves |
+| OSRM | 26.11.0 | Road distances and travel times |
+| VROOM | 1.15.0 | Assigns stops to vehicles in the best order |
+
+### Quality
+Node's built-in test runner for logic, Playwright 1.66.1 for mouse and keyboard flows, Biome 2.6.12 for lint and formatting, pnpm 12.31.0.
+
+### Left out by the ponytail rule
+| Left out | Used instead | Add it when |
+|---|---|---|
+| Tailwind | Plain CSS variables and CSS Modules | Not planned |
+| TanStack Table and Virtual | React Aria's table and virtualizer | The orders table proves too slow or limited |
+| Zustand | React state and context | Shared state becomes hard to follow |
+| Vitest | Node's test runner | Component tests are needed |
+| Separate packages in a monorepo | One `package.json`, three folders | Never, for this size |
+
+### Considered and not chosen
+- **Next.js 16.** Strong for content sites. Most of this product sits behind a sign-in and runs in the browser (map, boards, 3D), so server rendering adds complexity for little gain. If the public site becomes large and search ranking matters, this is the choice to revisit.
+- **React Three Fiber.** We have one 3D scene, reused in two places, and maybe a second later. Plain Three.js behind one small React wrapper is lighter and lets us control exactly when a frame is drawn.
+- **Prisma 8.** Better Auth 1.7.32 lists support up to Prisma 7.
+- **Redis or Valkey.** Postgres can publish live updates for one API container. Add one only when a second API container is needed.
+- **Public OpenFreeMap server.** Free for commercial use, but offers no uptime guarantee and sits outside our Docker setup.
+
+---
+
+## 5. Docker environment
+
+### Containers
+| Service | Image | Runs in |
+|---|---|---|
+| `web` | `node:26-bookworm-slim`, Vite dev server | development |
+| `api` | `node:26-bookworm-slim` | both |
+| `db` | `postgis/postgis:18-3.6` | both |
+| `caddy` | `caddy:2-alpine`, serves the built site, map file and API proxy | production, from Phase 6 |
+| `osrm` | `ghcr.io/project-osrm/osrm-backend:26.11.0-debian` | from Phase 4 |
+| `vroom` | `ghcr.io/vroom-project/vroom-docker:v1.15.0` | from Phase 4 |
+| `sim` | same image as `api`, runs one script that generates vehicle positions | from Phase 3, development and demo |
+| `tools` | same image as `web`, for installing packages, lint, tests, migrations | on demand |
+
+### How it works on a Windows drive
+Docker's documentation says Linux containers receive file-change events only when the files live in the Linux file system, and that mounting a Windows drive is slower. The project must stay on `E:`, so:
+
+- Use **Compose Watch**: `docker compose up --watch` copies changed files into the container, and hot reload works without slow polling.
+- `node_modules` stays inside the container and is never synced.
+- Watch copies in one direction only. Adding a package therefore goes through the `tools` service, which writes the updated lock file back to `E:`.
+- A `.gitattributes` file forces LF line endings, because Windows line endings break shell scripts inside Linux containers.
+
+### Commands Mohammed will use (from Phase 1)
+```
+docker compose up --watch          start everything
+docker compose down                stop
+docker compose run --rm tools pnpm add <package>
+docker compose run --rm tools pnpm test
+```
+
+### Rules
+Multi-stage builds, non-root user, health checks on every service, exact image versions, secrets only in `.env` (ignored by git, with a committed `.env.example`), database in a named volume.
+
+### Planned folders
+```
+Logistics System/
+  plan.md  package.json  compose.yaml  Dockerfile
+  .env.example  .gitignore  .gitattributes  .dockerignore
+  web/       routes, shared components, tokens.css, motion clock, 3D scenes
+  api/       server, database schema, vehicle simulator script
+  shared/    schemas used by both
+```
+Folders for Caddy and map data are added in the phase that needs them.
+
+---
+
+## 6. Design system
+
+### 6.0 What Apple currently says
+The latest version is the **27 generation**: Liquid Glass, introduced in 2025 and refined at WWDC in June 2026. Design kits for iOS, iPadOS and macOS 27 were released on 23 June 2026, and the Layout guidelines were last revised on 9 September 2026.
+
+| Apple's guidance | What we do |
+|---|---|
+| Liquid Glass is for controls and navigation. "Don't use Liquid Glass in the content layer." | Glass only on the sidebar, toolbar, menus and popovers. **Cards are never glass.** |
+| Use glass sparingly | At most three glass surfaces visible at once |
+| Concentric shapes: inner radius = parent radius minus padding | Radii are calculated from the parent, never picked by eye |
+| Mini, small and medium controls on macOS are rounded rectangles; large ones are capsules | Same rule. Capsules are the exception, not the default |
+| A box uses a visible border **or** a background color | A card gets one of them, not both, and no shadow |
+| Avoid nested boxes; use padding and alignment for subgroups | No card inside a card |
+| Keep a box small relative to its container | Tables, maps and boards sit directly on the page, not in a card |
+| Express hierarchy with layout and grouping, not decoration | Space first, separator second, box last |
+| macOS 27: sidebars reach the window edge; a uniform toolbar with a hard scroll edge where there is free-floating text | Same for our app shell |
+| macOS controls: 28 pt default, 20 pt minimum. About 12 pt around bezeled controls, 24 pt around unbezeled ones | Used directly for control size and spacing |
+| Avoid motion on frequent interactions; let people cancel it; make it optional | Basis of section 7 |
+| Drag and drop: drag image after about 3 pt, show valid targets, allow undo, offer another way | Basis of section 8 |
+
+**Important:** Apple does not publish one official card radius or a full web spacing scale. The numbers in 6.2 to 6.4 are ours, derived from the rules above. We follow the system's logic and do not copy Apple's product look, icons or fonts.
+
+### 6.1 Visual direction (proposal)
+The look comes from the paperwork and signage of transport:
+
+- **Color from multipart waybills.** Consignment notes are printed as stacked copies in white, yellow, pink and blue. Those copy colors become the shipment stage colors. Everything else is neutral, so color on screen always means something.
+- **Type from road signs.** Overpass is an open-source family inspired by Highway Gothic, the lettering of US road signs. It has a variable weight, suits numbers and place names, and may be shipped with the site.
+- **Why not Apple's San Francisco font?** The license quoted on Apple's developer forum limits it to mock-ups of interfaces for Apple software. Using the system font instead would show a different typeface on Windows than on a Mac.
+- If Arabic is needed (Q4), a matching Arabic family is added, because Overpass has none.
+
+Working colors, contrast calculated; final values are settled in Phase 1 on real screens:
+
+| Role | Light | Dark |
+|---|---|---|
+| Page ground | `#ECEDEE` | `#1B1C1E` |
+| Surface | `#FFFFFF` | `#28292C` |
+| Main text | `#1C1D1F` (14.4:1 on ground) | `#F1F1F2` (15.1:1) |
+| Secondary text | `#55585D` (6.1:1 on ground) | `#A9ACB2` (6.4:1 on surface) |
+| Action, stamp-ink blue | `#1C4FA8` (7.7:1 with white) | `#8DB4F5` (6.9:1 on surface) |
+| Problem | `#B3261E` (6.5:1 on surface) | set in Phase 1 |
+| Stage: confirmed and assigned, yellow copy | `#F6E27A` | set in Phase 1 |
+| Stage: moving, blue copy | `#BFD9EE` | set in Phase 1 |
+| Stage: delivered, green | `#C3E0C4` | set in Phase 1 |
+| Stage: held or failed, pink copy | `#F3BFCB` | set in Phase 1 |
+
+Stages always carry a text label and a distinct shape as well, never color alone. Light is the default; dark follows the system setting because dispatch rooms run at night.
+
+### 6.2 Spacing
+Base 4. Steps: `4, 8, 12, 16, 20, 24, 32, 48, 64, 96`.
+- 8 inside a control group, 12 between bezeled controls, 24 between unbezeled controls.
+- 12 card padding when dense, 20 when it holds reading content.
+- 32 between groups, 64 or more between public-site sections. Spacing varies on purpose to show what belongs together.
+
+### 6.3 Corners
+| Level | Radius |
+|---|---|
+| Panel or sheet | 28 |
+| Card on a page | 20 |
+| Anything inside | parent radius minus parent padding, minimum 6 |
+| Small and medium control | 8, or concentric when near a corner |
+| Large control | capsule |
+
+Example: a card at 20 with padding 12 gives inner corners of 8. In CSS: `max(6px, calc(var(--parent-radius) - var(--parent-padding)))`.
+
+### 6.4 Borders and depth
+- Separators: 1px, main text color at 12% opacity. Between rows and groups, not around everything.
+- White card on grey ground: no border. White card on white ground: 1px border.
+- Shadow only on things that truly float: a dragged item, a menu, a sheet.
+- With "increase contrast", separators become solid and glass gains a border. With "reduce transparency", glass becomes opaque.
+
+### 6.5 Text sizes
+Based on Apple's macOS styles (body 13/16, title 3 15/20, title 2 17/22, title 1 22/26, large title 26/32).
+- Dense tables 13/18. Reading text 15/22. Nothing below 11.
+- Public site adds two display sizes, 40/44 and 64/66.
+- Numbers use tabular figures so columns align. Sentence case everywhere. Text scales to 200%.
+
+---
+
+## 7. Animation libraries
+
+### 7.1 One job each
+anime.js, Motion and GSAP can all animate the same element, and two libraries writing one `transform` will fight. So each has its own territory:
+
+| Library | Version, license | Its job here | Never used for |
+|---|---|---|---|
+| **Lenis** | 1.3.32, MIT | Smooth scrolling of long pages: public site, tracking page, reports | Tables, boards, maps, side panels; these keep native scrolling |
+| **GSAP** | 3.15.1, free GSAP license | Anything tied to scroll position, and long multi-step sequences: ScrollTrigger, MotionPath | Mounting, unmounting or reordering React components |
+| **Motion** | 15.0.3, MIT | Interface state: panels opening, cards changing column, list reorder, dragging on boards and lists, press feedback | Scroll stories, SVG drawing |
+| **anime.js** | 5.1.0, MIT | SVG: drawing route lines, moving a marker along a path, changing stage symbols, chart transitions, and the draggable time scrubber | React layout, page scroll |
+| **Three.js** | 0.188.0 (r188), MIT | Real 3D where depth carries information: truck loading, public opening, later the warehouse | Decoration behind content |
+
+**Reading of rule 6:** all five are used across the product, and every section has a deliberate choice. We do not force all five into every section, because that would break both "optimized" and "no slop".
+
+### 7.2 Hard rules
+1. **One element, one owner.** Each animated element belongs to one library. If two effects are needed, nest two elements.
+2. **One clock.** GSAP's ticker drives Lenis (`autoRaf` off), as Lenis documents. anime.js has `useDefaultMainLoop = false` and `engine.update()`, so it can join the same ticker; confirmed in a Phase 1 test. Motion keeps its own loop because it can hand work to the browser compositor.
+3. **Only `transform` and `opacity`** for anything moving often. Never animate width, height, blur or CSS variables. Large layout changes go through Motion's layout feature.
+4. **Tables are the exception for dragging.** Rows dragged out of a table use React Aria, which includes the keyboard path.
+5. **Clean up.** GSAP through `useGSAP` with a scope, and `contextSafe` for handlers. anime.js through `createScope().revert()`. Three.js by disposing geometries, materials, textures and render targets.
+6. **Reduced motion.** Lenis handles it by default. GSAP uses `matchMedia`, Motion uses `MotionConfig`, anime.js uses scope media queries, Three.js shows a still frame.
+7. **Frequent actions feel instant.** Selecting a row or opening a menu does not wait for animation. Every animation can be interrupted.
+8. **No bounce.** Durations: 120 ms feedback, 200 ms small change, 320 ms panel, up to 600 ms for a one-time moment.
+
+### 7.3 Loading cost
+Measured on 26 December 2026 by bundling each published package with esbuild, minified and gzipped, without React:
+
+| Import | Size | When it loads |
+|---|---|---|
+| Motion via `LazyMotion` and `m` | 5 KB first, 53 KB in total | first part at start, rest after first paint |
+| GSAP core + ScrollTrigger | 45 KB | scrolling pages only |
+| GSAP core + ScrollTrigger + Draggable + MotionPath | 65 KB | for comparison; Draggable is not needed |
+| anime.js animate, timeline, SVG, text | 25 KB | pages with SVG animation |
+| anime.js Draggable | 22 KB, partly shared with the row above | pages with the time scrubber |
+| Lenis | 7 KB | scrolling pages only |
+| Three.js, WebGL renderer | 137 KB | when a 3D scene is about to be visible |
+| Three.js, WebGPU renderer | 230 KB | not used in version one |
+| MapLibre | 263 KB | map pages only |
+
+We start with the WebGL renderer: it is about 93 KB smaller, and our scenes are simple.
+
+### 7.4 Three.js rules
+Draw a frame only when something changes. One instanced mesh for repeated boxes. Pixel ratio capped at 2. Stop when off-screen or the tab is hidden. At most one 3D canvas alive at a time. Every 3D view has a table equivalent, and falls back to it if WebGL is missing.
+
+### 7.5 License note
+GSAP is free for commercial use. Its license forbids using it inside a tool that lets people build animations without code in competition with Webflow. This project does nothing like that.
+
+---
+
+## 8. Sections and mouse interactions
+
+**Rules for all sections**
+- Each interaction does a job. A hover reveals information or shows what a click will do.
+- Double click is always a shortcut; the same action is also available by single click or menu.
+- Every drag also has a menu command ("Assign to...", "Move to...") and works by keyboard.
+- Every drop can be undone, and rejected drops say why.
+- Right click opens the same menu as the "More" button.
+
+### 8.1 Public site
+| Section | Purpose | Click | Hover | Double click | Drag | Libraries |
+|---|---|---|---|---|---|---|
+| P1 Opening | Show the real product idea: one trailer being loaded | Pick a box to see its shipment | Box shows destination and weight | Reset the view | Turn the trailer; move a box and see the load balance change | Three.js, Motion |
+| P2 A shipment's day | Follow one parcel from order to door | Jump to a stage | Stage shows time and who handled it | Replay the stage | Drag the parcel along the route line | GSAP + Lenis, anime.js for the line |
+| P3 Coverage | Where we deliver and how fast | Choose an area | Area shows delivery time | Zoom to area | Move the map; drag a pin to test an address | MapLibre, anime.js |
+| P4 Track a shipment | Get an answer in one step | Open the result | Event shows exact time and place | Copy the tracking number | Drag the time scrubber through the journey | anime.js, Motion |
+| P5 Request a delivery | Short form with live estimate | Choose size and time | Size compares to a familiar object | Fill with the last address | Drag pickup and drop-off to swap them; drag stops to reorder | Motion |
+| P6 Contact and footer | Reach a person | Open contact options | Depot shows opening hours | Copy the phone number or address | Drag the day slider to see opening hours | Motion |
+
+P1 loads as a still image first, then becomes interactive, so the page is fast.
+
+### 8.2 The system
+| Section | Purpose | Click | Hover | Double click | Drag | Libraries |
+|---|---|---|---|---|---|---|
+| A0 Sign in | Get in | Sign in, show password | Field help | Select the whole field | Drag the lane marker to preview day or night appearance | Motion |
+| A1 Today | "What needs me now?" A ranked list of problems, then today's timeline | Open the problem beside the list | Show affected orders on the timeline | Open the full order | Drag a problem to a person; drag the time cursor | Motion, anime.js |
+| A2 Orders | Find and edit any order | Select, sort, filter | Preview route and last event | Edit the cell in place | Resize columns; drag rows to a driver | React Aria for the drag, Motion for panels |
+| A3 Order detail | Whole story of one order | Expand an event | Event highlights its point on the map | Edit a field | Reorder stops; drop files as documents | Motion, anime.js, Lenis |
+| A4 Dispatch board | Drivers as rows, hours as columns | Select a job | Show travel time and conflicts | Open the job | Move a job between drivers or times; stretch its end; select several and move together | Motion |
+| A5 Live map | Where everything is | Follow a vehicle | Speed, next stop, arrival time | Zoom to the vehicle | Draw an area to select; drop an order on a vehicle; scrub back in time | MapLibre, anime.js, Motion |
+| A6 Route planner | Better stop order | Select a stop | Show the detour cost | Lock a stop in place | Reorder stops; pull the route line through another point | MapLibre, anime.js, Motion |
+| A7 Load planner | Fit goods in the vehicle, last out first in | Select a box | Order, weight, stop number | Rotate the box | Place boxes in 3D; turn the view | Three.js, Motion |
+| A8 Fleet | Vehicle condition and availability | Open a vehicle | Next service and current load | Edit details | Drag a vehicle to a maintenance day | Motion |
+| A9 Drivers | Shifts, hours, documents | Open a driver | Hours left today | Edit the shift | Stretch or move a shift; swap two drivers | Motion |
+| A10 Exceptions | Late, damaged, failed, on hold | Open with suggested fix | Show the cause chain | Assign to me | Drag between "New, Working, Solved" | Motion, anime.js |
+| A14 Reports | Service level, cost, delay causes | Filter by a mark | Exact values | Open the underlying orders | Select a time range on the chart | anime.js, Lenis, GSAP for the pinned summary |
+| A15 Settings | Zones, roles, working hours | Change a setting | Show who is affected | Rename in place | Reorder rules by priority; edit zone corners | Motion, MapLibre |
+
+**Warehouse, customers and billing (later):** their interactions are designed when they are scheduled. The warehouse view is expected to reuse the Three.js scene code from A7.
+
+The driver phone view (later) uses large buttons and no required gestures, with controls of at least 44 px.
+
+### 8.3 Signature moments
+Only three places get a memorable animation; the rest stays quiet:
+1. **P1 / A7:** the trailer you can load yourself. The public opening uses the same 3D scene as the real tool.
+2. **P2:** the waybill travels with the parcel, and its colored copies separate at each handover.
+3. **A6:** after optimization, the old route redraws into the new one, so the saving is visible.
+
+---
+
+## 9. Performance budgets
+
+| Measure | Public site | System |
+|---|---|---|
+| Largest contentful paint | under 2.0 s | under 2.5 s |
+| Interaction to next paint | under 200 ms | under 200 ms, goal 100 |
+| Layout shift | under 0.05 | under 0.05 |
+| First JavaScript, gzipped | under 150 KB | under 220 KB |
+| Dragging and map movement | 60 frames per second on a mid-range laptop | same |
+
+- These are our own targets, checked in Phase 1 against a first real build.
+- Three.js and MapLibre never sit in the first download.
+- Live vehicle updates skip React and go straight to the map, at most four per second.
+- Long lists use React Aria's virtualizer.
+- No glass blur over the moving map; map controls use a near-solid surface.
+- Fonts: only the needed character sets, preloaded.
+
+---
+
+## 10. Staying away from AI slop
+
+**The term.** Merriam-Webster made "slop" its 2025 Word of the Year: "digital content of low quality that is produced usually in quantity by means of artificial intelligence." In web design it means pages that look alike because nobody chose anything: the tool's defaults were left in.
+
+**Our test:** *would this look the same for any other company?* If yes, redo it.
+
+### Checklist, run at the end of every step
+**Look**
+- [ ] No purple or indigo gradients, gradient text, glowing blobs or grid backdrops
+- [ ] None of the "tasteful" defaults either: cream with terracotta, near-black with one neon accent, navy and slate, emerald as the only accent, a flat bright color flooding the opening
+- [ ] Font is not Inter, Geist, Space Grotesk or the plain system font
+- [ ] No glass on content, no shadow on every card, no single radius everywhere
+- [ ] No colored stripe on card edges, icon in a tinted square, or pill label above headings
+
+**Layout**
+- [ ] No centered hero followed by three icon cards
+- [ ] No row of four number cards with "+20% from last month"
+- [ ] No card inside a card
+- [ ] The first screen answers this user's main question
+
+**Motion**
+- [ ] No identical fade-up on every section
+- [ ] No counting numbers, typing headlines, pulsing dots, logo strips or cards that all lift on hover
+- [ ] Works with reduced motion
+
+**Words**
+- [ ] No "seamless", "elevate", "powerful", "next-generation"; no invented customers, reviews or statistics
+- [ ] Buttons name the action: "Assign driver", not "Get started"
+- [ ] Errors say what failed and what to do next
+- [ ] Empty screens show what will appear and the one action that fills it
+- [ ] Demo data is realistic and clearly marked as demo
+
+**Craft**
+- [ ] Every control has hover, focus, pressed, disabled, loading and error states
+- [ ] Contrast at least 4.5:1; whole flow works by keyboard
+- [ ] Icons are one consistent set, with transport symbols drawn for this project
+- [ ] No leftover starter files, template text or unused code
+- [ ] Ponytail check: nothing built that nobody asked for; new logic has one small test
+
+---
+
+## 11. Build phases
+
+| Phase | Result | Finished when |
+|---|---|---|
+| **0 Plan** (now) | This file | Mohammed approves the stack and answers what he can |
+| **1 Foundation** | Docker setup, design tokens, one real screen in light and dark, shared animation clock | `docker compose up --watch` works on Mohammed's PC; visual direction approved |
+| **2 Core data** | Database, sign-in, roles, orders list and detail, demo data | An order can be created, edited and found |
+| **3 Dispatch** | Dispatch board, live map, simulator, exceptions, Today | An order can be dragged to a driver and followed on the map |
+| **4 Planning** | Route planner, 3D load planner, fleet, drivers | A route is optimized and a truck is loaded |
+| **5 Public site** | P1 to P6 and tracking | A customer can track a real order |
+| **6 Finish** | Reports, settings, performance, accessibility and slop checks, production setup | All budgets and checklists pass |
+| **Later** | Warehouse, billing, customers, driver phone view, real GPS | Agreed separately |
+
+The public site comes after the system so it can show the real product instead of invented pictures.
+
+---
+
+## 12. Risks
+
+| Risk | Answer |
+|---|---|
+| Three animation libraries fight over one element | Territories in 7.1, one owner per element, checked in review |
+| Five libraries make pages heavy | Loaded per page, with the budgets in section 9 |
+| Slow files on the Windows drive | Compose Watch, tested first in Phase 1 |
+| Map and routing data can be large and memory-hungry | Only the region from Q3; its size is measured before we commit |
+| Apple's look copied too literally | We use its rules for structure; color and type come from transport |
+| "Every section interactive" turns into noise | Every interaction in section 8 must have a purpose |
+| Scope is large | Phases deliver something usable each time |
+
+---
+
+## 13. Sources (read 26 December 2026)
+
+**Apple:** [Materials](https://developer.apple.com/design/human-interface-guidelines/materials) · [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) · [Boxes](https://developer.apple.com/design/human-interface-guidelines/boxes) · [Typography](https://developer.apple.com/design/human-interface-guidelines/typography) · [Motion](https://developer.apple.com/design/human-interface-guidelines/motion) · [Drag and drop](https://developer.apple.com/design/human-interface-guidelines/drag-and-drop) · [Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility) · [Get to know the new design system, WWDC25](https://developer.apple.com/videos/play/wwdc2025/356/) · [Modernize your AppKit app, WWDC26](https://developer.apple.com/videos/play/wwdc2026/289/) · [Version 27 design kits](https://developer.apple.com/news/?id=e2lxw9l1) · [macOS 27 changes, Cult of Mac](https://www.cultofmac.com/news/liquid-glass-changes-ios-27-macos-27) · [Font license discussion](https://developer.apple.com/forums/thread/127350)
+
+**Libraries:** [anime.js](https://animejs.com/) · [Motion](https://motion.dev/), [performance](https://motion.dev/docs/performance), [LazyMotion](https://motion.dev/docs/react-lazy-motion) · [GSAP](https://gsap.com/), [React](https://gsap.com/resources/React/), [license](https://gsap.com/standard-license) · [Lenis](https://lenis.dev/), [README](https://github.com/darkroomengineering/lenis) · [Three.js](https://threejs.org/), [WebGPURenderer](https://threejs.org/docs/pages/WebGPURenderer.html), [disposing objects](https://threejs.org/manual/pages/how-to-dispose-of-objects.html)
+
+Note: the anime.js website still showed version 4 in the copy I could read, while npm has 5.1.0. The version 5 facts here come from the published package. Its version 5 release notes must be read before Phase 1.
+
+**AI slop:** [Merriam-Webster](https://www.merriam-webster.com/wordplay/word-of-the-year-2025/slop) · [AI slop web design guide](https://www.925studios.co/blog/ai-slop-web-design-guide) · [Catalog of AI design tells](https://github.com/funboy322/avoid-ai-design)
+
+**Docker and maps:** [Compose Watch](https://docs.docker.com/compose/how-tos/file-watch/) · [Docker on WSL](https://docs.docker.com/desktop/features/wsl/best-practices/) · [OpenFreeMap](https://openfreemap.org) · [Protomaps](https://protomaps.com/)
