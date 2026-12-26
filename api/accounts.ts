@@ -226,7 +226,7 @@ export async function seedAccounts(accounts: Account[]) {
 }
 
 /** Brings the demo day up to today, so there is always work to look at. */
-async function refresh() {
+export async function refresh() {
   await platform
     .update(order)
     .set({ day: today() })

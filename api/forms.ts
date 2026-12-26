@@ -14,6 +14,13 @@ export const NewCompany = z.object({ name, adminName: name, adminEmail: email, p
 export const CompanyChange = z
   .object({ name, plan: z.enum(PLANS), paidUntil: z.iso.date(), active: z.boolean() })
   .partial();
+const most = z.int().min(1).max(1_000_000).nullable();
+const dirhams = z.int().min(0).max(1_000_000);
+export const PlanChange = z.object({
+  price: dirhams,
+  ...{ people: most, vehicles: most, orders: most },
+});
+export const NewPayment = z.object({ months: z.int().min(1).max(36), amount: dirhams });
 export const NewPerson = z.object({ name, email, role: z.enum(COMPANY_ROLES), password });
 export const PersonChange = z
   .object({ name, role: z.enum(COMPANY_ROLES), active: z.boolean() })

@@ -2,6 +2,8 @@
 
 ## The app
 
+Online: https://mokraizem-logestics.vercel.app
+
 These open on the PC where the app is running.
 
 - Sign in: http://localhost:5173/

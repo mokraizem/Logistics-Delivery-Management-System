@@ -42,6 +42,25 @@ export const company = pgTable('company', {
   shiftTo: integer('shift_to').notNull().default(1020),
 });
 
+export const plan = pgTable('plan', {
+  id: text({ enum: PLANS }).primaryKey(),
+  price: integer().notNull(),
+  people: integer(),
+  vehicles: integer(),
+  orders: integer(),
+  example: boolean().notNull().default(true),
+});
+
+export const payment = pgTable('payment', {
+  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  companyId: uuid('company_id').notNull(),
+  at: at('at').notNull().defaultNow(),
+  months: integer().notNull(),
+  amount: integer().notNull(),
+  paidFrom: date('paid_from').notNull(),
+  paidUntil: date('paid_until').notNull(),
+});
+
 export const user = pgTable('user', {
   id: id(),
   name: text().notNull(),

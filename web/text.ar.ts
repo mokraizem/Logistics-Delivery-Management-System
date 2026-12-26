@@ -1,5 +1,6 @@
 import { clock } from '../shared/clock.ts';
 import { PLACES } from '../shared/places.ts';
+import { LIMITS, type Limit } from '../shared/subscription.ts';
 import { date, inWords, kg, type Text } from './text.ts';
 
 /** Keeps a Latin name in one piece inside a right-to-left sentence. */
@@ -20,6 +21,12 @@ const orders = (ids: number[]) =>
 const minutes = (n: number) => count(n, 'دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة', 'دقيقة');
 const hoursAr = (n: number) =>
   n < 60 ? minutes(n) : `${Math.floor(n / 60)} س${n % 60 ? ` ${n % 60} د` : ''}`;
+
+const LIMIT: Record<Limit, (n: number) => string> = {
+  people: (n) => count(n, 'موظف واحد', 'موظفان', 'موظفين', 'موظفًا', 'موظف'),
+  vehicles: (n) => count(n, 'مركبة واحدة', 'مركبتان', 'مركبات', 'مركبة', 'مركبة'),
+  orders: (n) => `${count(n, 'طلب واحد', 'طلبان', 'طلبات', 'طلبًا', 'طلب')} شهريًا`,
+};
 
 export const ar: Text = {
   language: 'العربية',
@@ -185,6 +192,7 @@ export const ar: Text = {
     yourself: 'لا يمكنك تغيير دورك أو إغلاق حسابك بنفسك.',
     changed: 'غيّر شخص آخر هذا للتو. راجعه مجددًا قبل المتابعة.',
     taken: 'يوجد شيء على هذا الرف.',
+    full: 'لا مكان للمزيد في خطة شركتك. يجد مدير الشركة حدودها في الإعدادات.',
     wrong_password: 'كلمة المرور الحالية غير صحيحة.',
     no_driver: 'لا سائق يأخذ هذا بعد. يحتاج إلى طلب مسند إلى سائق.',
     no_time: 'لا يتسع يوم السائق لهذا الطلب. لوحة التوزيع توضح السبب.',
@@ -677,6 +685,10 @@ export const ar: Text = {
     name: 'اسم الشركة',
     save: 'حفظ',
     saved: 'حُفظ',
+    subscription: (plan) => `خطتك هي ${plan}`,
+    noSale: 'لتغيير الخطة أو الدفع، تواصل مع القائمين على المنصة.',
+    use: { people: 'الموظفون', vehicles: 'المركبات', orders: 'الطلبات الجديدة هذا الشهر' },
+    of: (used, most) => (most === null ? `${kg(used)}، بلا حد` : `${kg(used)} من ${kg(most)}`),
     password: 'كلمة مرورك',
     current: 'كلمة المرور الحالية',
     next: 'كلمة المرور الجديدة، 12 حرفًا أو أكثر',
@@ -821,15 +833,40 @@ export const ar: Text = {
     add: 'إضافة شركة',
     empty: 'لا توجد شركة على هذه الخطة',
     people: (n) => count(n, 'شخص واحد', 'شخصان', 'أشخاص', 'شخصًا', 'شخص'),
-    paidUntil: (date) => `مدفوع حتى ${date}`,
     ended: (date) => `انتهى في ${date}`,
     closed: 'أغلقتها أنت',
     company: 'اسم الشركة',
     plan: 'الخطة',
-    until: 'مدفوع حتى',
+    end: 'مدفوع حتى',
+    until: (date) => `مدفوع حتى ${date}`,
     open: 'يمكن لأشخاص هذه الشركة تسجيل الدخول',
     adminName: 'اسم أول مدير للشركة',
     adminEmail: 'البريد الإلكتروني لمدير الشركة',
+    aed: (n) => `${kg(n)} درهم`,
+    income: (n) => `تدرّ الاشتراكات ${kg(n)} درهم شهريًا.`,
+    price: (n) => (n ? `${kg(n)} درهم شهريًا` : 'مجانًا'),
+    allows: (p) =>
+      LIMITS.some((what) => p[what] !== null)
+        ? LIMITS.flatMap((what) => (p[what] === null ? [] : [LIMIT[what](p[what])])).join('، ')
+        : 'بلا حدود',
+    example: 'مثال، انقر لتحديد قيمك',
+    change: (plan) => `تعديل خطة ${plan}`,
+    over: (what, used, most) => `${LIMIT[what](used)}، والخطة تسمح بـ ${kg(most)}`,
+    priceOf: 'السعر الشهري بالدرهم',
+    most: {
+      people: 'أقصى عدد للموظفين، دون العملاء',
+      vehicles: 'أقصى عدد للمركبات',
+      orders: 'أقصى عدد للطلبات الجديدة شهريًا',
+    },
+    noLimit: 'بلا حد',
+    limitHelp: 'الشركة التي تجاوزت الحد تحتفظ بكل ما لديها، لكنها لا تضيف المزيد حتى يتوفر مكان.',
+    payments: 'المدفوعات',
+    months: 'الأشهر',
+    amount: 'المبلغ بالدرهم',
+    record: 'تسجيل الدفعة',
+    received: (company, n) => `دفعت ${q(company)} ${kg(n)} درهم`,
+    takenBack: 'أُلغيت الدفعة',
+    noPayments: 'لا دفعات مسجلة بعد',
   },
 
   people: {

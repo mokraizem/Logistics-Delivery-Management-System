@@ -20,13 +20,15 @@ export type Item = {
   stage?: Stage;
   actions?: { text: string; go: () => void }[];
 };
+/** What a list itself stands for, such as the price of a plan. A click changes it. */
+export type About = { text: string; mark?: string; label: string; go: () => void };
 export type Note = { text: string; problem?: boolean; undo?: () => void } | null;
 
 type Props = {
   title: string;
   help: string;
   empty: string;
-  lists: { id: string; name: string }[];
+  lists: { id: string; name: string; about?: About }[];
   items: Item[];
   open: string | null;
   note: Note;
@@ -100,7 +102,7 @@ function List({
   onLight,
 }: Pick<Props, 'items' | 'empty' | 'open' | 'onOpen' | 'onMove' | 'place'> &
   Pick<PlaceProps, 'lit' | 'onLight'> & {
-    list: { id: string; name: string };
+    list: { id: string; name: string; about?: About };
   }) {
   const { dragAndDropHooks } = useDragAndDrop({
     getItems: (keys) => [...keys].map((id) => ({ item: String(id) })),
@@ -117,6 +119,17 @@ function List({
       <h2>
         {list.name} <span>{items.length}</span>
       </h2>
+      {list.about && (
+        <button
+          type="button"
+          className={css.about}
+          title={list.about.label}
+          onClick={list.about.go}
+        >
+          {list.about.text}
+          {list.about.mark && <mark>{list.about.mark}</mark>}
+        </button>
+      )}
       <GridList
         aria-label={list.name}
         className={css.list ?? ''}

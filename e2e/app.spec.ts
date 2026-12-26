@@ -55,6 +55,28 @@ test.describe('Super Admin', () => {
     await expect(page.getByRole('grid', { name: 'Trial' }).getByText('Jebel Ali')).toBeVisible();
   });
 
+  test('writes down a payment, takes it back, and sets the limits of a plan', async ({ page }) => {
+    await page.goto('/companies');
+    await page.getByRole('row', { name: 'Jebel Ali Pallets' }).click();
+    const until = page.getByLabel('Paid until');
+    const before = await until.inputValue();
+    await page.getByLabel('Months').selectOption('12');
+    await page.getByLabel('Amount in AED').fill('9000');
+    await page.getByRole('button', { name: 'Record payment' }).click();
+    await expect(page.getByRole('status')).toHaveText('Jebel Ali Pallets paid AED 9,000');
+    await expect(until).not.toHaveValue(before);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(page.getByRole('status')).toHaveText('Payment taken back');
+    await expect(until).toHaveValue(before);
+
+    await page.getByTitle('Change Trial').click();
+    const plan = page.getByRole('complementary', { name: 'Change Trial' });
+    await plan.getByLabel('Most vehicles').fill('6');
+    await plan.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('status')).toHaveText('Trial saved');
+    await expect(page.getByTitle('Change Trial')).toHaveText(/15 staff, 6 vehicles/);
+  });
+
   test('has no way into a company', async ({ page }) => {
     await page.goto('/people');
     await expect(page.getByRole('heading', { name: 'Companies' })).toBeVisible();

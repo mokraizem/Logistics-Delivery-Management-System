@@ -75,6 +75,7 @@ export function useList<T extends { id: string; name: string }>(path: string) {
     move,
     busy: save.isPending,
     problem: open && save.error ? say(save.error) : null,
+    say: setNote,
     note: error ? { text: say(error), problem: true } : note,
   };
 }

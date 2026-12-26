@@ -2,13 +2,14 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
-import { type Me, today } from '../shared/api.ts';
+import { type Company, type Me, today } from '../shared/api.ts';
 import type { Fleet, Vehicle } from '../shared/fleet.ts';
 import type { Load } from '../shared/load.ts';
 import type { BoardDay, MyDay, OrderList, Positions } from '../shared/orders.ts';
 import type { Report } from '../shared/reports.ts';
 import { road } from '../shared/roads.ts';
 import type { Shipments } from '../shared/shipments.ts';
+import type { PlanTerms, Subscription } from '../shared/subscription.ts';
 import type { Tracking } from '../shared/tracking.ts';
 import type { ParcelEvent, Spot, Stock } from '../shared/warehouse.ts';
 import { orders } from '../web/board/demo.ts';
@@ -837,4 +838,59 @@ test('reports count the days that are over, for those who lead a company or the 
   // The list begins with what still has to happen, not three months ago.
   const { orders } = (await boss.call('GET', '/api/orders')).body as OrderList;
   assert.ok(orders[0] && orders[0].day >= today());
+});
+
+test('a plan limits what a company adds, and a payment makes its subscription longer', async () => {
+  const owner = await signIn('super@demo.test');
+  const boss = await signIn('company@creek.test');
+  const list = async () => (await owner.call('GET', '/api/companies')).body as Company[];
+  const creek = async () => (await list()).find((c) => c.name === 'Creek Couriers');
+  const company = `/api/companies/${(await creek())?.id}`;
+  await owner.call('PATCH', company, { active: true }); // closed by a test above
+  const plans = (await owner.call('GET', '/api/plans')).body as PlanTerms[];
+  assert.ok(plans.length === 3 && plans.every((p) => p.example));
+  for (const url of ['/api/plans', '/api/companies'])
+    assert.equal((await boss.call('GET', url)).status, 403);
+  const mine = async () => (await boss.call('GET', '/api/subscription')).body as Subscription;
+  const { used, paidUntil, plan } = await mine();
+  assert.deepEqual([plan.id, used.people], ['premium', 2]);
+
+  const terms = { price: 2400, people: 3, vehicles: used.vehicles + 1, orders: used.orders + 1 };
+  assert.equal((await boss.call('PATCH', '/api/plans/premium', terms)).status, 403);
+  assert.equal((await owner.call('PATCH', '/api/plans/premium', { price: -1 })).status, 400);
+  assert.equal((await owner.call('PATCH', '/api/plans/premium', terms)).status, 200);
+  const add = (n: number, role: string) =>
+    boss.call('POST', '/api/people', {
+      ...{ name: `Person ${n}`, email: `limit-${n}@creek.test`, role, password: PASSWORD },
+    });
+  // Two at once, one place: only one gets it.
+  const both = await Promise.all([add(1, 'driver'), add(2, 'driver')]);
+  assert.deepEqual(both.map((r) => r.status).sort(), [201, 409]);
+  assert.ok(both.some((r) => r.body.problem === 'full'));
+  // Customers take no place, until they become staff.
+  const customer = await add(3, 'customer');
+  assert.equal(customer.status, 201);
+  const hire = { role: 'dispatcher' };
+  const hired = await boss.call('PATCH', `/api/people/${customer.body.id}`, hire);
+  assert.deepEqual([hired.status, hired.body.problem], [409, 'full']);
+  const van = { name: 'Van 90', capacity: 900, service: null };
+  assert.equal((await boss.call('POST', '/api/vehicles', van)).status, 201);
+  assert.equal((await boss.call('POST', '/api/vehicles', van)).status, 409);
+  assert.equal((await boss.call('POST', '/api/orders', fresh)).status, 201);
+  assert.equal((await boss.call('POST', '/api/orders', fresh)).status, 409);
+
+  const now = await creek();
+  assert.deepEqual([now?.people, now?.used.people], [4, 3]);
+  const url = `${company}/payments`;
+  assert.equal((await boss.call('POST', url, { months: 1, amount: 0 })).status, 403);
+  assert.equal((await owner.call('POST', url, { months: 0, amount: 100 })).status, 400);
+  const paid = await owner.call('POST', url, { months: 12, amount: 28_800 });
+  assert.equal(paid.status, 201);
+  const later = await mine();
+  assert.equal(later.payments[0]?.amount, 28_800);
+  const days = (Date.parse(later.paidUntil) - Date.parse(paidUntil)) / 86_400_000;
+  assert.ok(days === 365 || days === 366);
+  assert.equal((await owner.call('DELETE', `${url}/${paid.body.id}`)).status, 200);
+  assert.deepEqual([(await mine()).paidUntil, (await mine()).payments.length], [paidUntil, 0]);
+  assert.equal((await owner.call('DELETE', `${url}/${paid.body.id}`)).status, 409);
 });

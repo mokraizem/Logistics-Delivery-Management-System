@@ -10,7 +10,7 @@ A page that your role may not open sends you to your own first page. `/track` an
 "/track"        ->  "Track a delivery": for anyone, without an account
 "/track/7F3A-92C1-B04E" ->  "One delivery": where it is now (the code is on the page of the order)
 "/tour"         ->  "A delivery's day": the story of one delivery, and how long a drive takes
-"/companies"    ->  "Companies": registered companies, their plan and end date
+"/companies"    ->  "Companies": registered companies, their plan, payments and end date
 "/people"       ->  "People": employees and their roles
 "/reports"      ->  "Reports": how many deliveries of past days were on time, late or not delivered
 "/settings"     ->  "Settings": your own password; for the Company Admin also the depot, traffic, hours and name
@@ -55,6 +55,12 @@ GET    "/api/track/:code"             ->  "Where a delivery is, without names or
 GET    "/api/me"                      ->  "Who am I, and what is my role?"
 
 GET    "/api/companies"               ->  "List the companies"
+GET    "/api/plans"                   ->  "Prices and limits of the subscription plans (Super Admin)"
+PATCH  "/api/plans/:id"               ->  "Change the price and limits of a plan (Super Admin)"
+GET    "/api/companies/:id/payments"  ->  "What a company paid (Super Admin)"
+POST   "/api/companies/:id/payments"  ->  "Write down a payment (Super Admin)"
+DELETE "/api/companies/:id/payments/:payment"  ->  "Take back the last payment (Super Admin)"
+GET    "/api/subscription"            ->  "Own plan, use and payments (Company Admin)"
 POST   "/api/companies"               ->  "Register a company with its first admin"
 PATCH  "/api/companies/:id"           ->  "Change a company or its plan"
 GET    "/api/people"                  ->  "List the people of my company"

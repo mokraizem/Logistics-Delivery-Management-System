@@ -10,6 +10,7 @@ import { CompanyChange, CompanySettings, NewCompany, NewPerson, PersonChange } f
 import { loadRoutes } from './load.ts';
 import { mapRoutes } from './map.ts';
 import { orderRoutes } from './orders.ts';
+import { planRoutes, room, usage } from './plans.ts';
 import { reportRoutes } from './reports.ts';
 import { company, user, vehicle } from './schema.ts';
 import { shipmentRoutes } from './shipments.ts';
@@ -64,17 +65,18 @@ server.get('/api/me', async (req): Promise<Me> => {
 server.get('/api/companies', async (req): Promise<Company[]> => {
   await need(req, 'super_admin');
   const { id, name, plan, paidUntil, active } = company;
-  return platform
+  const rows = await platform
     .select({
-      id,
-      name,
-      plan,
-      paidUntil,
-      active,
-      people: platform.$count(user, eq(user.companyId, id)),
+      ...{ id, name, plan, paidUntil, active },
+      all: platform.$count(user, eq(user.companyId, id)),
+      ...usage(id),
     })
     .from(company)
     .orderBy(name);
+  return rows.map(({ all, people, vehicles, orders, ...c }) => ({
+    ...{ ...c, people: all },
+    used: { people, vehicles, orders },
+  }));
 });
 
 server.post('/api/companies', async (req, reply) => {
@@ -126,18 +128,22 @@ server.get('/api/people', async (req): Promise<Person[]> => {
 server.post('/api/people', async (req, reply) => {
   const me = await companyAdmin(req);
   const { password, ...person } = NewPerson.parse(req.body);
-  const id = await inCompany(me, (tx) =>
-    addUser(
+  const id = await inCompany(me, async (tx) => {
+    if (person.role !== 'customer') await room(tx, me.companyId, 'people');
+    return addUser(
       tx,
       {
         ...{ ...person, companyId: me.companyId },
         ...{ shiftFrom: me.settings?.from, shiftTo: me.settings?.to },
       },
       password,
-    ),
-  );
+    );
+  });
   return reply.code(201).send({ id });
 });
+
+/** Takes up a place of the plan. */
+const counts = (p: { role: string; active: boolean }) => p.active && p.role !== 'customer';
 
 server.patch('/api/people/:id', async (req) => {
   const me = await companyAdmin(req);
@@ -146,6 +152,9 @@ server.patch('/api/people/:id', async (req) => {
   // Otherwise a company could end up with nobody who can manage it.
   if (id === me.id && (change.role || change.active === false)) throw new Refused(409, 'yourself');
   const done = await inCompany(me, async (tx) => {
+    const [was] = await tx.select().from(user).where(eq(user.id, id));
+    if (was && !counts(was) && counts({ ...was, ...change }))
+      await room(tx, me.companyId, 'people');
     // Whoever no longer drives leaves the vehicle behind for someone else.
     if ((change.role && change.role !== 'driver') || change.active === false)
       await tx.update(vehicle).set({ driverId: null }).where(eq(vehicle.driverId, id));
@@ -176,5 +185,6 @@ fleetRoutes(server);
 loadRoutes(server);
 shipmentRoutes(server);
 trackingRoutes(server);
+planRoutes(server);
 reportRoutes(server);
 warehouseRoutes(server);

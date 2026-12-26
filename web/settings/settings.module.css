@@ -289,6 +289,75 @@
   color: var(--ink);
 }
 
+/* ---- The plan: a tank for everything it limits ---- */
+
+.plan {
+  display: grid;
+  gap: var(--s2);
+  max-width: 760px;
+  padding: var(--s6) var(--s6) 0;
+}
+
+.plan > p {
+  color: var(--ink-2);
+}
+
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s3);
+  margin: var(--s2) 0 var(--s3);
+  padding: 0;
+  list-style: none;
+}
+
+.page .gauges a {
+  display: grid;
+  justify-items: center;
+  padding: var(--s4) var(--s2) var(--s3);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink);
+  text-align: center;
+  text-decoration: none;
+}
+
+.page .gauges a:hover {
+  background: color-mix(in srgb, var(--surface), var(--ink) 6%);
+}
+
+.gauges span {
+  margin-top: var(--s2);
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.gauges path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 16%, transparent);
+  stroke-width: 9;
+}
+
+.gauges path[data-used] {
+  stroke: var(--action);
+}
+
+.gauges [data-full] path[data-used] {
+  stroke: var(--problem);
+}
+
+.gauges path[data-needle] {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transform-origin: 60px 60px;
+  transition: rotate 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.gauges circle {
+  fill: var(--ink);
+}
+
 .password {
   display: grid;
   gap: var(--s3);
@@ -321,7 +390,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .road svg {
+  .road svg,
+  .gauges path[data-needle] {
     transition: none;
   }
 }

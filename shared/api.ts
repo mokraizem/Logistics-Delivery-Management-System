@@ -1,5 +1,6 @@
 // What the browser and the API agree on.
 import type { Base } from './places.ts';
+import type { Used } from './subscription.ts';
 
 /** The six roles inside a company. Mohammed decides which roles exist. */
 export const COMPANY_ROLES = [
@@ -27,7 +28,9 @@ export type Company = {
   plan: Plan;
   paidUntil: string;
   active: boolean;
+  /** Everyone with an account, customers too. */
   people: number;
+  used: Used;
 };
 export type Person = {
   id: string;
@@ -63,4 +66,5 @@ export type Problem =
   | 'taken'
   | 'no_driver'
   | 'wrong_password'
+  | 'full'
   | 'failed';

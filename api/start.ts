@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { today } from '../shared/api.ts';
-import { readAccounts, seedAccounts } from './accounts.ts';
+import { readAccounts, refresh, seedAccounts } from './accounts.ts';
 import { forget } from './map.ts';
 import { migrate } from './migrate.ts';
 import { refreshDemo, seed, seedHistory, seedOrders } from './seed.ts';
@@ -8,10 +8,14 @@ import { server } from './server.ts';
 import { keepDriving } from './sim.ts';
 
 await migrate();
-const { DEMO_PASSWORD } = process.env;
+const { DEMO_PASSWORD, DEMO_COPY } = process.env;
 let day = today();
 let renew = refreshDemo;
-if (DEMO_PASSWORD) {
+if (DEMO_COPY) {
+  // The data was copied from the PC with copy-data.sh, so nothing is made up here.
+  renew = refresh;
+  await renew();
+} else if (DEMO_PASSWORD) {
   const accounts = await readFile('accounts.txt', 'utf8').catch(() => null);
   if (accounts) {
     renew = () => seedAccounts(readAccounts(accounts));

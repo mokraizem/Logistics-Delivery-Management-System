@@ -9,6 +9,7 @@ import { ordersOn, planning } from './board.ts';
 import { nowOn } from './clock.ts';
 import { inCompany, type Tx } from './db.ts';
 import { DayOff, NewVehicle, Shift, VehicleChange, VehicleMove } from './forms.ts';
+import { room } from './plans.ts';
 import { dayOff, order, user, vehicle } from './schema.ts';
 
 const VehicleId = z.object({ id: z.uuid() });
@@ -105,9 +106,10 @@ export function fleetRoutes(server: FastifyInstance) {
   server.post('/api/vehicles', async (req, reply) => {
     const me = await planner(req);
     const values = { ...NewVehicle.parse(req.body), companyId: me.companyId };
-    const [made] = await inCompany(me, (tx) =>
-      tx.insert(vehicle).values(values).returning({ id: vehicle.id }),
-    );
+    const [made] = await inCompany(me, async (tx) => {
+      await room(tx, me.companyId, 'vehicles');
+      return tx.insert(vehicle).values(values).returning({ id: vehicle.id });
+    });
     return reply.code(201).send(made);
   });
 

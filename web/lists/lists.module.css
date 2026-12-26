@@ -21,6 +21,10 @@
   background: linear-gradient(var(--sky-high), var(--sky-mid));
 }
 
+.lists > header > div p {
+  white-space: pre-line;
+}
+
 .sun {
   position: absolute;
   z-index: -2;
@@ -154,6 +158,32 @@
   padding: var(--s2);
   border-radius: var(--r-card);
   background: color-mix(in srgb, var(--ground), var(--ink) 5%);
+}
+
+.columns section:has(> .about) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.page.page .about:not([slot]) {
+  height: auto;
+  margin: calc(var(--s2) * -1) 2px var(--s2);
+  padding: var(--s2) 10px;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 400;
+  text-align: left;
+  white-space: pre-line;
+}
+
+.page.page .about:not([slot]):hover {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.about mark {
+  display: block;
+  background: none;
+  color: var(--action);
 }
 
 .columns h2 {
@@ -340,6 +370,56 @@
   border-radius: var(--r-control);
   background: var(--ground);
   color: var(--ink);
+}
+
+.panel fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--s3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.panel fieldset :is(button, ul, p) {
+  grid-column: 1 / -1;
+}
+
+.panel fieldset p {
+  color: var(--ink-2);
+}
+
+.panel fieldset button {
+  background: var(--ground);
+}
+
+.panel legend {
+  margin-bottom: var(--s2);
+  padding: 0;
+  font-weight: 650;
+}
+
+.payments {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.payments li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding-top: var(--s2);
+  border-top: 1px solid var(--separator);
+}
+
+.payments span {
+  color: var(--ink-2);
+}
+
+.payments span:last-child {
+  grid-column: 1 / -1;
 }
 
 .panel form > div {

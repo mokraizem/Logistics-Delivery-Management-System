@@ -4,6 +4,7 @@ import { Children, type CSSProperties, useEffect, useRef, useState } from 'react
 import { type Settings as Choices, today } from '../../shared/api.ts';
 import { clock } from '../../shared/clock.ts';
 import { TRAFFIC } from '../../shared/places.ts';
+import { LIMITS, type Subscription } from '../../shared/subscription.ts';
 import { api, problemOf, queries, useMe } from '../api.ts';
 import { driveMinutes, needs } from '../board/plan.ts';
 import { boardQuery } from '../board/use-plan.ts';
@@ -11,6 +12,7 @@ import { Shift } from '../fleet/Shift.tsx';
 import { useText } from '../lang.tsx';
 import type { Note } from '../lists/Lists.tsx';
 import lists from '../lists/lists.module.css';
+import { PaymentList } from '../lists/PaymentList.tsx';
 import { CITY, spot } from '../map/chart.ts';
 import { DragPin, TOWNS } from '../map/DragPin.tsx';
 import mapCss from '../map/map.module.css';
@@ -60,6 +62,7 @@ export function Settings() {
           onChange={change}
         />
       )}
+      {boss && <Plan />}
       <Password onDone={() => setNote({ text: t.changed })} />
       <div className={css.note} data-shown={note !== null || undefined}>
         <p role="status" data-problem={note?.problem || undefined}>
@@ -313,6 +316,60 @@ function Reach({
         </>
       )}
     </div>
+  );
+}
+
+const PAGE = { people: '/people', vehicles: '/fleet', orders: '/orders' } as const;
+
+/** What the company pays for, and how full each tank is. */
+function Plan() {
+  const text = useText();
+  const t = text.settings;
+  const { data } = useQuery({
+    queryKey: ['subscription'],
+    queryFn: () => api<Subscription>('subscription'),
+  });
+  if (!data) return null;
+  const { plan, used } = data;
+  const end = new Intl.DateTimeFormat(text.locale, { dateStyle: 'medium', timeZone: 'UTC' });
+  return (
+    <section className={css.plan}>
+      <h2>{t.subscription(text.plan[plan.id])}</h2>
+      <p>
+        {text.companies.price(plan.price)}.{' '}
+        {text.companies.until(end.format(new Date(data.paidUntil)))}. {t.noSale}
+      </p>
+      <ul className={css.gauges}>
+        {LIMITS.map((what) => {
+          const most = plan[what];
+          const share = most === null ? 0 : Math.min(1, used[what] / most);
+          return (
+            <li key={what} data-full={share >= 0.9 || undefined}>
+              <Link to={PAGE[what]}>
+                <svg viewBox="0 0 120 68" width="120" height="68" aria-hidden="true">
+                  <path d="M12 60a48 48 0 0 1 96 0" pathLength="100" />
+                  {most !== null && (
+                    <path
+                      d="M12 60a48 48 0 0 1 96 0"
+                      pathLength="100"
+                      data-used
+                      style={{ strokeDasharray: `${share * 100} 100` }}
+                    />
+                  )}
+                  {most !== null && (
+                    <path d="M60 60V22" data-needle style={{ rotate: `${share * 180 - 90}deg` }} />
+                  )}
+                  <circle cx="60" cy="60" r="6" />
+                </svg>
+                <span>{t.use[what]}</span>
+                <b>{t.of(used[what], most)}</b>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+      {data.payments.length > 0 && <PaymentList payments={data.payments} />}
+    </section>
   );
 }
 

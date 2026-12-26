@@ -36,6 +36,7 @@ import { driversFor, ordersOn, planning } from './board.ts';
 import { nowOn } from './clock.ts';
 import { inCompany, type Tx } from './db.ts';
 import { NewHandler, NewOrder, NewStage, OrderSearch, PHOTO_LIMIT } from './forms.ts';
+import { room } from './plans.ts';
 import { order, orderEvent, user, vehicle } from './schema.ts';
 import { leave } from './warehouse.ts';
 
@@ -199,6 +200,7 @@ export function orderRoutes(server: FastifyInstance) {
     if (!canCreate(me.role)) throw new Refused(403, 'forbidden');
     const id = await inCompany(me, async (tx) => {
       const values = { ...(await details(tx, me, req.body)), companyId: me.companyId };
+      await room(tx, me.companyId, 'orders');
       const [made] = await tx.insert(order).values(values).returning({ id: order.id });
       const { id } = made as { id: number };
       await tx.insert(orderEvent).values({ orderId: id, who: me.name, what: 'created' });

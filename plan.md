@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Next:** choose the server and the web address (Q9), then finances and subscriptions once prices are known (Q11).
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Next:** finances of a company. **Online** on Vercel (section 5). Waiting for: real plan prices (Q11).
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -50,9 +50,9 @@ This file is the single source of truth. Update it at the end of every step, bef
 | Q12 | May someone without an account request a delivery, and from which company? | No; customers get an account from their company |
 | Q13 | Which phone number, e-mail, address and opening hours belong on the public site? | None shown until answered, so P6 is not built |
 | Q8 | Are real GPS devices or driver phones available? | No; a simulator produces vehicle positions |
-| Q9 | Where will it be hosted? | Undecided. Any Linux server with Docker works, see "On a real server" in section 5; it also needs a web address |
+| Q9 | Where will it be hosted? | On Vercel at mokraizem-logestics.vercel.app, see "Online, on Vercel" in section 5. A Linux server with Docker stays possible |
 | Q10 | Should companies pay their subscription by card inside the system? | No; the Super Admin sets each company's plan and end date by hand |
-| Q11 | What are the subscription plans called, and what does each include? | Trial, Standard and Premium. The plan is recorded but does not limit anything yet; a new company gets a 30-day trial |
+| Q11 | What are the subscription plans called, and what does each include? | Trial, Standard and Premium with example prices and limits, which the Super Admin changes on the Companies page; a new company gets a 30-day trial |
 
 ---
 
@@ -194,6 +194,23 @@ docker compose run --rm tools pnpm check        check types and code style
 docker compose run --rm --build e2e             test mouse and keyboard in a real browser
 docker compose run --rm tools pnpm add -E <package>
 ```
+
+### Online, on Vercel
+**https://mokraizem-logestics.vercel.app** (project `mokraizem-logestics`, linked to the GitHub repository). Every push to `main` goes online by itself after one to three minutes, database changes included.
+
+- `vercel.json`: the finished site comes from Vercel's network; `/api` runs the `server` stage of our own `Dockerfile`, in Frankfurt. Same security headers as in `Caddyfile`.
+- **Database:** Neon (PostgreSQL), free plan, in Frankfurt, made in the project under Storage. Vercel gives its address to the server by itself. Our tables use nothing of PostGIS yet, so it is not switched on there.
+- **Settings** are on Vercel under Settings, Environment Variables: `APP_DB_PASSWORD`, `AUTH_SECRET`, `APP_URL`, `PORT`, `PGSSLMODE`, `DEMO_PASSWORD`, `DEMO_TIME`, `DEMO_COPY`. With `DEMO_COPY` the server makes up no accounts or orders of its own; it only moves the demo orders to today.
+- **Data and accounts** are a copy of the app on the PC. These two commands replace everything online with what is on the PC now. The PC only gets read. They ask for `DATABASE_URL_UNPOOLED`, which is on Vercel under Storage:
+
+```
+docker compose cp copy-data.sh db:/tmp/copy-data.sh
+docker compose exec db bash /tmp/copy-data.sh
+```
+
+- From then on the PC and the online app are two separate databases. Do not copy again once real work is saved online.
+- After about five minutes without visitors the server sleeps; the next visit waits a few seconds. Simulated vehicles only drive while it is awake.
+- Vercel's free plan is for personal, non-commercial use. Paying customers need the Pro plan, or our own server as below.
 
 ### On a real server
 `compose.production.yaml` is separate from the development setup: finished site behind Caddy, only ports 80 and 443 open, no demo data, no simulated vehicles. Needed: a Linux server with Docker, and a web address that points to it. In the project folder on the server, make a file `.env.production` with these four lines. Git ignores it. `openssl rand -hex 32` makes a good secret for each of the last three.
@@ -728,6 +745,20 @@ Each change is saved at once, and all but the password have Undo. The board, the
 
 **Left out on purpose:** your own zones and price rules, because orders have an area and no price; changing what a role may do, because Mohammed decides about roles.
 
+### 8.18 Subscriptions as built (Phase 6, step 5)
+
+**`/companies`, for the Super Admin**
+- Under the name of each plan stand its price and limits. A click changes them; an empty limit means no limit. Saved in the database (migration 013), never in code.
+- **The first numbers are examples** and say so on the page until somebody saves real ones: Trial free with 15 staff, 5 vehicles, 300 orders a month; Standard AED 900 with 50, 20 and 3,000; Premium AED 2,400 without limits.
+- Open a company to write down a payment: 1, 3, 6 or 12 months, with the amount filled in from the price. The end date moves with it, counted from today when the subscription had ended. Undo takes the payment back while the end date is still the same.
+- The top says what the running subscriptions bring in per month. A company that has more than its plan allows says so.
+
+**Settings, for the Company Admin:** the own plan, its end, payments, and a gauge each for staff, vehicles and new orders this month. A gauge opens the page it is about.
+
+**The limits are real.** The server refuses one more staff member, vehicle or order when the plan is full, also when two people try at the same moment. Customers do not count as staff. What a company has already always stays, also on a smaller plan.
+
+**Left out on purpose:** paying by card (Q10), invoices as a document (needs the legal name, address and tax number of whoever runs the platform).
+
 ## 9. Performance budgets
 
 | Measure | Public site | System |
@@ -815,7 +846,7 @@ Each change is saved at once, and all but the password have Undo. The board, the
 | **4 Planning** | **Step 1 (done):** driver phone view with GPS and proof of delivery. **Step 2 (done):** fleet and drivers. **Step 3 (done):** route planner on real road times. **Step 4 (done):** 3D load planner | A route is optimized, a truck is loaded, and a driver completes a delivery |
 | **4b Warehouse (done)** | Incoming and outgoing shipments, packages, inventory, transfers | A package is received, stored, moved and sent out |
 | **5 Customers and public site** | **Step 1 (done):** customer area and news. **Step 2 (done):** public tracking and the public site, without contact details and requests from strangers | A customer can request and track a real order |
-| **6 Finish** | **Step 1 (done):** reports, also for all companies together. **Step 2 (done):** settings. **Step 3 (done):** performance, accessibility and slop checks. **Step 4 (done):** production setup, waiting for a server (Q9). Then finances and subscriptions wait for prices and plan limits (Q11) | All budgets and checklists pass |
+| **6 Finish** | **Step 1 (done):** reports, also for all companies together. **Step 2 (done):** settings. **Step 3 (done):** performance, accessibility and slop checks. **Step 4 (done):** production setup; online on Vercel (section 5). **Step 5 (done):** subscriptions, prices are examples until the real ones are typed in (Q11). Then finances of a company | All budgets and checklists pass |
 | **Later** | Card payment of subscriptions, dedicated GPS devices | Agreed separately |
 
 The public site comes after the system so it can show the real product instead of invented pictures.

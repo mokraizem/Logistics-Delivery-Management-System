@@ -5,6 +5,7 @@ import type { Size } from '../shared/load.ts';
 import { REASONS, type Reason, type Stage } from '../shared/orders.ts';
 import type { Counts, End } from '../shared/reports.ts';
 import type { News } from '../shared/shipments.ts';
+import { LIMITS, type Limit, type PlanTerms } from '../shared/subscription.ts';
 import type { ParcelEvent, Place } from '../shared/warehouse.ts';
 import type { Issue, Need } from './board/plan.ts';
 
@@ -21,6 +22,12 @@ export const date = (day: string, locale = 'en-GB') =>
 
 const hours = (n: number) =>
   n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`;
+
+const LIMIT: Record<Limit, string> = {
+  people: 'staff',
+  vehicles: 'vehicles',
+  orders: 'orders a month',
+};
 
 export const en = {
   language: 'English',
@@ -188,6 +195,7 @@ export const en = {
     yourself: 'You cannot change your own role or close your own account.',
     changed: 'Someone else changed this just now. Look at it again before you go on.',
     taken: 'Something already stands on that shelf.',
+    full: 'The plan of your company has no room for more. A Company Admin finds its limits in Settings.',
     wrong_password: 'That is not your current password.',
     no_driver: 'No driver takes this out yet. It needs an order that has a driver.',
     no_time: 'This does not fit into the driver’s day. The dispatch board shows why.',
@@ -679,6 +687,15 @@ export const en = {
     name: 'Company name',
     save: 'Save',
     saved: 'Saved',
+    subscription: (plan: string) => `Your plan is ${plan}`,
+    noSale: 'To change the plan or pay, talk to whoever runs this platform.',
+    use: {
+      people: 'Staff',
+      vehicles: 'Vehicles',
+      orders: 'New orders this month',
+    } as Record<Limit, string>,
+    of: (used: number, most: number | null) =>
+      most === null ? `${kg(used)}, no limit` : `${kg(used)} of ${kg(most)}`,
     password: 'Your password',
     current: 'Current password',
     next: 'New password, 12 characters or more',
@@ -821,15 +838,44 @@ export const en = {
     add: 'Add company',
     empty: 'No company on this plan',
     people: (n: number) => (n === 1 ? '1 person' : `${n} people`),
-    paidUntil: (date: string) => `Paid until ${date}`,
     ended: (date: string) => `Ended ${date}`,
     closed: 'Closed by you',
     company: 'Company name',
     plan: 'Plan',
-    until: 'Paid until',
+    end: 'Paid until',
+    until: (date: string) => `Paid until ${date}`,
     open: 'People of this company can sign in',
     adminName: 'Name of its first Company Admin',
     adminEmail: 'Email of that Company Admin',
+    aed: (n: number) => `AED ${kg(n)}`,
+    income: (n: number) => `Subscriptions bring in AED ${kg(n)} a month.`,
+    price: (n: number) => (n ? `AED ${kg(n)} a month` : 'Free'),
+    allows: (p: PlanTerms) =>
+      LIMITS.some((what) => p[what] !== null)
+        ? LIMITS.flatMap((what) =>
+            p[what] === null ? [] : [`${kg(p[what])} ${LIMIT[what]}`],
+          ).join(', ')
+        : 'No limits',
+    example: 'Example, click to set your own',
+    change: (plan: string) => `Change ${plan}`,
+    over: (what: Limit, used: number, most: number) =>
+      `${kg(used)} ${LIMIT[what]}, the plan allows ${kg(most)}`,
+    priceOf: 'Price in AED a month',
+    most: {
+      people: 'Most staff, customers not counted',
+      vehicles: 'Most vehicles',
+      orders: 'Most new orders a month',
+    } as Record<Limit, string>,
+    noLimit: 'No limit',
+    limitHelp:
+      'A company that has more already keeps everything, but cannot add more until there is room.',
+    payments: 'Payments',
+    months: 'Months',
+    amount: 'Amount in AED',
+    record: 'Record payment',
+    received: (company: string, n: number) => `${company} paid AED ${kg(n)}`,
+    takenBack: 'Payment taken back',
+    noPayments: 'No payment written down yet',
   },
 
   people: {

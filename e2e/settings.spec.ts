@@ -4,6 +4,13 @@ import { stateOf } from './people.ts';
 test.describe('Company Admin', () => {
   test.use({ storageState: stateOf('company') });
 
+  test('sees what the plan allows and how much is used', async ({ page }) => {
+    await page.goto('/settings');
+    await expect(page.getByRole('heading', { name: 'Your plan is Standard' })).toBeVisible();
+    await page.getByRole('link', { name: /^Vehicles \d+ of \d+/ }).click();
+    await expect(page).toHaveURL(/\/fleet$/);
+  });
+
   test('moves the depot and slows the traffic, and takes both back', async ({ page }) => {
     await page.goto('/orders');
     await page.getByRole('link', { name: 'Settings' }).click();
