@@ -1,0 +1,500 @@
+.page {
+  height: 100%;
+}
+
+.main {
+  display: grid;
+  grid-template: auto minmax(260px, 1.35fr) minmax(200px, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The street the warehouses stand on. */
+.top {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  gap: var(--s6);
+  min-height: 112px;
+  padding: var(--s4) var(--s6) 0;
+  background: linear-gradient(var(--sky-high), var(--sky-low));
+}
+
+.top > div:first-of-type {
+  align-self: start;
+  max-width: 270px;
+}
+
+.top h1 {
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 650;
+}
+
+.city {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 0;
+}
+
+.sun {
+  position: absolute;
+  z-index: -2;
+  top: 16px;
+  left: 62%;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 44px 12px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+
+.top nav {
+  flex: 1;
+  display: flex;
+  gap: var(--s2);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.page.page .top nav button {
+  flex: none;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-content: end;
+  column-gap: var(--s3);
+  height: 66px;
+  padding: var(--s2) var(--s4) 0 var(--s3);
+  border-radius: 16px 16px 0 0;
+  background: var(--glass);
+  font-weight: 400;
+  text-align: left;
+}
+
+.page.page .top nav button:hover,
+.page.page .top nav button[aria-pressed="true"] {
+  background: var(--surface);
+}
+
+.page.page .top nav button[data-over] {
+  background: var(--copy-green);
+}
+
+.top nav svg {
+  grid-row: span 2;
+  align-self: end;
+}
+
+.top nav b {
+  align-self: end;
+  font-weight: 650;
+}
+
+.top nav span {
+  padding-bottom: var(--s2);
+  color: var(--ink-2);
+}
+
+.top nav [data-part="wall"] {
+  fill: light-dark(#cfd6da, #55658a);
+}
+
+.top nav [data-part="band"] {
+  fill: #1c4fa8;
+}
+
+.top nav [data-part="gate"] {
+  fill: light-dark(#7c858c, #1b2438);
+}
+
+.top nav [data-part="goods"] {
+  fill: light-dark(#d3ab78, #ffd48a);
+  transition: d 300ms;
+}
+
+.top nav [data-part="line"] {
+  stroke: rgb(0 0 0 / 0.2);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--s2);
+  align-self: start;
+}
+
+.empty {
+  padding: var(--s6);
+}
+
+/* ---- The hall. The yard around it has the color of the road. ---- */
+
+.hall {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: light-dark(#aeb1b3, #252a35);
+}
+
+.hall canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.note {
+  position: absolute;
+  top: var(--s3);
+  left: var(--s4);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  max-width: calc(100% - 160px);
+  padding: var(--s2);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+}
+
+.note p {
+  padding: var(--s1) var(--s2);
+}
+
+.note:has(p:empty) {
+  opacity: 0;
+}
+
+.note p[data-problem] {
+  color: var(--problem);
+}
+
+.page.page .reset {
+  position: absolute;
+  top: var(--s3);
+  right: var(--s4);
+  background: var(--glass);
+}
+
+/* ---- What comes in, what is here, what goes out ---- */
+
+.lists {
+  display: grid;
+  grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr));
+  min-height: 0;
+  background: var(--surface);
+}
+
+.lists > section {
+  min-height: 0;
+  padding: 0 var(--s3) var(--s5);
+  overflow: auto;
+}
+
+.lists > section + section {
+  border-left: 1px solid var(--separator);
+}
+
+.lists h2 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: 48px;
+  padding: 0 var(--s3);
+  background: var(--surface);
+  font-size: 17px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.lists h2 span {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.page.page .lists h2 input {
+  width: auto;
+  min-width: 0;
+  flex: 0 1 180px;
+  margin-left: auto;
+  background: var(--ground);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.lists > section > p {
+  padding: 0 var(--s3);
+  color: var(--ink-2);
+}
+
+.lists ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lists li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  border-radius: 12px;
+}
+
+.lists li[data-lit] {
+  background: var(--ground);
+}
+
+/* A shelf code, as it is painted on the rack. */
+.lists li > i {
+  grid-row: span 2;
+  min-width: 36px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #1c4fa8;
+  color: #fff;
+  font-style: normal;
+  font-weight: 650;
+  text-align: center;
+}
+
+.lists li > :is(button:not([data-next]), span) {
+  grid-column: 2;
+}
+
+.lists li:not(:has(> i)) > :is(button:not([data-next]), span) {
+  grid-column: 1 / 3;
+}
+
+.page.page .lists li > button:not([data-next]) {
+  justify-self: start;
+  max-width: 100%;
+  height: 20px;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.page.page .lists li > button:not([data-next]):hover {
+  text-decoration: underline;
+}
+
+.lists li > span {
+  color: var(--ink-2);
+}
+
+.lists em {
+  color: var(--problem);
+  font-style: normal;
+  font-weight: 550;
+}
+
+.page.page .lists button[data-next] {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  background: var(--ground);
+}
+
+.page.page .lists li[data-lit] button[data-next] {
+  background: var(--surface);
+}
+
+/* The copy of the waybill that goes with the driver. */
+.lists .leaving {
+  margin-bottom: var(--s2);
+  padding: var(--s2) 0 0;
+  background: var(--copy-yellow);
+}
+
+.lists .leaving[data-stage="moving"] {
+  background: var(--copy-blue);
+}
+
+.lists .leaving > :is(button, span) {
+  margin-inline: var(--s3);
+}
+
+.lists .leaving > span {
+  color: var(--ink);
+}
+
+.lists .leaving > :is(ul, div) {
+  grid-column: 1 / -1;
+  margin-top: var(--s2);
+  border-top: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent);
+}
+
+.lists .leaving > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s2) var(--s3);
+}
+
+.lists .leaving li > span {
+  color: var(--ink);
+}
+
+.lists .leaving li[data-lit],
+.page.page .lists .leaving button[data-next] {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+/* ---- One package ---- */
+
+.panel {
+  width: 332px;
+  padding: var(--s5);
+  overflow: auto;
+  background: var(--surface);
+  border-left: 1px solid var(--separator);
+}
+
+.panel header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--s3);
+}
+
+.panel h2 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 650;
+}
+
+.panel h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.panel header p,
+.panel li span {
+  color: var(--ink-2);
+}
+
+.page.page .panel :is(header button, form button:not([data-main]), input, select) {
+  background: var(--ground);
+}
+
+.page.page .panel .ticket {
+  display: grid;
+  justify-items: start;
+  width: 100%;
+  height: auto;
+  margin-top: var(--s4);
+  padding: var(--s3) var(--s4);
+  border-radius: 12px;
+  background: var(--copy-yellow);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+.panel form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: var(--s3);
+  margin-top: var(--s4);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--separator);
+}
+
+.panel label {
+  display: grid;
+  gap: var(--s1);
+  color: var(--ink-2);
+}
+
+.panel :is(label[data-wide], label:has([name="name"])) {
+  grid-column: 1 / -1;
+}
+
+.panel [role="alert"] {
+  margin: var(--s3) 0;
+  color: var(--problem);
+}
+
+.panel ol {
+  margin: var(--s2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panel li {
+  display: grid;
+  padding: var(--s2) 0;
+}
+
+.panel li + li {
+  border-top: 1px solid var(--separator);
+}
+
+@media (max-width: 900px) {
+  .main {
+    overflow: auto;
+    grid-template-rows: max-content min(52vh, 66vw) max-content;
+  }
+
+  .top {
+    flex-wrap: wrap;
+  }
+
+  .top nav {
+    order: 3;
+    flex-basis: 100%;
+  }
+
+  .lists {
+    grid-template: none / minmax(0, 1fr);
+    min-height: auto;
+  }
+
+  .lists > section {
+    min-height: auto;
+    overflow: visible;
+  }
+
+  .lists > section + section {
+    border-left: 0;
+    border-top: 1px solid var(--separator);
+  }
+
+  .panel {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    width: auto;
+    max-height: 80dvh;
+    border-radius: var(--r-panel) var(--r-panel) 0 0;
+    box-shadow: var(--float);
+  }
+}
+
+/* The names of the warehouses matter more than their picture. */
+@media (max-width: 1200px) {
+  .actions {
+    max-width: 280px;
+  }
+
+  .top nav svg {
+    display: none;
+  }
+
+  .page.page .top nav button {
+    grid-template-columns: auto;
+  }
+}

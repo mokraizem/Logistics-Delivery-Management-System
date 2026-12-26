@@ -50,4 +50,6 @@ export type Problem =
   | 'busy'
   | 'too_heavy'
   | 'outside'
+  | 'taken'
+  | 'no_driver'
   | 'failed';

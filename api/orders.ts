@@ -36,6 +36,7 @@ import { nowOn } from './clock.ts';
 import { inCompany, type Tx } from './db.ts';
 import { NewHandler, NewOrder, NewStage, OrderSearch, PHOTO_LIMIT } from './forms.ts';
 import { order, orderEvent, user, vehicle } from './schema.ts';
+import { leave } from './warehouse.ts';
 
 const Id = z.object({ id: z.coerce.number().int().min(1).max(2_147_483_647) });
 const Photo = Id.extend({ event: z.coerce.number().int().min(1) });
@@ -257,6 +258,7 @@ export function orderRoutes(server: FastifyInstance) {
           driverId: to === 'assigned' ? driverId : to === 'waiting' ? null : was.driverId,
         })
         .where(eq(order.id, id));
+      if (to === 'moving') await leave(tx, id, me.name);
       await tx.insert(orderEvent).values({
         orderId: id,
         who: me.name,

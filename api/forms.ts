@@ -4,6 +4,7 @@ import { COMPANY_ROLES, PLANS } from '../shared/api.ts';
 import { MAX_PIECES } from '../shared/load.ts';
 import { STAGES } from '../shared/orders.ts';
 import { PLACES } from '../shared/places.ts';
+import { MAX_RACKS, STEPS } from '../shared/warehouse.ts';
 
 const name = z.string().trim().min(2).max(80);
 const email = z.email().max(200).toLowerCase();
@@ -44,6 +45,30 @@ const minute = z.int().min(0).max(1440);
 export const Shift = z.object({ from: minute, to: minute }).refine((s) => s.from < s.to);
 export const DayOff = z.object({ day: z.iso.date(), off: z.boolean() });
 
+const town = z.string().refine((t) => Object.hasOwn(PLACES, t));
+export const NewWarehouse = z.object({ name, town, racks: z.int().min(1).max(MAX_RACKS) });
+const pieces = z.int().min(1).max(99_999);
+const orderId = z.int().min(1).max(2_147_483_647);
+const goods = z.string().trim().min(2).max(200);
+const expected = { name: goods, day: z.iso.date(), at: z.int().min(0).max(1439) };
+export const NewParcel = z.object({
+  ...expected,
+  warehouse: z.uuid(),
+  count: pieces,
+  order: orderId.nullable(),
+});
+/** `was` is the count the sender saw. Zero: nothing is left of it. */
+export const ParcelChange = z.object({
+  ...expected,
+  was: pieces.or(z.literal(0)),
+  count: pieces.or(z.literal(0)),
+});
+export const Pick = z.object({ order: orderId, count: pieces });
+const parcelSpot = z
+  .object({ warehouse: z.uuid(), step: z.enum(STEPS), shelf: z.string().max(3).nullable() })
+  .refine((s) => (s.step === 'shelf') === (s.shelf !== null));
+export const ParcelMove = z.object({ from: parcelSpot, to: parcelSpot });
+
 export const NewOrder = z
   .object({
     customer: name,
@@ -54,9 +79,9 @@ export const NewOrder = z
       .max(30)
       .transform((p) => p.replace(/[\s()-]/g, ''))
       .pipe(z.string().regex(/^\+971\d{8,9}$/)),
-    town: z.string().refine((t) => Object.hasOwn(PLACES, t)),
+    town,
     address: z.string().trim().min(3).max(200),
-    goods: z.string().trim().min(2).max(200),
+    goods,
     kg: z.int().min(1).max(40_000),
     size: hold
       .extend({ pieces: z.int().min(1).max(MAX_PIECES) })

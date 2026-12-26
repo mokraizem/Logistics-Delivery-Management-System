@@ -13,6 +13,7 @@ A page that your role may not open sends you to your own first page.
 "/board"        ->  "Dispatch board": give orders to drivers and plan their hours
 "/routes"       ->  "Routes": the best order of stops for each driver
 "/load"         ->  "Load": pack a vehicle in 3D, the last stop first
+"/warehouse"    ->  "Warehouse": receive, store, count and send goods, in 3D
 "/problems"     ->  "Problems": late, held or unplanned orders, with a suggested fix
 "/map"          ->  "Live map": where the vehicles are now
 "/fleet"        ->  "Fleet": vehicles, workshop, shifts and days off
@@ -26,15 +27,15 @@ A page that your role may not open sends you to your own first page.
 
 The first page in each line is where that role lands after signing in.
 
-| Role               | Pages                                                                             |
-| ------------------ | --------------------------------------------------------------------------------- |
-| Super Admin        | `/companies`                                                                      |
-| Company Admin      | `/orders`, `/problems`, `/board`, `/routes`, `/load`, `/map`, `/fleet`, `/people` |
-| Operations Manager | `/today`, `/problems`, `/map`, `/board`, `/routes`, `/load`, `/fleet`, `/orders`  |
-| Dispatcher         | `/board`, `/routes`, `/load`, `/problems`, `/map`, `/fleet`, `/orders`            |
-| Warehouse Manager  | `/orders`, `/load`                                                                |
-| Driver             | `/drive`, `/orders`                                                               |
-| Customer           | `/orders`                                                                         |
+| Role               | Pages                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| Super Admin        | `/companies`                                                                                    |
+| Company Admin      | `/orders`, `/problems`, `/board`, `/routes`, `/warehouse`, `/load`, `/map`, `/fleet`, `/people` |
+| Operations Manager | `/today`, `/problems`, `/map`, `/board`, `/routes`, `/warehouse`, `/load`, `/fleet`, `/orders`  |
+| Dispatcher         | `/board`, `/routes`, `/load`, `/problems`, `/map`, `/fleet`, `/orders`                          |
+| Warehouse Manager  | `/warehouse`, `/load`, `/orders`                                                                |
+| Driver             | `/drive`, `/orders`                                                                             |
+| Customer           | `/orders`                                                                                       |
 
 ## API
 
@@ -73,6 +74,15 @@ POST   "/api/drivers/:id/off"         ->  "Give or take back a day off"
 
 GET    "/api/loads"                   ->  "What goes into each vehicle on one day"
 PUT    "/api/loads/:driver"           ->  "Save where the pieces stand"
+
+GET    "/api/stock"                   ->  "Warehouses, packages, and the orders they belong to"
+POST   "/api/warehouses"              ->  "Add a warehouse"
+PATCH  "/api/warehouses/:id"          ->  "Change a warehouse"
+POST   "/api/parcels"                 ->  "Expect a package"
+PATCH  "/api/parcels/:id"             ->  "Correct the count, name or time of a package"
+POST   "/api/parcels/:id/move"        ->  "To a dock, a shelf, a vehicle or another warehouse"
+POST   "/api/parcels/:id/pick"        ->  "Take some of the stock for an order"
+GET    "/api/parcels/:id/events"      ->  "What happened to a package"
 
 GET    "/api/my-day"                  ->  "The driver's stops of today"
 GET    "/api/positions"               ->  "Where the vehicles are"

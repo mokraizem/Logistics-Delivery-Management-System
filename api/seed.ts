@@ -4,7 +4,16 @@ import { COMPANY_ROLES, today } from '../shared/api.ts';
 import { orders as board, drivers } from '../web/board/demo.ts';
 import { addUser } from './auth.ts';
 import { platform } from './db.ts';
-import { company, order, orderEvent, user, vehicle } from './schema.ts';
+import {
+  company,
+  order,
+  orderEvent,
+  parcel,
+  parcelEvent,
+  user,
+  vehicle,
+  warehouse,
+} from './schema.ts';
 
 const NAMES = {
   company_admin: 'Maryam Haddad',
@@ -155,4 +164,96 @@ export async function refreshDemo() {
       .update(order)
       .set({ day: today() })
       .where(and(ours, eq(order.id, o.id), eq(order.customer, o.customer), lt(order.day, today())));
+  await platform
+    .update(parcel)
+    .set({ day: today() })
+    .where(
+      and(eq(parcel.companyId, companyId), eq(parcel.step, 'coming'), lt(parcel.day, today())),
+    );
+  await seedWarehouses(companyId);
+}
+
+const STOCK: [name: string, count: number, shelf: string][] = [
+  ['Stretch film, rolls', 144, 'A1'],
+  ['Floor tile, grey 60x60', 86, 'A2'],
+  ['Bottled water, cases', 60, 'A3'],
+  ['Office paper, boxes', 48, 'A5'],
+  ['Plastic crates', 120, 'A6'],
+  ['Cable drums', 6, 'B1'],
+  ['Date syrup, cartons', 72, 'B2'],
+  ['Paint, 20 l buckets', 32, 'B4'],
+  ['LED panels', 54, 'B7'],
+  ['Hotel towels, bales', 18, 'B10'],
+  ['Coffee beans, sacks', 24, 'C1'],
+  ['Copier toner', 90, 'C6'],
+  ['Air filters', 40, 'C7'],
+  ['Prayer mats, bundles', 28, 'C11'],
+  ['Safety shoes, pairs', 66, 'D2'],
+  ['Garden hoses', 35, 'D5'],
+];
+
+/** Two warehouses with stock, and the goods of the demo orders on their way through the first. */
+async function seedWarehouses(companyId: string) {
+  if (await platform.$count(warehouse, eq(warehouse.companyId, companyId))) return;
+  await platform.transaction(async (tx) => {
+    const made = await tx
+      .insert(warehouse)
+      .values([
+        { companyId, name: 'Al Quoz depot', town: 'Al Quoz', racks: 4 },
+        { companyId, name: 'Jebel Ali store', town: 'Jebel Ali', racks: 2 },
+      ])
+      .returning({ id: warehouse.id });
+    const [quoz, jebelAli] = made.map((w) => w.id) as [string, string];
+    const usual = { companyId, warehouse: quoz, day: today(), at: 420 };
+    const all: (typeof parcel.$inferInsert)[] = STOCK.map(([name, count, shelf]) => ({
+      ...{ ...usual, name, count, shelf },
+      step: 'shelf',
+    }));
+    for (const [i, [name, count]] of STOCK.slice(3, 10).entries())
+      all.push({
+        ...{ ...usual, name, count, warehouse: jebelAli },
+        ...{ step: 'shelf', shelf: `${'AB'[i % 2]}${1 + i * 2 - (i % 2)}` },
+      });
+    all.push(
+      { ...usual, name: 'Bottled water, cases', count: 96, at: 700 },
+      { ...usual, name: 'Air filters', count: 60, at: 610 },
+      { ...usual, name: 'Solar inverters', count: 12, step: 'arrived', at: 575 },
+      {
+        ...{ ...usual, name: 'Floor tile, grey 60x60', count: 40, at: 675 },
+        origin: jebelAli,
+      },
+    );
+    const orders = await tx
+      .select()
+      .from(order)
+      .where(and(eq(order.companyId, companyId), eq(order.day, today())))
+      .orderBy(order.id);
+    let assigned = 0;
+    let shelf = 0;
+    for (const o of orders) {
+      if (o.stage === 'cancelled') continue;
+      let step: (typeof parcel.$inferInsert)['step'] = 'sent';
+      // Of those that still leave today, one has no goods here yet.
+      if (o.stage === 'assigned')
+        step = (['ready', 'ready', 'shelf', undefined, 'shelf', 'arrived', 'coming'] as const)[
+          assigned++ % 7
+        ];
+      else if (o.stage === 'waiting' || o.stage === 'held') step = 'shelf';
+      if (!step) continue;
+      const free = ['C3', 'C4', 'D1', 'D3', 'B3', 'A7', 'D7', 'C9', 'B6', 'D10', 'A10', 'B12'];
+      const place = step === 'shelf' ? free[shelf++] : null;
+      if (step === 'shelf' && !place) continue;
+      all.push({
+        ...{ ...usual, order: o.id, name: o.goods, step, shelf: place },
+        count: Number(/^\d+/.exec(o.goods)?.[0] ?? 1),
+        at: step === 'coming' ? 655 : 440,
+      });
+    }
+    const parcels = await tx.insert(parcel).values(all).returning();
+    await tx
+      .insert(parcelEvent)
+      .values(
+        parcels.map((p) => ({ parcelId: p.id, who: 'Stefan Kowal', what: 'added' as const })),
+      );
+  });
 }

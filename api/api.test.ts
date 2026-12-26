@@ -7,6 +7,7 @@ import type { Fleet, Vehicle } from '../shared/fleet.ts';
 import type { Load } from '../shared/load.ts';
 import type { BoardDay, MyDay, Positions } from '../shared/orders.ts';
 import { road } from '../shared/roads.ts';
+import type { ParcelEvent, Spot, Stock } from '../shared/warehouse.ts';
 import { orders } from '../web/board/demo.ts';
 import { trip } from '../web/board/plan.ts';
 
@@ -550,4 +551,118 @@ test('planners and the warehouse load the vehicles of their own company, and nob
   assert.deepEqual(await seen(), spots);
   assert.equal((await staff.call('PUT', url, { day, spots: null })).status, 200);
   assert.equal(await seen(), null);
+});
+
+test('a package is received, stored, picked, sent out, and moved between warehouses', async () => {
+  const [boss, keeper, dispatcher, driver, other] = await Promise.all(
+    [
+      'operations@quoz.test',
+      'warehouse@quoz.test',
+      'dispatcher@quoz.test',
+      'driver@quoz.test',
+      'company@jebelali.test',
+    ].map((email) => signIn(email)),
+  );
+  assert.ok(boss && keeper && dispatcher && driver && other);
+  const stock = async (who = keeper) => (await who.call('GET', '/api/stock')).body as Stock;
+  const one = async (id: number) => {
+    const found = (await stock()).parcels.find((p) => p.id === id);
+    assert.ok(found);
+    return found;
+  };
+
+  // Only managers build, and only those who work there look inside.
+  const plan = { name: 'Test hall', town: 'Deira', racks: 1 };
+  assert.equal((await keeper.call('POST', '/api/warehouses', plan)).status, 403);
+  const home = (await boss.call('POST', '/api/warehouses', plan)).body.id as string;
+  const second = (await boss.call('POST', '/api/warehouses', { ...plan, name: 'Far hall' })).body
+    .id;
+  for (const who of [driver, dispatcher])
+    assert.equal((await who.call('GET', '/api/stock')).status, 403);
+  assert.ok((await stock(other)).warehouses.every((w) => w.id !== home));
+
+  const goods = { name: 'Lamps', day: today(), at: 600 };
+  const add = (more: object, who = keeper) =>
+    who.call('POST', '/api/parcels', {
+      ...goods,
+      warehouse: home,
+      count: 10,
+      order: null,
+      ...more,
+    });
+  assert.equal((await add({}, other)).status, 404);
+  assert.equal((await add({ order: 1 })).status, 400);
+  const lamps = (await add({})).body.id as number;
+  const chairs = (await add({ name: 'Chairs' })).body.id as number;
+
+  const spot = (step: Spot['step'], shelf: string | null = null, warehouse = home) => ({
+    ...{ warehouse, step, shelf },
+  });
+  const move = async (id: number, to: object, from?: object, who = keeper) => {
+    const { warehouse, step, shelf } = await one(id);
+    const body = { from: from ?? { warehouse, step, shelf }, to };
+    return (await who.call('POST', `/api/parcels/${id}/move`, body)).body.problem ?? 'done';
+  };
+  assert.equal(await move(lamps, spot('arrived'), undefined, other), 'not_found');
+  assert.equal(await move(lamps, spot('arrived')), 'done');
+  assert.equal(await move(lamps, spot('arrived'), spot('coming')), 'changed');
+  assert.equal(await move(lamps, spot('shelf', 'B1')), 'invalid'); // there is one rack
+  assert.equal(await move(lamps, spot('shelf', 'A12')), 'done');
+  assert.equal(await move(chairs, spot('shelf', 'A12')), 'taken');
+  assert.equal(await move(lamps, spot('sent')), 'forbidden');
+
+  // Two people pick from the same shelf: the second one is told that there is less.
+  const customer = 'Lamp Shop';
+  const wanted = {
+    ...{ customer, customerId: null, phone: '+971501234567', town: 'Deira', address: 'Shop 4' },
+    ...{ goods: 'lamps', kg: 5, minutes: 15, day: today(), from: 700, to: 1200 },
+  };
+  const shop = (await dispatcher.call('POST', '/api/orders', wanted)).body.id as number;
+  const pick = (count: number) =>
+    keeper.call('POST', `/api/parcels/${lamps}/pick`, { order: shop, count });
+  const picked = (await pick(4)).body.id as number;
+  assert.equal((await pick(7)).status, 409);
+  assert.equal((await one(lamps)).count, 6);
+  assert.deepEqual([(await one(picked)).step, (await one(picked)).count], ['ready', 4]);
+  assert.equal(await move(picked, spot('sent')), 'no_driver');
+
+  // The driver sets off, and what was put aside for the order leaves the building.
+  const known = await stock();
+  const going = known.orders.find((o) => o.driver === 'Nasreen Qureshi' && o.stage === 'assigned');
+  assert.ok(going);
+  const theirs = (await add({ order: going.id })).body.id as number;
+  assert.equal(await move(theirs, spot('ready')), 'done');
+  const start = { from: 'assigned', to: 'moving' };
+  assert.equal((await driver.call('POST', `/api/orders/${going.id}/stage`, start)).status, 200);
+  assert.equal((await one(theirs)).step, 'sent');
+  assert.equal(await move(theirs, spot('arrived')), 'done'); // nobody was home
+
+  // To the other warehouse, back, and there again.
+  assert.equal(await move(lamps, spot('shelf', 'A1', second)), 'forbidden');
+  assert.equal(await move(lamps, spot('coming', null, second)), 'done');
+  assert.equal((await one(lamps)).origin, home);
+  assert.equal(await move(lamps, spot('shelf', 'A12')), 'done');
+  assert.equal(await move(lamps, spot('coming', null, second)), 'done');
+  assert.equal(await move(lamps, spot('shelf', 'A1', second)), 'done');
+
+  // Counting to nothing frees the shelf.
+  const count = (was: number, count: number) =>
+    keeper.call('PATCH', `/api/parcels/${lamps}`, { ...goods, was, count });
+  assert.equal((await count(10, 5)).status, 409);
+  assert.equal((await count(6, 0)).status, 200);
+  assert.equal((await one(lamps)).shelf, null);
+  const { body } = await keeper.call('GET', `/api/parcels/${lamps}/events`);
+  assert.deepEqual(
+    (body as ParcelEvent[]).map((e) => e.what),
+    [
+      ...['added', 'arrived', 'shelf', 'picked', 'moved_on', 'called_back', 'moved_on', 'shelf'],
+      'counted',
+    ],
+  );
+  assert.equal((await other.call('GET', `/api/parcels/${lamps}/events`)).status, 404);
+
+  // A rack goes only when it is empty.
+  await boss.call('PATCH', `/api/warehouses/${home}`, { ...plan, racks: 2 });
+  assert.equal(await move(chairs, spot('shelf', 'B3')), 'done');
+  assert.equal((await boss.call('PATCH', `/api/warehouses/${home}`, plan)).status, 409);
 });

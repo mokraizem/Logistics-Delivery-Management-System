@@ -15,6 +15,7 @@ import {
 import { PLANS, ROLES } from '../shared/api.ts';
 import type { Hold, Size, Spot } from '../shared/load.ts';
 import { EVENTS, STAGES } from '../shared/orders.ts';
+import { PARCEL_EVENTS, STEPS } from '../shared/warehouse.ts';
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 const bytes = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
@@ -138,6 +139,38 @@ export const load = pgTable(
   },
   (t) => [primaryKey({ columns: [t.driverId, t.day] })],
 );
+
+export const warehouse = pgTable('warehouse', {
+  id: uuid().primaryKey().defaultRandom(),
+  companyId: uuid('company_id').notNull(),
+  name: text().notNull(),
+  town: text().notNull(),
+  racks: integer().notNull(),
+});
+
+export const parcel = pgTable('parcel', {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  companyId: uuid('company_id').notNull(),
+  warehouse: uuid('warehouse_id').notNull(),
+  origin: uuid('origin_id'),
+  order: integer('order_id'),
+  name: text().notNull(),
+  count: integer().notNull(),
+  step: text({ enum: STEPS }).notNull().default('coming'),
+  shelf: text(),
+  day: date().notNull(),
+  at: integer().notNull(),
+  movedAt: at('moved_at').notNull().defaultNow(),
+});
+
+export const parcelEvent = pgTable('parcel_event', {
+  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  parcelId: integer('parcel_id').notNull(),
+  at: at('at').notNull().defaultNow(),
+  who: text().notNull(),
+  what: text({ enum: PARCEL_EVENTS }).notNull(),
+  note: text(),
+});
 
 export const dayOff = pgTable('day_off', {
   driverId: text('driver_id').notNull(),

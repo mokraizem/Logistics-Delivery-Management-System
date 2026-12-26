@@ -23,6 +23,7 @@ type Page =
   | 'fleet'
   | 'routes'
   | 'load'
+  | 'warehouse'
   | 'problems'
   | 'map'
   | 'orders'
@@ -32,10 +33,30 @@ type Page =
 
 const PAGES: Record<Role, [Page, ...Page[]]> = {
   super_admin: ['companies'],
-  company_admin: ['orders', 'problems', 'board', 'routes', 'load', 'map', 'fleet', 'people'],
-  operations_manager: ['today', 'problems', 'map', 'board', 'routes', 'load', 'fleet', 'orders'],
+  company_admin: [
+    'orders',
+    'problems',
+    'board',
+    'routes',
+    'warehouse',
+    'load',
+    'map',
+    'fleet',
+    'people',
+  ],
+  operations_manager: [
+    'today',
+    'problems',
+    'map',
+    'board',
+    'routes',
+    'warehouse',
+    'load',
+    'fleet',
+    'orders',
+  ],
   dispatcher: ['board', 'routes', 'load', 'problems', 'map', 'fleet', 'orders'],
-  warehouse_manager: ['orders', 'load'],
+  warehouse_manager: ['warehouse', 'load', 'orders'],
   driver: ['drive', 'orders'],
   customer: ['orders'],
 };
@@ -184,6 +205,14 @@ const router = createRouter({
       component: only(
         'load',
         lazyRouteComponent(() => import('./load/LoadPage.tsx'), 'LoadPage'),
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/warehouse',
+      component: only(
+        'warehouse',
+        lazyRouteComponent(() => import('./warehouse/Warehouse.tsx'), 'Warehouse'),
       ),
     }),
     createRoute({
