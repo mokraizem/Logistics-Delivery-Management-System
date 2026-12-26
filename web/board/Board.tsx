@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import type { Stage } from '../../shared/orders.ts';
 import { useRtl, useText } from '../lang.tsx';
 import css from './board.module.css';
 import { orders as demoOrders, drivers, NOW } from './demo.ts';
@@ -29,7 +30,6 @@ import {
   place,
   type Slot,
   STEP,
-  type Stage,
   slotsFor,
   type Verdict,
 } from './plan.ts';
@@ -415,7 +415,7 @@ export function Board() {
   // Open at the present, with the last hour and a half in view.
   useLayoutEffect(() => {
     scroller.current?.scrollTo((NOW - 90 - DAY.from) * px * ahead, 0);
-  }, []);
+  }, [ahead]);
 
   // ---- Time: zooming, looking ahead, playing the day ---------------------
 

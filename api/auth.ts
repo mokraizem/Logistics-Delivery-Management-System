@@ -53,9 +53,9 @@ export async function need(req: FastifyRequest, role: Role) {
   return me;
 }
 
-/** As `need`, for work inside the company of the person asking. */
-export async function needIn(req: FastifyRequest, role: Role) {
-  const me = await need(req, role);
+/** Anyone who works in a company or orders from it. */
+export async function insider(req: FastifyRequest) {
+  const me = await whoIs(req);
   if (!me.companyId) throw new Refused(403, 'forbidden');
   return { ...me, companyId: me.companyId };
 }

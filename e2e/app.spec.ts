@@ -84,15 +84,6 @@ test.describe('Company Admin', () => {
   });
 });
 
-test.describe('Driver', () => {
-  test.use({ storageState: stateOf('driver') });
-
-  test('sees no screens meant for others', async ({ page }) => {
-    await page.goto('/board');
-    await expect(page.getByText('There is no screen for the Driver role yet')).toBeVisible();
-  });
-});
-
 test.describe('Arabic', () => {
   test.use({ storageState: stateOf('dispatcher') });
 

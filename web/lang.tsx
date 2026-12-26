@@ -1,4 +1,4 @@
-import { createContext, type ReactNode, use, useLayoutEffect, useState } from 'react';
+import { createContext, type ReactNode, use, useState } from 'react';
 import { I18nProvider } from 'react-aria-components';
 import { type Lang, text } from './text.ts';
 
@@ -11,13 +11,20 @@ const Context = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({
   setLang: () => {},
 });
 
+// The page turns around before React draws, so that screens measure themselves the right way round.
+function turn(lang: Lang) {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  localStorage.setItem('language', lang);
+}
+turn(first);
+
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState(first);
-  useLayoutEffect(() => {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    localStorage.setItem('language', lang);
-  }, [lang]);
+  const [lang, set] = useState(first);
+  const setLang = (l: Lang) => {
+    turn(l);
+    set(l);
+  };
   return (
     <Context value={{ lang, setLang }}>
       <I18nProvider locale={text[lang].locale}>{children}</I18nProvider>

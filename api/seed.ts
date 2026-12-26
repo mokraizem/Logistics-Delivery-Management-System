@@ -1,9 +1,10 @@
 // Demo companies and one account for each role. Runs only when DEMO_PASSWORD is set.
-import { sql } from 'drizzle-orm';
-import { COMPANY_ROLES } from '../shared/api.ts';
+import { and, eq, sql } from 'drizzle-orm';
+import { COMPANY_ROLES, today } from '../shared/api.ts';
+import { orders as board, drivers } from '../web/board/demo.ts';
 import { addUser } from './auth.ts';
 import { platform } from './db.ts';
-import { company, user } from './schema.ts';
+import { company, order, orderEvent, user } from './schema.ts';
 
 const NAMES = {
   company_admin: 'Maryam Haddad',
@@ -43,4 +44,68 @@ export async function seed(password: string) {
     await add('Faisal Karim', 'company@mina.test', 'company_admin', mina);
   });
   console.log('Demo companies and accounts added');
+}
+
+/** The orders of the demo board, saved for the demo company. Separate, so older demo databases get them too. */
+export async function seedOrders(password: string) {
+  const [admin] = await platform.select().from(user).where(eq(user.email, 'company@quoz.test'));
+  const companyId = admin?.companyId;
+  if (!companyId || (await platform.$count(order))) return;
+  await platform.transaction(async (tx) => {
+    const ids = new Map<string, string>();
+    for (const { id, name } of drivers) {
+      const [known] = await tx
+        .select({ id: user.id })
+        .from(user)
+        .where(and(eq(user.companyId, companyId), eq(user.name, name)));
+      const email = `${name.split(' ')[0]?.toLowerCase()}@quoz.test`;
+      ids.set(
+        id,
+        known?.id ?? (await addUser(tx, { name, email, role: 'driver', companyId }, password)),
+      );
+    }
+    const [clinic] = await tx.select().from(user).where(eq(user.email, 'customer@quoz.test'));
+    const names = new Map(drivers.map((d) => [d.id, d.name]));
+    for (const o of [...board].sort((a, b) => a.id - b.id)) {
+      const [made] = await tx
+        .insert(order)
+        .values({
+          companyId,
+          customer: o.customer,
+          customerId: o.customer === clinic?.name ? clinic.id : null,
+          // Too short to be anyone's number.
+          phone: `+9714000${String(o.id).slice(-3)}00`,
+          town: o.town,
+          address: `Unit ${o.id % 90}, Street ${(o.id * 7) % 40}`,
+          goods: o.goods,
+          kg: o.kg,
+          minutes: o.minutes,
+          day: today(),
+          from: o.from,
+          to: o.to,
+          stage: o.stage,
+          driverId: o.driver && ids.get(o.driver),
+          hold: o.hold,
+        })
+        .returning();
+      const steps = {
+        waiting: [],
+        cancelled: [],
+        held: ['held'],
+        assigned: ['assigned'],
+        moving: ['assigned', 'moving'],
+        delivered: ['assigned', 'moving', 'delivered'],
+      } as const;
+      const driver = names.get(o.driver ?? '');
+      await tx.insert(orderEvent).values(
+        (['created', ...steps[o.stage]] as const).map((what) => ({
+          orderId: (made as { id: number }).id,
+          who: what === 'moving' || what === 'delivered' ? (driver ?? '') : 'Priya Nair',
+          what,
+          note: what === 'assigned' ? driver : what === 'held' ? o.hold : undefined,
+        })),
+      );
+    }
+  });
+  console.log('Demo orders added');
 }

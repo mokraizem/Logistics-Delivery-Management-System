@@ -1,0 +1,555 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 0;
+}
+
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 0;
+}
+
+.main > header {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s4) var(--s6) var(--s3);
+}
+
+.main h1 {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 650;
+}
+
+.main input {
+  flex: 0 1 280px;
+  min-width: 0;
+}
+
+.main [role="status"] {
+  flex: 1;
+  text-align: end;
+}
+
+.main [role="status"][data-problem],
+.order [role="alert"] {
+  color: var(--problem);
+}
+
+.page button:not([slot]) {
+  height: 32px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--surface);
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.page button:not([slot]):hover {
+  background: color-mix(in srgb, var(--surface), var(--ink) 8%);
+}
+
+.page button:not([slot])[data-main],
+.page .stages button[aria-pressed="true"] {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.page button[data-main]:hover {
+  background: color-mix(in srgb, var(--action), var(--ink) 16%);
+}
+
+.page button:disabled {
+  opacity: 0.6;
+}
+
+.page :is(input, select, textarea) {
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.page ::placeholder {
+  color: var(--ink-2);
+}
+
+.page svg:has(path) {
+  flex: none;
+}
+
+/* ---- Stage filter ---- */
+
+.stages {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  gap: var(--s1);
+  margin: 0;
+  padding: 0 var(--s6) var(--s3);
+  border: 0;
+  overflow: auto;
+}
+
+.stages legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.page .stages button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 var(--s2);
+  background: none;
+}
+
+.page .stages button:hover:not([aria-pressed="true"]) {
+  background: var(--separator);
+}
+
+.page [data-stage] > svg {
+  box-sizing: content-box;
+  width: 14px;
+  height: 14px;
+  padding: 3px;
+  border-radius: 5px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
+}
+
+/* ---- Table ---- */
+
+.table {
+  overflow: auto;
+  background: var(--surface);
+  border-top: 1px solid var(--separator);
+}
+
+.table [role="columnheader"] {
+  height: 32px;
+  padding: 0;
+  text-align: start;
+  font-weight: 550;
+  color: var(--ink-2);
+  background: var(--surface);
+  border-bottom: 1px solid var(--separator);
+  cursor: default;
+}
+
+.table [role="columnheader"] > div {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  height: 100%;
+  padding: 0 var(--s2);
+}
+
+.table [role="columnheader"] span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table [role="columnheader"] svg {
+  fill: currentColor;
+}
+
+.table [role="columnheader"]:hover {
+  color: var(--ink);
+}
+
+.resizer {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.resizer::after {
+  content: "";
+  position: absolute;
+  inset-block: 8px;
+  inset-inline-end: 0;
+  width: 1px;
+  background: var(--separator);
+}
+
+.resizer:is([data-hovered], [data-resizing], [data-focus-visible])::after {
+  inset-block: 0;
+  width: 2px;
+  background: var(--action);
+}
+
+.table :is([role="gridcell"], [role="rowheader"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  height: 100%;
+  padding: 0 var(--s2);
+  white-space: nowrap;
+  border-bottom: 1px solid var(--separator);
+}
+
+.table :is([role="gridcell"], [role="rowheader"]) b {
+  font-weight: 650;
+}
+
+.table :is([role="gridcell"], [role="rowheader"]) span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Latin names in an Arabic table are cut at their own end, not at their start. */
+.table :is([role="gridcell"], [role="rowheader"]) bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+[dir="rtl"] .table :is([role="gridcell"], [role="rowheader"]) bdi {
+  text-align: right;
+}
+
+.table :is([role="gridcell"], [role="rowheader"]) span bdi {
+  color: var(--ink-2);
+}
+
+.row {
+  height: 100%;
+  cursor: pointer;
+  outline: none;
+}
+
+.row[data-hovered] {
+  background: color-mix(in srgb, var(--surface), var(--ink) 4%);
+}
+
+.row[data-open] {
+  background: color-mix(in srgb, var(--surface), var(--action) 14%);
+}
+
+.row[data-focus-visible] {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+
+.row[data-dragging] {
+  opacity: 0.4;
+}
+
+.row button[slot] {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 32px;
+  margin-inline-start: -4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+}
+
+.row button[slot] path {
+  stroke: var(--ink-2);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.table p {
+  padding: var(--s6);
+  color: var(--ink-2);
+}
+
+.held {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-control);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+/* ---- Drivers ---- */
+
+.drivers {
+  width: 224px;
+  padding: var(--s4) var(--s3);
+  overflow: auto;
+}
+
+.drivers h2,
+.order h3 {
+  padding: var(--s1) var(--s2) var(--s3);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 650;
+}
+
+.drivers [role="grid"] {
+  outline: none;
+}
+
+.taker {
+  padding: var(--s2) var(--s3);
+  background: var(--surface);
+  border-radius: var(--r-control);
+  outline: none;
+}
+
+/* Enough of a target to hit while dragging. */
+.taker + .taker {
+  margin-top: var(--s1);
+}
+
+.taker :is(bdi, span) {
+  display: block;
+}
+
+.taker bdi {
+  font-weight: 550;
+}
+
+.taker span {
+  color: var(--ink-2);
+}
+
+.taker[data-drop-target] {
+  background: color-mix(in srgb, var(--action) 14%, transparent);
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+
+.taker[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+
+/* ---- One order, as its waybill ---- */
+
+.order {
+  width: 400px;
+  overflow: auto;
+  background: var(--surface);
+  border-inline-start: 1px solid var(--separator);
+}
+
+.order > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s5);
+  background: var(--paper);
+  border-bottom: 1px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+.order header > div {
+  min-width: 0;
+}
+
+.page .order > header button {
+  background: none;
+}
+
+.page .order > header button:hover {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.order h2 {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 650;
+}
+
+[dir="rtl"] .order h2 {
+  text-align: right;
+}
+
+.order header p {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  padding-top: var(--s1);
+}
+
+.order dl {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--s3);
+  padding: var(--s5) var(--s5) var(--s4);
+}
+
+.order dt,
+.order label,
+.order small {
+  color: var(--ink-2);
+}
+
+.order b {
+  font-weight: 650;
+}
+
+.order dd {
+  overflow-wrap: anywhere;
+}
+
+.order a {
+  color: var(--action);
+}
+
+.why {
+  margin: 0 var(--s5) var(--s4);
+  padding: var(--s3);
+  border-radius: 10px;
+  background: var(--copy-pink);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+
+.order > .actions {
+  padding: 0 var(--s5);
+}
+
+.page .order .actions button:not([data-main]) {
+  background: var(--ground);
+}
+
+.page .order .actions button:not([data-main]):hover {
+  background: color-mix(in srgb, var(--ground), var(--ink) 8%);
+}
+
+.order > [role="alert"] {
+  padding: var(--s2) var(--s5) 0;
+}
+
+.order :is(input, select, textarea) {
+  background: var(--ground);
+}
+
+.order textarea {
+  height: auto;
+  padding: var(--s2);
+  resize: vertical;
+}
+
+.ask,
+.details {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5);
+}
+
+.ask {
+  padding-block: 0;
+}
+
+.details {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.details > :is([data-wide], p, div) {
+  grid-column: 1 / -1;
+}
+
+.order label {
+  display: grid;
+  align-content: start;
+  gap: var(--s1);
+}
+
+.order section {
+  padding: var(--s6) var(--s3) var(--s5);
+}
+
+.order ol {
+  margin: 0;
+  padding: 0 var(--s2);
+  list-style: none;
+}
+
+/* The history reads like a route: a line with a stop for each event. */
+.order li {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding-inline-start: 28px;
+  padding-bottom: var(--s4);
+}
+
+.order li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 3px;
+  top: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+.order li:is([data-stage="created"], [data-stage="edited"]) {
+  --paper: var(--copy-white);
+}
+
+.order li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 8px;
+  top: 19px;
+  bottom: 1px;
+  width: 2px;
+  background: var(--separator);
+}
+
+@media (max-width: 700px) {
+  .main > header {
+    flex-wrap: wrap;
+    gap: var(--s3);
+    padding-inline: var(--s4);
+  }
+
+  .main [role="status"]:empty {
+    display: none;
+  }
+
+  .stages {
+    padding-inline: var(--s3);
+  }
+
+  .table :is(.town, .day) span {
+    display: block;
+  }
+
+  .order {
+    position: fixed;
+    inset: 0;
+    z-index: 5;
+    width: auto;
+  }
+
+  .page .order :is(button, input, select) {
+    height: 44px;
+  }
+}

@@ -1,0 +1,410 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import * as m from 'motion/react-m';
+import { type ReactNode, useState } from 'react';
+import { today } from '../../shared/api.ts';
+import {
+  canEdit,
+  nextStages,
+  type OrderDetails,
+  type OrderEvent,
+  type SavedOrder,
+  type Stage,
+  type Team,
+} from '../../shared/orders.ts';
+import { PLACES } from '../../shared/places.ts';
+import { api, problemOf, queries, useMe } from '../api.ts';
+import { clock } from '../board/plan.ts';
+import { Mark } from '../board/Slip.tsx';
+import { useRtl, useText } from '../lang.tsx';
+import css from './orders.module.css';
+
+type Props = { id: string; team?: Team; onOpen: (id?: string) => void };
+
+export function OrderPage({ id, team, onOpen }: Props) {
+  const text = useText();
+  const t = text.orders;
+  const { role } = useMe();
+  const away = useRtl() ? -24 : 24;
+  const [editing, setEditing] = useState(id === 'new');
+  const [asking, setAsking] = useState<Stage | null>(null);
+
+  const { data: o, error } = useQuery({
+    queryKey: ['orders', id],
+    queryFn: () => api<SavedOrder & { events: OrderEvent[] }>(`orders/${encodeURIComponent(id)}`),
+    enabled: id !== 'new',
+  });
+  const refresh = () => queries.invalidateQueries({ queryKey: ['orders'] });
+
+  const save = useMutation({
+    mutationFn: (details: OrderDetails) =>
+      id === 'new'
+        ? api<{ id: number }>('orders', 'POST', details)
+        : api<{ id: number }>(`orders/${id}`, 'PUT', details),
+    onSuccess: (saved) => {
+      setEditing(false);
+      if (id === 'new') onOpen(String(saved.id));
+      return refresh();
+    },
+  });
+  const go = useMutation({
+    mutationFn: (body: { from: Stage; to: Stage; driverId?: string; note?: string }) =>
+      api(`orders/${id}/stage`, 'POST', body),
+    onSuccess: () => setAsking(null),
+    onSettled: refresh,
+  });
+
+  const failed = save.error ?? go.error ?? error;
+  const alert = <p role="alert">{failed && text.problem[problemOf(failed)]}</p>;
+  const close = () => onOpen();
+
+  let content: ReactNode = alert;
+  if (editing && (id === 'new' || o))
+    content = (
+      <Details order={o} team={team} onSave={save.mutate}>
+        {alert}
+        <div className={css.actions}>
+          <button type="submit" data-main disabled={save.isPending}>
+            {text.lists.save}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              save.reset();
+              if (id === 'new') close();
+              else setEditing(false);
+            }}
+          >
+            {text.lists.cancel}
+          </button>
+        </div>
+      </Details>
+    );
+  else if (o)
+    content = (
+      <>
+        <dl>
+          <dt>{t.columns.town}</dt>
+          <dd>
+            <b>{text.place(o.town)}</b>
+            <br />
+            <bdi>{o.address}</bdi>
+          </dd>
+          <dt>{t.columns.day}</dt>
+          <dd>
+            {new Intl.DateTimeFormat(text.locale, { dateStyle: 'full', timeZone: 'UTC' }).format(
+              new Date(o.day),
+            )}
+            <br />
+            {text.panel.span(o.from, o.to)}
+          </dd>
+          <dt>{t.phone}</dt>
+          <dd>
+            <a href={`tel:${o.phone}`} dir="ltr">
+              {o.phone}
+            </a>
+          </dd>
+          <dt>{t.columns.goods}</dt>
+          <dd>{text.board.kg(o.goods, o.kg)}</dd>
+          <dt>{t.columns.driver}</dt>
+          <dd>
+            <bdi>{o.driver ?? t.nobody}</bdi>
+          </dd>
+        </dl>
+        {o.hold && <p className={css.why}>{o.hold}</p>}
+        {asking ? (
+          <Ask
+            what={asking}
+            team={team}
+            current={o.driverId}
+            busy={go.isPending}
+            onCancel={() => setAsking(null)}
+            onGo={(more) => go.mutate({ from: o.stage, to: asking, ...more })}
+          />
+        ) : (
+          <div className={css.actions}>
+            {nextStages(role, o.stage).map((to, i) => (
+              <button
+                key={to}
+                type="button"
+                data-main={(i === 0 && to !== 'cancelled') || undefined}
+                disabled={go.isPending}
+                onClick={() => {
+                  if (to === 'assigned' || to === 'held' || to === 'cancelled') setAsking(to);
+                  else go.mutate({ from: o.stage, to });
+                }}
+              >
+                {to === o.stage ? t.other : t.next[to]}
+              </button>
+            ))}
+            {canEdit(role, o.stage) && (
+              <button type="button" onClick={() => setEditing(true)}>
+                {t.edit}
+              </button>
+            )}
+          </div>
+        )}
+        {alert}
+        <History events={o.events} />
+      </>
+    );
+
+  return (
+    <m.aside
+      className={css.order}
+      aria-label={id === 'new' ? t.add : t.label(Number(id))}
+      data-stage={o?.stage ?? 'waiting'}
+      initial={{ x: away, opacity: 0 }}
+      animate={{ x: 0, opacity: 1 }}
+      transition={{ duration: 0.2, ease: 'easeOut' }}
+      onKeyDown={(e) => e.key === 'Escape' && close()}
+    >
+      <header>
+        <div>
+          <h2 dir="auto">{o?.customer ?? (role === 'customer' ? t.request : t.add)}</h2>
+          {o && (
+            <p>
+              <Mark stage={o.stage} />
+              <span>{text.stage[o.stage]}</span>
+              <span>{t.label(o.id)}</span>
+            </p>
+          )}
+        </div>
+        <button type="button" onClick={close}>
+          {text.panel.close}
+        </button>
+      </header>
+      {content}
+    </m.aside>
+  );
+}
+
+/** The one thing a step needs to know before it can happen. */
+function Ask({
+  what,
+  team,
+  current,
+  busy,
+  onGo,
+  onCancel,
+}: {
+  what: Stage;
+  team?: Team;
+  current: string | null;
+  busy: boolean;
+  onGo: (more: { driverId?: string; note?: string }) => void;
+  onCancel: () => void;
+}) {
+  const text = useText();
+  const t = text.orders;
+  return (
+    <form
+      className={css.ask}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onGo(Object.fromEntries(new FormData(e.currentTarget)));
+      }}
+    >
+      {what === 'assigned' && (
+        <label>
+          {t.choose}
+          <select name="driverId" defaultValue={current ?? ''} required>
+            <option value="" disabled />
+            {team?.drivers.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {what === 'held' && (
+        <label>
+          {t.why}
+          <textarea name="note" rows={3} minLength={3} maxLength={300} dir="auto" required />
+        </label>
+      )}
+      {what === 'cancelled' && <p>{t.sure}</p>}
+      <div className={css.actions}>
+        <button type="submit" data-main disabled={busy}>
+          {t.next[what]}
+        </button>
+        <button type="button" onClick={onCancel}>
+          {what === 'cancelled' ? t.keep : text.lists.cancel}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+const minutesOf = (time: FormDataEntryValue | null) => {
+  const [h, min] = String(time).split(':').map(Number);
+  return (h ?? 0) * 60 + (min ?? 0);
+};
+
+function Details({
+  order: o,
+  team,
+  onSave,
+  children,
+}: {
+  order?: SavedOrder;
+  team?: Team;
+  onSave: (details: OrderDetails) => void;
+  children: ReactNode;
+}) {
+  const text = useText();
+  const t = text.orders;
+  const me = useMe();
+  return (
+    <form
+      className={css.details}
+      onSubmit={(e) => {
+        e.preventDefault();
+        const form = new FormData(e.currentTarget);
+        const word = (name: string) => String(form.get(name) ?? '');
+        onSave({
+          customer: me.role === 'customer' ? me.name : word('customer'),
+          customerId: word('customerId') || null,
+          phone: word('phone'),
+          town: word('town'),
+          address: word('address'),
+          goods: word('goods'),
+          kg: Number(word('kg')),
+          minutes: Number(word('minutes')),
+          day: word('day'),
+          from: minutesOf(form.get('from')),
+          to: minutesOf(form.get('to')),
+        });
+      }}
+    >
+      {team && (
+        <>
+          <label>
+            {t.columns.customer}
+            <input
+              name="customer"
+              defaultValue={o?.customer}
+              minLength={2}
+              maxLength={80}
+              required
+            />
+          </label>
+          <label>
+            {t.account}
+            <select name="customerId" defaultValue={o?.customerId ?? ''}>
+              <option value="">{t.noAccount}</option>
+              {team.customers.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
+      <label>
+        {t.phone}
+        <input
+          name="phone"
+          type="tel"
+          dir="ltr"
+          placeholder="+971 50 123 4567"
+          pattern="\+971[\s\d\-]{8,16}"
+          title="+971 50 123 4567"
+          defaultValue={o?.phone}
+          required
+        />
+      </label>
+      <label>
+        {t.area}
+        <select name="town" defaultValue={o?.town ?? ''} required>
+          <option value="" disabled />
+          {Object.keys(PLACES).map((p) => (
+            <option key={p} value={p}>
+              {text.place(p)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label data-wide>
+        {t.address}
+        <input
+          name="address"
+          dir="auto"
+          defaultValue={o?.address}
+          minLength={3}
+          maxLength={200}
+          required
+        />
+      </label>
+      <label data-wide>
+        {t.columns.goods}
+        <input
+          name="goods"
+          dir="auto"
+          defaultValue={o?.goods}
+          minLength={2}
+          maxLength={200}
+          required
+        />
+      </label>
+      <label>
+        {t.weight}
+        <input name="kg" type="number" min={1} max={40000} defaultValue={o?.kg} required />
+      </label>
+      <label>
+        {t.minutes}
+        <input
+          name="minutes"
+          type="number"
+          min={5}
+          max={480}
+          defaultValue={o?.minutes ?? 30}
+          required
+        />
+      </label>
+      <label data-wide>
+        {t.day}
+        <input name="day" type="date" defaultValue={o?.day ?? today()} required />
+      </label>
+      <label>
+        {t.from}
+        <input name="from" type="time" defaultValue={clock(o?.from ?? 540)} required />
+      </label>
+      <label>
+        {t.to}
+        <input name="to" type="time" defaultValue={clock(o?.to ?? 1020)} required />
+      </label>
+      {children}
+    </form>
+  );
+}
+
+function History({ events }: { events: OrderEvent[] }) {
+  const text = useText();
+  const t = text.orders;
+  const when = new Intl.DateTimeFormat(text.locale, {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Dubai',
+  });
+  return (
+    <section>
+      <h3>{t.history}</h3>
+      <ol>
+        {events.map((e) => (
+          <li key={e.at + e.what} data-stage={e.what}>
+            <b>{t.event[e.what]}</b>
+            {e.note && <bdi>{e.note}</bdi>}
+            <small>
+              {when.format(new Date(e.at))} <bdi>{e.who}</bdi>
+            </small>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

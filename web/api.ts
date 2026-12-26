@@ -1,4 +1,4 @@
-import { QueryClient, queryOptions } from '@tanstack/react-query';
+import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { Me, Problem } from '../shared/api.ts';
 
 export class ApiError extends Error {
@@ -31,3 +31,5 @@ export const queries = new QueryClient({
 });
 
 export const meQuery = queryOptions({ queryKey: ['me'], queryFn: () => api<Me>('me') });
+/** Only for screens inside the frame, which waits until this is known. */
+export const useMe = () => useQuery(meQuery).data as Me;

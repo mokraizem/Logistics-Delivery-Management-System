@@ -44,4 +44,5 @@ export type Problem =
   | 'not_found'
   | 'email_taken'
   | 'yourself'
+  | 'changed'
   | 'failed';

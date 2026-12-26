@@ -1,10 +1,11 @@
 import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
-import Fastify from 'fastify';
+import Fastify, { type FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Company, CompanyRole, Me, Person } from '../shared/api.ts';
-import { addUser, auth, need, needIn, Refused, whoIs } from './auth.ts';
+import { addUser, auth, insider, need, Refused, whoIs } from './auth.ts';
 import { inCompany, platform } from './db.ts';
 import { CompanyChange, NewCompany, NewPerson, PersonChange } from './forms.ts';
+import { orderRoutes } from './orders.ts';
 import { company, user } from './schema.ts';
 
 export const server = Fastify({ logger: process.env.NODE_ENV !== 'test' });
@@ -99,9 +100,15 @@ server.patch('/api/companies/:id', async (req) => {
 
 // ---- Company Admin: people -------------------------------------------------
 
+async function companyAdmin(req: FastifyRequest) {
+  const me = await insider(req);
+  if (me.role !== 'company_admin') throw new Refused(403, 'forbidden');
+  return me;
+}
+
 server.get('/api/people', async (req): Promise<Person[]> => {
-  const me = await needIn(req, 'company_admin');
-  return inCompany(me.companyId, async (tx) => {
+  const me = await companyAdmin(req);
+  return inCompany(me, async (tx) => {
     const { id, name, email, role, active } = user;
     const people = await tx.select({ id, name, email, role, active }).from(user).orderBy(name);
     return people.map((p) => ({ ...p, role: p.role as CompanyRole }));
@@ -109,19 +116,21 @@ server.get('/api/people', async (req): Promise<Person[]> => {
 });
 
 server.post('/api/people', async (req, reply) => {
-  const { companyId } = await needIn(req, 'company_admin');
+  const me = await companyAdmin(req);
   const { password, ...person } = NewPerson.parse(req.body);
-  const id = await inCompany(companyId, (tx) => addUser(tx, { ...person, companyId }, password));
+  const id = await inCompany(me, (tx) =>
+    addUser(tx, { ...person, companyId: me.companyId }, password),
+  );
   return reply.code(201).send({ id });
 });
 
 server.patch('/api/people/:id', async (req) => {
-  const me = await needIn(req, 'company_admin');
+  const me = await companyAdmin(req);
   const { id } = Id.parse(req.params);
   const change = PersonChange.parse(req.body);
   // Otherwise a company could end up with nobody who can manage it.
   if (id === me.id && (change.role || change.active === false)) throw new Refused(409, 'yourself');
-  const done = await inCompany(me.companyId, (tx) =>
+  const done = await inCompany(me, (tx) =>
     tx
       .update(user)
       .set({ ...change, updatedAt: new Date() })
@@ -131,3 +140,5 @@ server.patch('/api/people/:id', async (req) => {
   if (!done.length) throw new Refused(404, 'not_found');
   return { id };
 });
+
+orderRoutes(server);

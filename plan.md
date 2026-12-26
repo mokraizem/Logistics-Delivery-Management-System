@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2, step 1 done:** both languages, the database, sign-in, the seven roles, companies and people. **Next is step 2:** the orders list and order detail, on real data.
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Next is Phase 3:** the dispatch board on the saved orders, the live map, and the Today screen.
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -72,9 +72,12 @@ The dispatch board is designed for the dispatcher first. Drivers mostly use a ph
 | Role | Screens |
 |---|---|
 | Super Admin | Companies |
-| Company Admin | People, dispatch board |
-| Operations Manager, Dispatcher | Dispatch board |
-| Warehouse Manager, Driver, Customer | None yet; orders come in step 2 |
+| Company Admin | Orders, dispatch board, people |
+| Operations Manager | Dispatch board, orders. **From Phase 3 the first screen is Today** (A1) with the problems of the day, so it no longer matches the Dispatcher's |
+| Dispatcher | Dispatch board, orders |
+| Warehouse Manager | Orders, to read only, until the warehouse screens in Phase 4b |
+| Driver | Orders they carry: start the drive, deliver, put on hold with a reason |
+| Customer | Orders linked to their account: request, change or cancel while waiting |
 
 ### What many companies means for the build
 - Every company record (orders, drivers, vehicles, warehouses, customers) carries its company. The API takes the company from the signed-in user, never from the request, and the database enforces the same rule a second time with row-level security.
@@ -86,6 +89,8 @@ The dispatch board is designed for the dispatcher first. Drivers mostly use a ph
 ### Shipment life cycle
 `Draft > Confirmed > Assigned > Picked up > In transit > Out for delivery > Delivered`
 Side states: `On hold`, `Failed attempt`, `Returned`, `Cancelled`.
+
+**Built in Phase 2:** `Waiting > Assigned > On the road > Delivered`, with `On hold` and `Cancelled`. The other states arrive with the screens that need them (warehouse, proof of delivery). Which role may take which step is one table in `shared/orders.ts`; the API enforces it and the page draws its buttons from it. If two people change an order at once, the second is told and nothing is overwritten.
 
 ### First version
 Companies, sign-in and the seven roles, orders, dispatch board, live map with simulated vehicles, route planning, load planner, drivers and vehicles, exceptions, public tracking, small public site.
@@ -202,7 +207,7 @@ Added to an empty database when `DEMO_PASSWORD` is set. They all use that passwo
 | Company Admin of a second company | company@creek.test |
 | Company Admin whose subscription ended | company@mina.test |
 
-The browser tests use this same database and leave one closed test person behind each time.
+The browser tests use this same database and leave one closed test person and a few test orders behind each time.
 
 ### Rules
 Multi-stage builds, non-root user, health checks on every service, exact image versions, secrets only in `.env` (ignored by git, with a committed `.env.example`), database in a named volume.
@@ -375,8 +380,8 @@ P1 loads as a still image first, then becomes interactive, so the page is fast.
 |---|---|---|---|---|---|---|
 | A0 Sign in | Get in | Sign in, show password | Van shows what it does | Select the whole field | Drag the van along the road from day to night to choose a light or dark screen | Motion |
 | A1 Today | "What needs me now?" A ranked list of problems, then today's timeline | Open the problem beside the list | Show affected orders on the timeline | Open the full order | Drag a problem to a person; drag the time cursor | Motion, anime.js |
-| A2 Orders | Find and edit any order | Select, sort, filter | Preview route and last event | Edit the cell in place | Resize columns; drag rows to a driver | React Aria for the drag, Motion for panels |
-| A3 Order detail | Whole story of one order | Expand an event | Event highlights its point on the map | Edit a field | Reorder stops; drop files as documents | Motion, anime.js, Lenis |
+| A2 Orders (built) | Find and open any order | Open beside the list; sort; filter by stage | Row lights up; later, preview route and last event | Later: edit the cell in place | Resize columns; drag a row to a driver or to nobody, with undo | React Aria for the drag, Motion for the panel |
+| A3 Order detail (built, map and documents later) | Whole story of one order | Take the next step, edit, call the customer; later, expand an event | Later: event highlights its point on the map | Later: edit a field | Later: reorder stops; drop files as documents | Motion now; anime.js and Lenis later |
 | A4 Dispatch board | Drivers as rows, hours as columns, map below | Select a job; pick a driver or an hour | Show travel time, conflicts and the driver's route | Open the job; fit a driver's shift to the screen | Move a job between drivers or times, or onto a van; stretch its end; drag the time; resize the map | Motion, anime.js |
 | A5 Live map | Where everything is | Follow a vehicle | Speed, next stop, arrival time | Zoom to the vehicle | Draw an area to select; drop an order on a vehicle; scrub back in time | MapLibre, anime.js, Motion |
 | A6 Route planner | Better stop order | Select a stop | Show the detour cost | Lock a stop in place | Reorder stops; pull the route line through another point | MapLibre, anime.js, Motion |
@@ -443,6 +448,7 @@ Only three places get a memorable animation; the rest stays quiet:
 | Dragging and map movement | 60 frames per second on a mid-range laptop | same |
 
 - These are our own targets. **Phase 2, step 1**, gzipped: 149 KB for sign-in, then 75 KB for the board or 78 KB for the lists, and 24 KB of animation code after the first paint. The board page is 4 KB over the 220 KB budget; the shared libraries are the first place to look when the router and orders are in.
+- **Phase 2, step 2, orders list**, production build, processor slowed 4 times, 100 rows: about 265 KB of JavaScript, 45 KB over the budget, nearly all of it React Aria's table and drag and drop. Slowest key while searching 384 ms, opening an order 312 ms, sorting 728 ms, so it misses the 200 ms goal on a slow computer. The list draws only the rows in view and shows the first 100 results. Next thing to try if it feels slow on a real PC: a plain table.
 - Earlier measurements: **Dispatch board with the map**, measured the same way as below: first JavaScript 153 KB plus 42 KB after; largest paint 0.4 s; slowest click 72 ms; median frame 17 ms while dragging, zooming and playing the day, 95% under 31, 31 and 39 ms; layout shift 0.002.
 - **First version of the board**, production build in headless Chrome on the test machine with the processor slowed 4 times: first JavaScript 133 KB plus 42 KB of animation code loaded after; largest paint 0.4 s from a local server; slowest click 80 ms; dragging at 60 frames per second (median 16.6 ms, 95% under 22 ms); layout shift 0.003. To be repeated on Mohammed's PC.
 - Three.js and MapLibre never sit in the first download.
@@ -500,8 +506,8 @@ Only three places get a memorable animation; the rest stays quiet:
 |---|---|---|
 | **0 Plan** (done) | This file | Mohammed approves the stack and answers what he can |
 | **1 Foundation** (done) | Docker setup, design tokens, dispatch board in light and dark with demo data | `docker compose up --watch` works on Mohammed's PC; visual direction approved |
-| **2 Core data** | **Step 1 (done):** languages, database, companies, sign-in, the seven roles, company and people lists. **Step 2:** orders list and detail for every role that needs them | Each role can sign in and sees only what it should; an order can be created, edited and found |
-| **3 Dispatch** | Dispatch board on real data, live map, simulator, exceptions, Today | An order can be dragged to a driver and followed on the map |
+| **2 Core data** | **Step 1 (done):** languages, database, companies, sign-in, the seven roles, company and people lists. **Step 2 (done):** orders list and detail for every role that needs them | Each role can sign in and sees only what it should; an order can be created, edited and found |
+| **3 Dispatch** | Dispatch board on real data, live map, simulator, exceptions, and Today as the Operations Manager's first screen | An order can be dragged to a driver and followed on the map |
 | **4 Planning** | Route planner, 3D load planner, fleet, drivers, driver phone view with GPS and proof of delivery | A route is optimized, a truck is loaded, and a driver completes a delivery |
 | **4b Warehouse** | Incoming and outgoing shipments, packages, inventory, transfers | A package is received, stored, moved and sent out |
 | **5 Customers and public site** | Customer area, notifications, P1 to P6 and tracking | A customer can request and track a real order |

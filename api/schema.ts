@@ -1,5 +1,15 @@
-import { boolean, date, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  bigint,
+  boolean,
+  date,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { PLANS, ROLES } from '../shared/api.ts';
+import { EVENTS, STAGES } from '../shared/orders.ts';
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
 const id = () =>
@@ -63,4 +73,33 @@ export const verification = pgTable('verification', {
   value: text().notNull(),
   expiresAt: at('expires_at').notNull(),
   ...made,
+});
+
+export const order = pgTable('order', {
+  id: integer().primaryKey().generatedAlwaysAsIdentity(),
+  companyId: uuid('company_id').notNull(),
+  customerId: text('customer_id'),
+  customer: text().notNull(),
+  phone: text().notNull(),
+  town: text().notNull(),
+  address: text().notNull(),
+  goods: text().notNull(),
+  kg: integer().notNull(),
+  minutes: integer().notNull(),
+  day: date().notNull(),
+  from: integer().notNull(),
+  to: integer().notNull(),
+  stage: text({ enum: STAGES }).notNull().default('waiting'),
+  driverId: text('driver_id'),
+  hold: text(),
+  createdAt: at('created_at').notNull().defaultNow(),
+});
+
+export const orderEvent = pgTable('order_event', {
+  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  orderId: integer('order_id').notNull(),
+  at: at('at').notNull().defaultNow(),
+  who: text().notNull(),
+  what: text({ enum: EVENTS }).notNull(),
+  note: text(),
 });

@@ -1,6 +1,5 @@
-import { useQuery } from '@tanstack/react-query';
 import { COMPANY_ROLES, type Person } from '../../shared/api.ts';
-import { meQuery } from '../api.ts';
+import { useMe } from '../api.ts';
 import { useText } from '../lang.tsx';
 import { FirstPassword } from './Companies.tsx';
 import { Lists, Panel } from './Lists.tsx';
@@ -9,7 +8,7 @@ import { useList } from './use-list.ts';
 export function People() {
   const text = useText();
   const t = text.people;
-  const me = useQuery(meQuery).data?.id;
+  const me = useMe().id;
   const list = useList<Person>('people');
   const person = list.data.find((p) => p.id === list.open);
 

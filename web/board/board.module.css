@@ -31,22 +31,6 @@
   overflow: hidden;
 }
 
-[data-stage="waiting"] {
-  --paper: var(--copy-white);
-}
-[data-stage="assigned"] {
-  --paper: var(--copy-yellow);
-}
-[data-stage="moving"] {
-  --paper: var(--copy-blue);
-}
-[data-stage="delivered"] {
-  --paper: var(--copy-green);
-}
-[data-stage="held"] {
-  --paper: var(--copy-pink);
-}
-
 .stub {
   flex: 0 0 var(--perf);
   display: grid;

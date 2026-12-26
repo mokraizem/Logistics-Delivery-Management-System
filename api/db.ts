@@ -21,10 +21,15 @@ export const platform = drizzle(ownerPool, { schema });
 const app = drizzle(appPool, { schema });
 export type Tx = Parameters<Parameters<typeof app.transaction>[0]>[0];
 
-/** Runs queries that can only see and change the rows of one company. */
-export const inCompany = <T>(company: string, run: (tx: Tx) => Promise<T>) =>
+export type Who = { id: string; role: string; companyId: string };
+
+/** Runs queries that see and change only what this person may: see the policies in `migrations/`. */
+export const inCompany = <T>(who: Who, run: (tx: Tx) => Promise<T>) =>
   app.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('app.company', ${company}, true)`);
+    await tx.execute(
+      sql`select set_config('app.company', ${who.companyId}, true),
+        set_config('app.role', ${who.role}, true), set_config('app.user', ${who.id}, true)`,
+    );
     return run(tx);
   });
 

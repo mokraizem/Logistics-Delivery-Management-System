@@ -10,22 +10,22 @@ import {
   RouterProvider,
 } from '@tanstack/react-router';
 import type { ComponentType } from 'react';
-import type { Me, Role } from '../shared/api.ts';
-import { api, meQuery, problemOf, queries } from './api.ts';
+import type { Role } from '../shared/api.ts';
+import { api, meQuery, problemOf, queries, useMe } from './api.ts';
 import css from './app.module.css';
 import { LanguageButton, useText } from './lang.tsx';
 import { SignIn } from './SignIn.tsx';
 
-type Page = 'board' | 'companies' | 'people';
+type Page = 'orders' | 'board' | 'companies' | 'people';
 
-const PAGES: Record<Role, Page[]> = {
+const PAGES: Record<Role, [Page, ...Page[]]> = {
   super_admin: ['companies'],
-  company_admin: ['people', 'board'],
-  operations_manager: ['board'],
-  dispatcher: ['board'],
-  warehouse_manager: [],
-  driver: [],
-  customer: [],
+  company_admin: ['orders', 'board', 'people'],
+  operations_manager: ['board', 'orders'],
+  dispatcher: ['board', 'orders'],
+  warehouse_manager: ['orders'],
+  driver: ['orders'],
+  customer: ['orders'],
 };
 
 function Frame() {
@@ -71,15 +71,7 @@ function Frame() {
   );
 }
 
-const useMe = () => useQuery(meQuery).data as Me;
-
-function Home() {
-  const t = useText();
-  const { role } = useMe();
-  const [first] = PAGES[role];
-  if (first) return <Navigate to={`/${first}`} replace />;
-  return <p className={css.message}>{t.nav.nothing(t.role[role])}</p>;
-}
+const Home = () => <Navigate to={`/${PAGES[useMe().role][0]}`} replace />;
 
 /** The API refuses the data anyway; this keeps people off screens that would only show an error. */
 function only(page: Page, Screen: ComponentType) {
@@ -89,9 +81,20 @@ function only(page: Page, Screen: ComponentType) {
 }
 
 const root = createRootRoute({ component: Frame, notFoundComponent: () => <Navigate to="/" /> });
+const orders = createRoute({
+  getParentRoute: () => root,
+  path: '/orders',
+  component: only(
+    'orders',
+    lazyRouteComponent(() => import('./orders/Orders.tsx'), 'Orders'),
+  ),
+});
+// Orders reads the id itself, so the list stays as it was when an order opens beside it.
+const oneOrder = createRoute({ getParentRoute: () => orders, path: '$id' });
 const router = createRouter({
   routeTree: root.addChildren([
     createRoute({ getParentRoute: () => root, path: '/', component: Home }),
+    orders.addChildren([oneOrder]),
     createRoute({
       getParentRoute: () => root,
       path: '/board',

@@ -1,10 +1,11 @@
 import { animate, stagger, svg } from 'animejs';
 import * as m from 'motion/react-m';
 import { type ComponentProps, useLayoutEffect, useRef } from 'react';
+import { DEPOT, PLACES } from '../../shared/places.ts';
 import { useText } from '../lang.tsx';
 import type { Text } from '../text.ts';
 import css from './board.module.css';
-import { DEPOT, type Driver, legs, type Order, PLACES, type Whereabouts, whereAt } from './plan.ts';
+import { type Driver, legs, type Order, type Whereabouts, whereAt } from './plan.ts';
 
 type Point = { x: number; y: number };
 

@@ -1,6 +1,8 @@
 // What the API accepts. Everything from a browser passes through here.
 import { z } from 'zod';
 import { COMPANY_ROLES, PLANS } from '../shared/api.ts';
+import { STAGES } from '../shared/orders.ts';
+import { PLACES } from '../shared/places.ts';
 
 const name = z.string().trim().min(2).max(80);
 const email = z.email().max(200).toLowerCase();
@@ -14,3 +16,41 @@ export const NewPerson = z.object({ name, email, role: z.enum(COMPANY_ROLES), pa
 export const PersonChange = z
   .object({ name, role: z.enum(COMPANY_ROLES), active: z.boolean() })
   .partial();
+
+export const NewOrder = z
+  .object({
+    customer: name,
+    customerId: z.string().max(64).nullable(),
+    // Spaces and dashes are for people; the number is stored without them.
+    phone: z
+      .string()
+      .max(30)
+      .transform((p) => p.replace(/[\s()-]/g, ''))
+      .pipe(z.string().regex(/^\+971\d{8,9}$/)),
+    town: z.string().refine((t) => Object.hasOwn(PLACES, t)),
+    address: z.string().trim().min(3).max(200),
+    goods: z.string().trim().min(2).max(200),
+    kg: z.int().min(1).max(40_000),
+    minutes: z.int().min(5).max(480),
+    day: z.iso.date(),
+    from: z.int().min(0).max(1439),
+    to: z.int().min(1).max(1440),
+  })
+  .refine((o) => o.from < o.to);
+
+export const NewStage = z
+  .object({
+    from: z.enum(STAGES),
+    to: z.enum(STAGES),
+    driverId: z.string().max(64).optional(),
+    note: z.string().trim().min(3).max(300).optional(),
+  })
+  .refine((c) => (c.to !== 'assigned' || c.driverId) && (c.to !== 'held' || c.note));
+
+export const SORTS = ['id', 'customer', 'town', 'kg', 'day', 'stage', 'driver'] as const;
+export const OrderSearch = z.object({
+  find: z.string().trim().max(100).default(''),
+  stage: z.enum(STAGES).optional(),
+  sort: z.enum(SORTS).default('day'),
+  down: z.stringbool().default(false),
+});

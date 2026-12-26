@@ -1,5 +1,7 @@
 import type { Plan, Problem, Role } from '../shared/api.ts';
-import { clock, type Issue, PLACES, type Stage } from './board/plan.ts';
+import type { Stage } from '../shared/orders.ts';
+import { PLACES } from '../shared/places.ts';
+import { clock, type Issue } from './board/plan.ts';
 
 export const kg = (n: number) => n.toLocaleString('en-GB');
 
@@ -14,6 +16,7 @@ const en = {
     moving: 'On the road',
     delivered: 'Delivered',
     held: 'On hold',
+    cancelled: 'Cancelled',
   } as Record<Stage, string>,
 
   issue(i: Issue): string {
@@ -145,18 +148,19 @@ const en = {
     not_found: 'This no longer exists. Reload the page to see the current list.',
     email_taken: 'Another account already uses this email.',
     yourself: 'You cannot change your own role or close your own account.',
+    changed: 'Someone else changed this order just now. Look at it again before you go on.',
     failed: 'The server did not answer. Check your connection and try again.',
   } as Record<Problem, string>,
 
   nav: {
     label: 'Main',
     board: 'Dispatch board',
+    orders: 'Orders',
     companies: 'Companies',
     people: 'People',
     platform: 'Platform',
     who: (name: string, role: string) => `${name}, ${role}`,
     signOut: 'Sign out',
-    nothing: (role: string) => `There is no screen for the ${role} role yet. Orders come next.`,
   },
 
   signIn: {
@@ -183,6 +187,74 @@ const en = {
     cancel: 'Cancel',
     name: 'Name',
     first: 'First password, at least 12 characters',
+  },
+
+  orders: {
+    title: 'Orders',
+    add: 'New order',
+    request: 'Request a delivery',
+    find: 'Find an order',
+    findHint: 'Number, name, area or goods',
+    all: 'All',
+    stages: 'Show only',
+    none: 'No order matches. Try another word or show all stages.',
+    empty: 'No orders yet. New ones appear here.',
+    more: 'Only the first 100 are shown. Search to narrow them down.',
+    columns: {
+      id: 'Order',
+      stage: 'Stage',
+      town: 'Deliver to',
+      customer: 'Customer',
+      goods: 'Goods',
+      kg: 'Weight',
+      day: 'Expected',
+      driver: 'Driver',
+    },
+    kg: (n: number) => `${kg(n)} kg`,
+    drag: (id: number) => `Drag order ${id}`,
+    drivers: 'Drop an order on a driver',
+    nobody: 'Nobody yet',
+    carries: (n: number) => (n === 1 ? '1 open order' : `${n} open orders`),
+    assigned: (id: number, driver: string) => `Order ${id} assigned to ${driver}`,
+    unassigned: (id: number) => `Order ${id} is waiting again`,
+    fixed: (id: number, stage: string) => `Order ${id} is ${stage.toLowerCase()} and cannot move.`,
+    label: (id: number) => `Order ${id}`,
+    phone: 'Phone',
+    address: 'Address',
+    area: 'Area',
+    account: 'Customer account that can follow it',
+    noAccount: 'None',
+    day: 'Delivery day',
+    from: 'From',
+    to: 'Until',
+    minutes: 'Minutes at the door',
+    weight: 'Weight in kg',
+    edit: 'Edit',
+    history: 'History',
+    why: 'Why is it on hold?',
+    hold: 'Put on hold',
+    choose: 'Choose a driver',
+    other: 'Change driver',
+    next: {
+      assigned: 'Assign',
+      waiting: 'Back to waiting',
+      moving: 'Start the drive',
+      delivered: 'Mark as delivered',
+      held: 'Put on hold',
+      cancelled: 'Cancel order',
+    },
+    sure: 'A cancelled order cannot be opened again. Cancel it?',
+    keep: 'Keep order',
+    event: {
+      created: 'Order created',
+      edited: 'Details changed',
+      assigned: 'Assigned',
+      waiting: 'Back to waiting',
+      moving: 'On the road',
+      delivered: 'Delivered',
+      held: 'On hold',
+      cancelled: 'Cancelled',
+    },
   },
 
   companies: {
@@ -245,6 +317,7 @@ const ar: Text = {
     moving: 'في الطريق',
     delivered: 'تم التسليم',
     held: 'موقوف',
+    cancelled: 'ملغى',
   },
 
   issue(i) {
@@ -375,18 +448,19 @@ const ar: Text = {
     not_found: 'لم يعد هذا العنصر موجودًا. أعد تحميل الصفحة لعرض القائمة الحالية.',
     email_taken: 'هذا البريد مستخدم في حساب آخر.',
     yourself: 'لا يمكنك تغيير دورك أو إغلاق حسابك بنفسك.',
+    changed: 'غيّر شخص آخر هذا الطلب للتو. راجعه مجددًا قبل المتابعة.',
     failed: 'لم يستجب الخادم. تحقق من الاتصال وحاول مجددًا.',
   },
 
   nav: {
     label: 'الرئيسية',
     board: 'لوحة التوزيع',
+    orders: 'الطلبات',
     companies: 'الشركات',
     people: 'الأشخاص',
     platform: 'المنصة',
     who: (name, role) => `${q(name)}، ${role}`,
     signOut: 'تسجيل الخروج',
-    nothing: (role) => `لا توجد شاشة لدور «${role}» بعد. شاشة الطلبات هي التالية.`,
   },
 
   signIn: {
@@ -413,6 +487,77 @@ const ar: Text = {
     cancel: 'إلغاء',
     name: 'الاسم',
     first: 'كلمة المرور الأولى، 12 حرفًا على الأقل',
+  },
+
+  orders: {
+    title: 'الطلبات',
+    add: 'طلب جديد',
+    request: 'طلب توصيل',
+    find: 'البحث عن طلب',
+    findHint: 'رقم أو اسم أو منطقة أو بضاعة',
+    all: 'الكل',
+    stages: 'عرض فقط',
+    none: 'لا يوجد طلب مطابق. جرّب كلمة أخرى أو اعرض كل المراحل.',
+    empty: 'لا توجد طلبات بعد. ستظهر الطلبات الجديدة هنا.',
+    more: 'تظهر أول 100 نتيجة فقط. استخدم البحث لتضييق القائمة.',
+    columns: {
+      id: 'الطلب',
+      stage: 'المرحلة',
+      town: 'التسليم إلى',
+      customer: 'العميل',
+      goods: 'البضاعة',
+      kg: 'الوزن',
+      day: 'الموعد',
+      driver: 'السائق',
+    },
+    kg: (n) => `${kg(n)} كغ`,
+    drag: (id) => `اسحب الطلب ${id}`,
+    drivers: 'أفلت الطلب على سائق',
+    nobody: 'لا أحد بعد',
+    carries: (n) =>
+      n === 0
+        ? 'لا طلبات مفتوحة'
+        : count(n, 'طلب مفتوح واحد', 'طلبان مفتوحان', 'طلبات مفتوحة', 'طلبًا مفتوحًا', 'طلب مفتوح'),
+    assigned: (id, driver) => `أُسند الطلب ${id} إلى ${q(driver)}`,
+    unassigned: (id) => `عاد الطلب ${id} إلى الانتظار`,
+    fixed: (id, stage) => `لا يمكن نقل الطلب ${id} لأنه ${stage}.`,
+    label: (id) => `الطلب ${id}`,
+    phone: 'الهاتف',
+    address: 'العنوان',
+    area: 'المنطقة',
+    account: 'حساب العميل الذي يمكنه متابعته',
+    noAccount: 'بدون',
+    day: 'يوم التسليم',
+    from: 'من',
+    to: 'حتى',
+    minutes: 'دقائق التوقف',
+    weight: 'الوزن بالكيلوغرام',
+    edit: 'تعديل',
+    history: 'السجل',
+    why: 'ما سبب الإيقاف؟',
+    hold: 'إيقاف الطلب',
+    choose: 'اختر سائقًا',
+    other: 'تغيير السائق',
+    next: {
+      assigned: 'إسناد',
+      waiting: 'إعادة إلى الانتظار',
+      moving: 'بدء الرحلة',
+      delivered: 'تأكيد التسليم',
+      held: 'إيقاف الطلب',
+      cancelled: 'إلغاء الطلب',
+    },
+    sure: 'لا يمكن إعادة فتح الطلب بعد إلغائه. هل تريد إلغاءه؟',
+    keep: 'الاحتفاظ بالطلب',
+    event: {
+      created: 'أُنشئ الطلب',
+      edited: 'تغيّرت التفاصيل',
+      assigned: 'أُسند',
+      waiting: 'عاد إلى الانتظار',
+      moving: 'في الطريق',
+      delivered: 'تم التسليم',
+      held: 'أُوقف',
+      cancelled: 'أُلغي',
+    },
   },
 
   companies: {
