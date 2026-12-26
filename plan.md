@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Next:** Phase 5.
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Next:** Phase 5, step 2, the public site and public tracking.
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -77,7 +77,7 @@ The dispatch board is designed for the dispatcher first. Drivers mostly use a ph
 | Dispatcher | Dispatch board, orders |
 | Warehouse Manager | Warehouse (section 8.13), Load, and Orders to read only |
 | Driver | **My day** (A13, section 8.9): start the drive, deliver with proof, report a problem, share their location. Orders they carry, to read |
-| Customer | Orders linked to their account: request, change or cancel while waiting |
+| Customer | My deliveries (section 8.14), and Orders linked to their account: request, change or cancel while waiting |
 
 ### What many companies means for the build
 - Every company record (orders, drivers, vehicles, warehouses, customers) carries its company. The API takes the company from the signed-in user, never from the request, and the database enforces the same rule a second time with row-level security.
@@ -391,7 +391,7 @@ P1 loads as a still image first, then becomes interactive, so the page is fast.
 | A10 Problems (built) | Who takes care of what goes wrong today | Open the order; take the suggested fix; take the problem | Lights the card and its van | Same as click | Drag a problem to a colleague or back to New, with undo | React Aria for the drag, Motion for the vans |
 | A14 Reports | Service level, cost, delay causes | Filter by a mark | Exact values | Open the underlying orders | Select a time range on the chart | anime.js, Lenis, GSAP for the pinned summary |
 | A11 Warehouse (built) | What comes in, what goes out, what is in stock | Open a package | Show what it is and how many; light it up in the list and the hall | Send it one step on | Move packages between trucks, docks, shelves and warehouses, with undo; turn the view | Three.js for the hall, Motion for the panel |
-| A12 My shipments (Customer) | Request, track, look back | Open a shipment | Show the last event | Repeat a past shipment | Drag an address onto pickup or drop-off | Motion, anime.js, Lenis |
+| A12 My shipments (Customer), built, section 8.14 | Request, track, look back | Open a shipment | Show the last event | Repeat a past shipment | Drag an address onto pickup or drop-off | Motion, anime.js, Lenis |
 | A13 My day (Driver) (built) | Next stop first | Open a stop; flash the lights with the wheel | Show the goods of a stop | Open directions | Turn the wheel; sign; drop a photo as proof | Motion |
 | A16 Companies (Super Admin) | Companies and their subscriptions | Open a company to edit it | Row lights up | Same as click | Drag a company to another plan, with undo | React Aria for the drag, Motion for the panel |
 | A17 People (Company Admin) | Who works here, and as what | Open a person to edit them | Row lights up | Same as click | Drag a person to another role, with undo | React Aria for the drag, Motion for the panel |
@@ -491,6 +491,7 @@ Mohammed asked for the main page's idea on every page, each in its own way. The 
 | People | A metro line with a station for every role | Everyone waits at their station | Hover or click someone and the train comes to their station |
 | Problems | A road with traffic lights | Red over what is new, amber over everyone who has a problem in hand, green over what is solved; every problem is a van in its stage color | Hand a problem over and its van drives to the next light |
 | Warehouse | The depot without its roof, in 3D | Every pallet is a package with its count and order number; trucks at the gates hold what comes and goes | Drag packages between trucks, docks and shelves; the forklift carries them |
+| My deliveries | The customer's own street | Every saved address is a house; vans stand as far along as they really are | Drag the waiting van onto a house to request a delivery; click a house to change it |
 | One order | The road to the customer | The van stands as far along as the order is, a barrier when it is on hold, light in the window when delivered | Click the van to see the drive again |
 
 - **The big sentence on the main page:** "From first light to last delivery." (Arabic: "من أول ضوء إلى آخر توصيلة.") is a real sign in the 3D city (`web/city-sign.ts`): sheet-metal letters with bulbs on a steel frame that stands between the towers, above the blue sign-in sign. The first line is the blue of the arrows, the second the yellow of the cab. As the van drives into the night, the light runs through the letters in reading direction. It is hidden on low screens, where the blue sign needs the room; without WebGL it is plain text.
@@ -626,6 +627,22 @@ For the Warehouse Manager (their first page), Company Admin and Operations Manag
 - **Not in it:** barcode scanning, weight limits of a shelf, minimum stock with reorder warnings, and expiry dates.
 
 ---
+
+### 8.14 My deliveries as built (Phase 5, step 1)
+
+The customer's first page, at `/shipments`. It answers: when is it here, and how do I get the next one?
+
+**Place in the city:** the customer's own street. The depot stands on the left, every saved address is a house, and each van stands as far along the road as the real one is.
+
+- **Request:** drag the waiting van onto a house, double click a house, or press "Request a delivery". From a house, the form already has the address and phone.
+- **Follow:** a card for each open delivery says in one sentence what happens next ("At your door in 12 minutes"). While a van is on the road, a small map shows it and the road it still has ahead. Pointing at a card lights up its house.
+- **Addresses:** press a house to change it, remove it, or deliver there. An address that is in use but not saved stands there as a pale house; press it to give it a name.
+- **Repeat:** "Order again", or a double click on a past delivery, fills in the form for today.
+- **News:** found a driver, new time, on the way, delivered, on hold, cancelled, for the last 14 days. What the customer did themselves is not news. The number in the top bar counts what is unread, until "Mark as read".
+- **Rules:** a customer sees only their own addresses and orders (row-level security), and the position of a van only while it is carrying something for them.
+- **Freshness:** every 5 seconds while something is on the road, otherwise every 20.
+- **Libraries:** Motion drags and drives the vans; anime.js moves the van on the map between two reports. Lenis comes with the public site, because this page is short.
+- **Chosen by Claude, easy to change:** news appears inside the app only. E-mail, SMS or WhatsApp need a paid provider and are not built.
 
 ## 9. Performance budgets
 

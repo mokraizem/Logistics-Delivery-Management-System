@@ -1,10 +1,11 @@
 // Demo companies and one account for each role. Runs only when DEMO_PASSWORD is set.
-import { and, eq, isNull, lt, sql } from 'drizzle-orm';
+import { and, eq, isNull, like, lt, sql } from 'drizzle-orm';
 import { COMPANY_ROLES, today } from '../shared/api.ts';
 import { orders as board, drivers } from '../web/board/demo.ts';
 import { addUser } from './auth.ts';
 import { platform } from './db.ts';
 import {
+  address,
   company,
   order,
   orderEvent,
@@ -171,6 +172,7 @@ export async function refreshDemo() {
       and(eq(parcel.companyId, companyId), eq(parcel.step, 'coming'), lt(parcel.day, today())),
     );
   await seedWarehouses(companyId);
+  await seedClinic(companyId);
 }
 
 const STOCK: [name: string, count: number, shelf: string][] = [
@@ -255,5 +257,60 @@ async function seedWarehouses(companyId: string) {
       .values(
         parcels.map((p) => ({ parcelId: p.id, who: 'Stefan Kowal', what: 'added' as const })),
       );
+  });
+}
+
+/** The demo customer: two addresses, a delivery that is coming, and two of earlier weeks. */
+async function seedClinic(companyId: string) {
+  const [clinic] = await platform.select().from(user).where(eq(user.email, 'customer@quoz.test'));
+  if (!clinic || (await platform.$count(address, eq(address.userId, clinic.id)))) return;
+  await platform.transaction(async (tx) => {
+    const usual = { companyId, phone: '+97140000000' };
+    const main = { town: 'Al Mamzar', address: 'Unit 71, Street 7' };
+    const branch = { town: 'Investment Park', address: 'Unit 38, Street 16' };
+    await tx.insert(address).values([
+      { ...usual, ...main, userId: clinic.id, name: 'Clinic' },
+      { ...usual, ...branch, userId: clinic.id, name: 'Branch' },
+    ]);
+    // Older demo databases have this delivery under another name.
+    await tx
+      .update(order)
+      .set({ customer: clinic.name, customerId: clinic.id })
+      .where(and(eq(order.companyId, companyId), eq(order.customer, 'Park Audio')));
+    // The demo deliveries go to the addresses of the address book.
+    for (const to of [main, branch])
+      await tx
+        .update(order)
+        .set({ address: to.address })
+        .where(
+          and(
+            ...[eq(order.customerId, clinic.id), eq(order.town, to.town)],
+            like(order.address, 'Unit %'),
+          ),
+        );
+    const [driver] = await tx.select().from(user).where(eq(user.email, 'driver@quoz.test'));
+    for (const [days, to, goods, kg] of [
+      [19, branch, '3 cartons masks', 41],
+      [6, main, '2 crates saline', 46],
+    ] as const) {
+      const day = sql<string>`current_date - ${days}::int`;
+      const [made] = await tx
+        .insert(order)
+        .values({
+          ...{ ...usual, ...to, goods, kg, day, customer: clinic.name, customerId: clinic.id },
+          ...{ minutes: 30, from: 540, to: 780, start: 600, stage: 'delivered' },
+          driverId: driver?.id,
+        })
+        .returning({ id: order.id });
+      const { id } = made as { id: number };
+      const at = (minute: number) =>
+        sql<Date>`current_date - ${days}::int + make_interval(mins => ${minute})`;
+      await tx.insert(orderEvent).values([
+        { orderId: id, who: clinic.name, what: 'created', at: at(-900) },
+        { orderId: id, who: 'Priya Nair', what: 'assigned', at: at(-420), note: driver?.name },
+        { orderId: id, who: driver?.name ?? '', what: 'moving', at: at(570) },
+        { orderId: id, who: driver?.name ?? '', what: 'delivered', at: at(604), note: 'Huda' },
+      ]);
+    }
   });
 }

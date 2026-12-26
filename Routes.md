@@ -17,6 +17,7 @@ A page that your role may not open sends you to your own first page.
 "/problems"     ->  "Problems": late, held or unplanned orders, with a suggested fix
 "/map"          ->  "Live map": where the vehicles are now
 "/fleet"        ->  "Fleet": vehicles, workshop, shifts and days off
+"/shipments"    ->  "My deliveries": the customer's addresses, what is coming, news, and past deliveries
 "/orders"       ->  "Orders": the list of orders. Customers and drivers see only their own
 "/orders/48216" ->  "One order": details, stage and history (any order number)
 "/drive"        ->  "My day": the driver's stops of today
@@ -35,7 +36,7 @@ The first page in each line is where that role lands after signing in.
 | Dispatcher         | `/board`, `/routes`, `/load`, `/problems`, `/map`, `/fleet`, `/orders`                          |
 | Warehouse Manager  | `/warehouse`, `/load`, `/orders`                                                                |
 | Driver             | `/drive`, `/orders`                                                                             |
-| Customer           | `/orders`                                                                                       |
+| Customer           | `/shipments`, `/orders`                                                                         |
 
 ## API
 
@@ -62,6 +63,12 @@ PUT    "/api/orders/:id"              ->  "Edit an order"
 POST   "/api/orders/:id/stage"        ->  "Assign, start, deliver, hold or cancel"
 POST   "/api/orders/:id/handler"      ->  "Give a problem to a colleague"
 GET    "/api/orders/:id/photo/:event" ->  "The photo taken at the door"
+
+GET    "/api/shipments"               ->  "A customer's addresses, deliveries and news"
+POST   "/api/shipments/seen"          ->  "Mark the news as read"
+POST   "/api/addresses"               ->  "Save an address"
+PUT    "/api/addresses/:id"           ->  "Change an address"
+DELETE "/api/addresses/:id"           ->  "Remove an address"
 
 GET    "/api/board"                   ->  "Everything planned for one day"
 POST   "/api/board/plan"              ->  "Save changes to the plan"

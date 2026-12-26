@@ -69,18 +69,23 @@ const parcelSpot = z
   .refine((s) => (s.step === 'shelf') === (s.shelf !== null));
 export const ParcelMove = z.object({ from: parcelSpot, to: parcelSpot });
 
+// Spaces and dashes are for people; the number is stored without them.
+const phone = z
+  .string()
+  .max(30)
+  .transform((p) => p.replace(/[\s()-]/g, ''))
+  .pipe(z.string().regex(/^\+971\d{8,9}$/));
+const street = z.string().trim().min(3).max(200);
+export const NewAddress = z.object({ name, phone, town, address: street });
+export const NewsSeen = z.object({ upTo: z.int().min(0) });
+
 export const NewOrder = z
   .object({
     customer: name,
     customerId: z.string().max(64).nullable(),
-    // Spaces and dashes are for people; the number is stored without them.
-    phone: z
-      .string()
-      .max(30)
-      .transform((p) => p.replace(/[\s()-]/g, ''))
-      .pipe(z.string().regex(/^\+971\d{8,9}$/)),
+    phone,
     town,
-    address: z.string().trim().min(3).max(200),
+    address: street,
     goods,
     kg: z.int().min(1).max(40_000),
     size: hold

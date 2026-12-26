@@ -11,6 +11,7 @@ import { loadRoutes } from './load.ts';
 import { mapRoutes } from './map.ts';
 import { orderRoutes } from './orders.ts';
 import { company, user, vehicle } from './schema.ts';
+import { shipmentRoutes } from './shipments.ts';
 import { warehouseRoutes } from './warehouse.ts';
 
 export const server = Fastify({ logger: process.env.NODE_ENV !== 'test' });
@@ -154,4 +155,5 @@ boardRoutes(server);
 mapRoutes(server);
 fleetRoutes(server);
 loadRoutes(server);
+shipmentRoutes(server);
 warehouseRoutes(server);

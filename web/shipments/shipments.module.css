@@ -1,0 +1,493 @@
+.page {
+  height: 100%;
+}
+
+.main {
+  container-type: inline-size;
+  min-width: 0;
+  overflow: auto;
+}
+
+/* ---- The street, with the city behind it ---- */
+
+.street {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(
+    var(--sky-high),
+    var(--sky-low) calc(100% - 50px),
+    var(--sand) 0,
+    var(--sand) calc(100% - 40px),
+    var(--asphalt) 0
+  );
+}
+
+/* The middle of the road. */
+.street::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 12px;
+  z-index: -1;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #fff 0 18px, transparent 0 40px);
+}
+
+.city {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 48px;
+}
+
+.sun {
+  position: absolute;
+  z-index: -2;
+  top: 28px;
+  left: 58%;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 60px 16px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+
+.street header {
+  display: flex;
+  align-items: start;
+  gap: var(--s3);
+  padding: var(--s4) var(--s6) 0;
+}
+
+.street h1 {
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 650;
+}
+
+.street header [role="status"] {
+  flex: 1;
+  padding-top: 7px;
+  text-align: right;
+}
+
+.scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.road {
+  position: relative;
+  height: 178px;
+}
+
+.depot {
+  position: absolute;
+  left: -10px;
+  bottom: 44px;
+}
+
+.road ul {
+  display: flex;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.road li {
+  flex: none;
+}
+
+.page.page .road li button {
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  justify-items: center;
+  width: 100%;
+  height: 134px;
+  padding: 0;
+  border-radius: 12px 12px 0 0;
+  background: none;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.page.page .road li:is([data-over], [data-lit]) button,
+.page.page .road li button:hover {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+
+.page.page .road li[data-over] button {
+  outline: 3px solid var(--action);
+  outline-offset: -3px;
+}
+
+/* The name hangs over the house, where the vans do not cover it. */
+.road li :is(b, span) {
+  max-width: 100%;
+  padding: 0 var(--s2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.road li b {
+  grid-row: 1;
+  align-self: end;
+  font-weight: 650;
+}
+
+.road li span {
+  grid-row: 2;
+}
+
+.house {
+  grid-row: 3;
+}
+
+.road li[data-new] .house {
+  opacity: 0.62;
+}
+
+.street [data-part="wall"] {
+  fill: light-dark(#f1ece1, #5a6680);
+}
+
+.street [data-part="shade"] {
+  fill: rgb(20 40 66 / 0.14);
+}
+
+.street [data-part="roof"] {
+  fill: light-dark(#c98a62, #7b4e3a);
+}
+
+.street [data-part="band"] {
+  fill: #1c4fa8;
+}
+
+.street [data-part="gate"] {
+  fill: light-dark(#8d959d, #3a4150);
+}
+
+.street [data-part="glass"] {
+  fill: light-dark(#8fb2c8, #ffd48a);
+}
+
+.street [data-part="door"] {
+  fill: light-dark(#4f6a5c, #2a374b);
+}
+
+.street [data-part="awning"] {
+  fill: light-dark(#f0c23a, #b98f2b);
+}
+
+.street [data-part="trim"] {
+  fill: light-dark(#9fa9b0, #aab4c2);
+}
+
+.street [data-part="line"] {
+  fill: none;
+  stroke: rgb(20 40 66 / 0.26);
+}
+
+.street [data-part="green"] {
+  fill: light-dark(#5d8c56, #3a5a4a);
+}
+
+.page.page :is(.van, .fresh) {
+  position: absolute;
+  bottom: 14px;
+  left: 0;
+  height: auto;
+  padding: 0;
+  background: none;
+}
+
+.van {
+  --van: #bcd8ee;
+}
+
+.page.page .fresh {
+  left: 96px;
+  bottom: 10px;
+  z-index: 2;
+  cursor: grab;
+  touch-action: none;
+}
+
+.page.page .fresh:active {
+  cursor: grabbing;
+}
+
+.fresh:hover svg {
+  filter: drop-shadow(0 0 6px var(--sun));
+}
+
+/* ---- What is coming, what was, and the news ---- */
+
+.under {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 320px);
+  align-items: start;
+  gap: var(--s6);
+  padding: var(--s5) var(--s6) var(--s8);
+}
+
+.under > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s6);
+}
+
+.under h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+  margin-bottom: var(--s2);
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.under h2 a {
+  color: var(--action);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.under section > p {
+  color: var(--ink-2);
+}
+
+.under :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coming {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
+  gap: var(--s3);
+}
+
+.page.page .coming button {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  min-height: 132px;
+  padding: var(--s4) var(--s5);
+  border-radius: var(--r-card);
+  background: var(--paper);
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+.page.page .coming li[data-lit] button,
+.page.page .coming button:hover {
+  background: color-mix(in srgb, var(--paper), var(--ink) 7%);
+}
+
+.coming b {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 650;
+}
+
+.coming em {
+  font-style: normal;
+  font-weight: 550;
+}
+
+.coming small {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  gap: 6px;
+  margin-top: var(--s2);
+  padding-top: var(--s2);
+  font-size: 13px;
+}
+
+.track {
+  height: 280px;
+  border-radius: var(--r-card);
+}
+
+.page.page .onMap {
+  height: auto;
+  padding: 0;
+  background: none;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.5));
+}
+
+.track > p {
+  position: absolute;
+  top: var(--s3);
+  left: var(--s3);
+  padding: var(--s2) var(--s4);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  font-weight: 650;
+}
+
+.under .track > p {
+  color: var(--ink);
+}
+
+.past li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--s3);
+  padding: var(--s2) 0;
+}
+
+.past li + li {
+  border-top: 1px solid var(--separator);
+}
+
+.past i {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--paper);
+}
+
+.page.page .past button:not([data-again]) {
+  justify-self: start;
+  max-width: 100%;
+  height: 20px;
+  padding: 0;
+  overflow: hidden;
+  background: none;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.page.page .past button:not([data-again]):hover {
+  text-decoration: underline;
+}
+
+.past span {
+  grid-column: 2;
+  color: var(--ink-2);
+}
+
+.past [data-again] {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+.news {
+  padding: var(--s4) var(--s3);
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+
+.news h2,
+.news > p {
+  padding: 0 var(--s3);
+}
+
+.page.page .news h2 button {
+  background: var(--ground);
+  font-size: 13px;
+}
+
+.page.page .news li button {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  column-gap: var(--s3);
+  justify-items: start;
+  width: 100%;
+  height: auto;
+  padding: var(--s2) var(--s3);
+  border-radius: 12px;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;
+}
+
+.page.page .news li button:hover {
+  background: var(--ground);
+}
+
+.news li button > :not(i) {
+  grid-column: 2;
+}
+
+.news i {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  width: 10px;
+  height: 10px;
+}
+
+.news li[data-fresh] i {
+  border-radius: 50%;
+  background: var(--action);
+}
+
+.news b {
+  grid-row: 1;
+  font-weight: 550;
+}
+
+.news li[data-fresh] b {
+  font-weight: 700;
+}
+
+.news :is(span, small, bdi) {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.choices {
+  display: flex;
+  gap: var(--s3);
+}
+
+/* Narrow: a phone, or a form open beside it. */
+@container (max-width: 760px) {
+  .sun {
+    top: 92px;
+    left: auto;
+    right: 24px;
+  }
+
+  .street header {
+    flex-wrap: wrap;
+  }
+
+  .street header > div {
+    flex-basis: 100%;
+  }
+
+  .street header [role="status"]:empty {
+    display: none;
+  }
+
+  .under {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: var(--s4);
+  }
+
+  /* In the order of the page here, and the card above it says when the van arrives. */
+  .under .track {
+    order: 0;
+  }
+
+  .under .track > p {
+    display: none;
+  }
+}

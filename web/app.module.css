@@ -145,3 +145,21 @@
     padding: 0 var(--s2);
   }
 }
+
+/* News that nobody has read yet. */
+.bar nav a {
+  grid-auto-flow: column;
+}
+
+.bar nav em {
+  position: relative;
+  min-width: 18px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: #f6e27a;
+  color: #1c1d1f;
+  font-style: normal;
+  font-weight: 700;
+  text-align: center;
+}

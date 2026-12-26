@@ -1,5 +1,6 @@
 import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { Me, Problem } from '../shared/api.ts';
+import type { Shipments } from '../shared/shipments.ts';
 
 export class ApiError extends Error {
   problem: Problem;
@@ -31,5 +32,11 @@ export const queries = new QueryClient({
 });
 
 export const meQuery = queryOptions({ queryKey: ['me'], queryFn: () => api<Me>('me') });
+/** What a customer sees. It starts with the key of the orders, so it is fresh after every change to one. */
+export const shipmentsQuery = queryOptions({
+  queryKey: ['orders', 'shipments'],
+  queryFn: () => api<Shipments>('shipments'),
+  refetchInterval: ({ state }) => (state.data?.live.length ? 5000 : 20_000),
+});
 /** Only for screens inside the frame, which waits until this is known. */
 export const useMe = () => useQuery(meQuery).data as Me;

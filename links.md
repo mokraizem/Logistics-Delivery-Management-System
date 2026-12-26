@@ -16,6 +16,7 @@ These open on the PC where the app is running.
 - Live map: http://localhost:5173/map
 - Fleet: http://localhost:5173/fleet
 - Orders: http://localhost:5173/orders
+- My deliveries (customer): http://localhost:5173/shipments
 - My day (driver): http://localhost:5173/drive
 - Server check: http://localhost:5173/api/health
 

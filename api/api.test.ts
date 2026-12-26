@@ -7,6 +7,7 @@ import type { Fleet, Vehicle } from '../shared/fleet.ts';
 import type { Load } from '../shared/load.ts';
 import type { BoardDay, MyDay, Positions } from '../shared/orders.ts';
 import { road } from '../shared/roads.ts';
+import type { Shipments } from '../shared/shipments.ts';
 import type { ParcelEvent, Spot, Stock } from '../shared/warehouse.ts';
 import { orders } from '../web/board/demo.ts';
 import { trip } from '../web/board/plan.ts';
@@ -53,7 +54,11 @@ async function signIn(email: string, password = PASSWORD) {
     payload: { email, password },
   });
   const cookie = answer.cookies.map((c) => `${c.name}=${encodeURIComponent(c.value)}`).join('; ');
-  const call = async (method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, payload?: object) => {
+  const call = async (
+    method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+    url: string,
+    payload?: object,
+  ) => {
     const r = await server.inject({ method, url, headers: { cookie }, payload });
     return { status: r.statusCode, body: r.json() };
   };
@@ -187,19 +192,16 @@ const list = async (who: Session, query = '') =>
 
 test('drivers and customers see their own orders, staff see all, other companies none', async () => {
   const all = await list(await signIn('warehouse@quoz.test'));
-  assert.equal(all.length, 26);
+  assert.equal(all.length, 28);
   const carried = await list(await signIn('driver@quoz.test'));
-  assert.ok(carried.length === 4 && carried.every((o) => o.driver === 'Nasreen Qureshi'));
+  assert.ok(carried.length === 6 && carried.every((o) => o.driver === 'Nasreen Qureshi'));
   const followed = await list(await signIn('customer@quoz.test'));
-  assert.deepEqual(
-    followed.map((o) => o.customer),
-    ['Mamzar Clinic'],
-  );
+  assert.ok(followed.length === 4 && followed.every((o) => o.customer === 'Mamzar Clinic'));
   const other = await signIn('company@jebelali.test');
   assert.equal((await list(other)).length, 0);
   assert.equal((await other.call('GET', `/api/orders/${all[0]?.id}`)).status, 404);
   const driver = await signIn('driver@quoz.test');
-  assert.equal((await driver.call('GET', `/api/orders/${followed[0]?.id}`)).status, 404);
+  assert.equal((await driver.call('GET', '/api/orders/48221')).status, 404);
   assert.equal((await driver.call('GET', '/api/team')).status, 403);
 });
 
@@ -665,4 +667,62 @@ test('a package is received, stored, picked, sent out, and moved between warehou
   await boss.call('PATCH', `/api/warehouses/${home}`, { ...plan, racks: 2 });
   assert.equal(await move(chairs, spot('shelf', 'B3')), 'done');
   assert.equal((await boss.call('PATCH', `/api/warehouses/${home}`, plan)).status, 409);
+});
+
+test('a customer keeps addresses, hears what happens, and sees only the van that comes to them', async () => {
+  const [clinic, staff, other] = await Promise.all(
+    ['customer@quoz.test', 'dispatcher@quoz.test', 'company@jebelali.test'].map((email) =>
+      signIn(email),
+    ),
+  );
+  assert.ok(clinic && staff && other);
+  const mine = async () => (await clinic.call('GET', '/api/shipments')).body as Shipments;
+  assert.equal((await staff.call('GET', '/api/shipments')).status, 403);
+
+  await drive();
+  const { open, past, live, addresses, news } = await mine();
+  const coming = open.find((o) => o.stage === 'moving');
+  assert.ok(coming);
+  assert.deepEqual(
+    live.map((l) => l.order),
+    [coming.id],
+  );
+  assert.ok((live[0]?.share ?? -1) >= 0 && (live[0]?.left ?? 0) > 0);
+  assert.ok(past.length >= 2 && past.every((o) => o.customer === 'Mamzar Clinic'));
+  assert.deepEqual(
+    addresses.map((a) => a.name),
+    ['Branch', 'Clinic'],
+  );
+
+  // News is read up to where the reader has seen it.
+  assert.ok(news[1]?.fresh && news.every((n) => n.what !== 'planned' || n.note !== null));
+  assert.equal(
+    (await clinic.call('POST', '/api/shipments/seen', { upTo: news[1].id })).status,
+    200,
+  );
+  await clinic.call('POST', '/api/shipments/seen', { upTo: 0 }); // an older page, still open
+  const read = (await mine()).news;
+  assert.ok(read.every((n) => n.fresh === n.id > (news[1]?.id ?? 0)));
+
+  const store = { name: 'Store', phone: '+971 50 123 4567', town: 'Deira', address: 'Shop 4' };
+  assert.equal((await staff.call('POST', '/api/addresses', store)).status, 403);
+  assert.equal(
+    (await clinic.call('POST', '/api/addresses', { ...store, town: 'Paris' })).status,
+    400,
+  );
+  const { id } = (await clinic.call('POST', '/api/addresses', store)).body;
+  // Another customer of the same company cannot touch it.
+  const boss = await signIn('company@quoz.test');
+  const email = 'shop@quoz.test';
+  const shop = { name: 'Corner Shop', email, role: 'customer', password: PASSWORD };
+  assert.equal((await boss.call('POST', '/api/people', shop)).status, 201);
+  const neighbor = await signIn(email);
+  const their = (await neighbor.call('GET', '/api/shipments')).body as Shipments;
+  assert.deepEqual([their.open, their.live, their.addresses, their.news], [[], [], [], []]);
+  assert.equal((await neighbor.call('PUT', `/api/addresses/${id}`, store)).status, 404);
+  assert.equal((await neighbor.call('DELETE', `/api/addresses/${id}`)).status, 404);
+  const moved = { ...store, address: 'Shop 5' };
+  assert.equal((await clinic.call('PUT', `/api/addresses/${id}`, moved)).status, 200);
+  assert.equal((await mine()).addresses.find((a) => a.id === id)?.address, 'Shop 5');
+  assert.equal((await clinic.call('DELETE', `/api/addresses/${id}`)).status, 200);
 });

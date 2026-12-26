@@ -43,7 +43,7 @@ const Photo = Id.extend({ event: z.coerce.number().int().min(1) });
 const idOf = (req: FastifyRequest) => Id.parse(req.params).id;
 
 const { companyId: _c, createdAt: _d, handlerId: _h, ...columns } = getTableColumns(order);
-const select = (tx: Tx) =>
+export const selectOrders = (tx: Tx) =>
   tx
     .select({ ...columns, driver: user.name })
     .from(order)
@@ -52,7 +52,7 @@ const select = (tx: Tx) =>
 /** Reads an order and holds it, so two people cannot change it at the same moment. */
 async function take(tx: Tx, id: number): Promise<SavedOrder> {
   await tx.select({ id: order.id }).from(order).where(eq(order.id, id)).for('update');
-  const [found] = await select(tx).where(eq(order.id, id));
+  const [found] = await selectOrders(tx).where(eq(order.id, id));
   if (!found) throw new Refused(404, 'not_found');
   return found;
 }
@@ -99,7 +99,7 @@ export function orderRoutes(server: FastifyInstance) {
             inArray(order.town, towns),
           )
         : undefined;
-      const orders = await select(tx)
+      const orders = await selectOrders(tx)
         .where(and(stage && eq(order.stage, stage), found))
         .orderBy(way(by), asc(order.day), asc(order.from), asc(order.id))
         .limit(LIMIT + 1);
@@ -121,7 +121,7 @@ export function orderRoutes(server: FastifyInstance) {
     const me = await insider(req);
     const id = idOf(req);
     return inCompany(me, async (tx) => {
-      const [found] = await select(tx).where(eq(order.id, id));
+      const [found] = await selectOrders(tx).where(eq(order.id, id));
       if (!found) throw new Refused(404, 'not_found');
       const { id: event, at, who, what, note, signature } = orderEvent;
       const photo = sql<boolean>`${orderEvent.photo} is not null`;
@@ -168,7 +168,7 @@ export function orderRoutes(server: FastifyInstance) {
       tx.select({ name: vehicle.name }).from(vehicle).where(eq(vehicle.driverId, me.id)),
     );
     const stops = await inCompany(me, (tx) =>
-      select(tx)
+      selectOrders(tx)
         .where(
           and(
             eq(order.driverId, me.id),

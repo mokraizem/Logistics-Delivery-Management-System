@@ -48,6 +48,7 @@ export const user = pgTable('user', {
   active: boolean().notNull().default(true),
   shiftFrom: integer('shift_from').notNull().default(480),
   shiftTo: integer('shift_to').notNull().default(1020),
+  newsSeen: bigint('news_seen', { mode: 'number' }).notNull().default(0),
   ...made,
 });
 
@@ -116,6 +117,16 @@ export const orderEvent = pgTable('order_event', {
   note: text(),
   photo: bytes(),
   signature: text(),
+});
+
+export const address = pgTable('address', {
+  id: uuid().primaryKey().defaultRandom(),
+  companyId: uuid('company_id').notNull(),
+  userId: text('user_id').notNull(),
+  name: text().notNull(),
+  phone: text().notNull(),
+  town: text().notNull(),
+  address: text().notNull(),
 });
 
 export const vehicle = pgTable('vehicle', {

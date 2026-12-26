@@ -23,9 +23,15 @@ import { minutesOf } from './minutes.ts';
 import css from './orders.module.css';
 import { Way } from './Way.tsx';
 
-type Props = { id: string; team?: Team; onOpen: (id?: string) => void };
+type Props = {
+  id: string;
+  team?: Team;
+  /** What a new order starts with. */
+  draft?: Partial<OrderDetails>;
+  onOpen: (id?: string) => void;
+};
 
-export function OrderPage({ id, team, onOpen }: Props) {
+export function OrderPage({ id, team, draft, onOpen }: Props) {
   const text = useText();
   const t = text.orders;
   const { role } = useMe();
@@ -64,7 +70,7 @@ export function OrderPage({ id, team, onOpen }: Props) {
   let content: ReactNode = alert;
   if (editing && (id === 'new' || o))
     content = (
-      <Details order={o} team={team} onSave={save.mutate}>
+      <Details order={o ?? draft} team={team} onSave={save.mutate}>
         {alert}
         <div className={css.actions}>
           <button type="submit" data-main disabled={save.isPending}>
@@ -312,7 +318,7 @@ function Details({
   onSave,
   children,
 }: {
-  order?: SavedOrder;
+  order?: Partial<OrderDetails>;
   team?: Team;
   onSave: (details: OrderDetails) => void;
   children: ReactNode;

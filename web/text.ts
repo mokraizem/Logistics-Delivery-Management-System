@@ -2,6 +2,7 @@ import type { Plan, Problem, Role } from '../shared/api.ts';
 import type { Size } from '../shared/load.ts';
 import { REASONS, type Reason, type Stage } from '../shared/orders.ts';
 import { PLACES } from '../shared/places.ts';
+import type { News } from '../shared/shipments.ts';
 import type { ParcelEvent, Place } from '../shared/warehouse.ts';
 import { clock, type Issue, type Need } from './board/plan.ts';
 
@@ -19,6 +20,8 @@ const hours = (n: number) =>
 const en = {
   language: 'English',
   locale: 'en-GB',
+  /** Two facts in one line. */
+  join: (a: string, b: string) => `${a}, ${b}`,
   place: (name: string) => name,
 
   stage: {
@@ -503,6 +506,47 @@ const en = {
     reset: 'Whole hall',
   },
 
+  shipments: {
+    title: 'My deliveries',
+    help: 'Drag the van to one of your addresses to have something delivered there.',
+    street: 'Your addresses',
+    addAddress: 'Add address',
+    editAddress: 'Change address',
+    called: 'What do you call it?',
+    save: 'Save this address',
+    here: 'Deliver here',
+    remove: 'Remove',
+    removed: (name: string) => `${name} removed`,
+    saved: (name: string) => `${name} saved`,
+    open: 'Coming to you',
+    noOpen: 'Nothing is on its way. Request a delivery when you need one.',
+    past: 'Delivered before',
+    noPast: 'Finished deliveries appear here.',
+    again: 'Order again',
+    all: 'All orders',
+    news: 'News',
+    noNews: 'You hear here when something happens to a delivery.',
+    read: 'Mark as read',
+    unread: 'New',
+    arrives: (n: number) => (n < 2 ? 'At your door any moment' : `At your door in ${n} minutes`),
+    onRoad: 'On the way to you',
+    planned: (at: number) => `Planned for about ${clock(at)}`,
+    waiting: 'We are looking for a driver',
+    held: 'On hold',
+    window: (day: string, from: number, to: number) => `${day}, ${clock(from)} to ${clock(to)}`,
+    map: 'Where the van is now',
+    did: {
+      assigned: 'A driver has been found',
+      planned: 'The time has changed',
+      waiting: 'Looking for a driver again',
+      moving: 'On the way to you',
+      delivered: 'Delivered',
+      held: 'On hold',
+      cancelled: 'Cancelled',
+    } as Record<News['what'], string>,
+    to: (town: string) => `Delivery to ${town}`,
+  },
+
   nav: {
     label: 'Main',
     today: 'Today',
@@ -515,6 +559,7 @@ const en = {
     map: 'Live map',
     board: 'Dispatch board',
     orders: 'Orders',
+    shipments: 'My deliveries',
     companies: 'Companies',
     people: 'People',
     platform: 'Platform',
@@ -683,6 +728,7 @@ const hoursAr = (n: number) =>
 const ar: Text = {
   language: 'العربية',
   locale: 'ar-AE-u-nu-latn',
+  join: (a, b) => `${a}، ${b}`,
   place: (name) => PLACES[name]?.ar ?? q(name),
 
   stage: {
@@ -1181,6 +1227,47 @@ const ar: Text = {
     reset: 'المستودع كاملًا',
   },
 
+  shipments: {
+    title: 'توصيلاتي',
+    help: 'اسحب الشاحنة إلى أحد عناوينك لطلب توصيل إليه.',
+    street: 'عناوينك',
+    addAddress: 'إضافة عنوان',
+    editAddress: 'تعديل العنوان',
+    called: 'ما اسم هذا المكان لديك؟',
+    save: 'حفظ هذا العنوان',
+    here: 'توصيل إلى هنا',
+    remove: 'إزالة',
+    removed: (name) => `أُزيل ${q(name)}`,
+    saved: (name) => `حُفظ ${q(name)}`,
+    open: 'قادم إليك',
+    noOpen: 'لا شيء في الطريق. اطلب توصيلًا متى احتجت.',
+    past: 'توصيلات سابقة',
+    noPast: 'تظهر هنا التوصيلات المنتهية.',
+    again: 'اطلب مجددًا',
+    all: 'كل الطلبات',
+    news: 'المستجدات',
+    noNews: 'نخبرك هنا بكل جديد عن توصيلاتك.',
+    read: 'تحديد كمقروء',
+    unread: 'جديد',
+    arrives: (n) => (n < 2 ? 'عند بابك في أي لحظة' : `عند بابك خلال ${minutes(n)}`),
+    onRoad: 'في الطريق إليك',
+    planned: (at) => `الموعد المخطط نحو ${clock(at)}`,
+    waiting: 'نبحث عن سائق',
+    held: 'معلّق',
+    window: (day, from, to) => `${day}، من ${clock(from)} إلى ${clock(to)}`,
+    map: 'مكان الشاحنة الآن',
+    did: {
+      assigned: 'وجدنا سائقًا',
+      planned: 'تغيّر الموعد',
+      waiting: 'نبحث عن سائق من جديد',
+      moving: 'في الطريق إليك',
+      delivered: 'سُلّم',
+      held: 'معلّق',
+      cancelled: 'أُلغي',
+    },
+    to: (town) => `توصيل إلى ${town}`,
+  },
+
   nav: {
     label: 'الرئيسية',
     today: 'اليوم',
@@ -1193,6 +1280,7 @@ const ar: Text = {
     map: 'الخريطة المباشرة',
     board: 'لوحة التوزيع',
     orders: 'الطلبات',
+    shipments: 'توصيلاتي',
     companies: 'الشركات',
     people: 'الأشخاص',
     platform: 'المنصة',

@@ -12,7 +12,7 @@ import {
 import * as m from 'motion/react-m';
 import type { ComponentType } from 'react';
 import type { Role } from '../shared/api.ts';
-import { api, meQuery, problemOf, queries, useMe } from './api.ts';
+import { api, meQuery, problemOf, queries, shipmentsQuery, useMe } from './api.ts';
 import css from './app.module.css';
 import { LanguageButton, useText } from './lang.tsx';
 import { SignIn } from './SignIn.tsx';
@@ -27,6 +27,7 @@ type Page =
   | 'problems'
   | 'map'
   | 'orders'
+  | 'shipments'
   | 'board'
   | 'companies'
   | 'people';
@@ -58,7 +59,7 @@ const PAGES: Record<Role, [Page, ...Page[]]> = {
   dispatcher: ['board', 'routes', 'load', 'problems', 'map', 'fleet', 'orders'],
   warehouse_manager: ['warehouse', 'load', 'orders'],
   driver: ['drive', 'orders'],
-  customer: ['orders'],
+  customer: ['shipments', 'orders'],
 };
 
 function Frame() {
@@ -94,6 +95,7 @@ function Frame() {
                     />
                   )}
                   <span>{t.nav[page]}</span>
+                  {page === 'shipments' && <Unread />}
                 </>
               )}
             </Link>
@@ -115,6 +117,12 @@ function Frame() {
       <Outlet />
     </div>
   );
+}
+
+/** How much news a customer has not read yet, on every page they are on. */
+function Unread() {
+  const n = useQuery(shipmentsQuery).data?.news.filter((n) => n.fresh).length;
+  return n ? <em>{n}</em> : null;
 }
 
 const Home = () => <Navigate to={`/${PAGES[useMe().role][0]}`} replace />;
@@ -213,6 +221,14 @@ const router = createRouter({
       component: only(
         'warehouse',
         lazyRouteComponent(() => import('./warehouse/Warehouse.tsx'), 'Warehouse'),
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/shipments',
+      component: only(
+        'shipments',
+        lazyRouteComponent(() => import('./shipments/Shipments.tsx'), 'Shipments'),
       ),
     }),
     createRoute({
