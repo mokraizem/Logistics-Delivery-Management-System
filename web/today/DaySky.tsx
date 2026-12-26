@@ -1,6 +1,6 @@
 import * as m from 'motion/react-m';
 import type { CSSProperties, ReactNode } from 'react';
-import { clock } from '../board/plan.ts';
+import { clock } from '../../shared/clock.ts';
 import { Skyline } from '../scene/Scene.tsx';
 import css from './day-sky.module.css';
 import { skyAt } from './sky.ts';

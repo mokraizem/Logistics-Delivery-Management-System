@@ -9,12 +9,12 @@ import {
   useState,
 } from 'react';
 import { today } from '../../shared/api.ts';
+import { clock } from '../../shared/clock.ts';
 import { isTruck } from '../../shared/fleet.ts';
 import { holdOf, type Load, type Spot } from '../../shared/load.ts';
 import type { Team } from '../../shared/orders.ts';
 import { api, problemOf, queries, useMe } from '../api.ts';
 import { isDark } from '../appearance.ts';
-import { clock } from '../board/plan.ts';
 import { useText } from '../lang.tsx';
 import { OrderPage } from '../orders/OrderPage.tsx';
 import orderCss from '../orders/orders.module.css';

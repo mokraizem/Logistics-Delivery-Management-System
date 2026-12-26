@@ -131,6 +131,7 @@
   overflow: auto;
   padding: 2px var(--s4) var(--s4);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s2);
   align-content: start;
 }

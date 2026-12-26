@@ -195,7 +195,7 @@ const STOCK: [name: string, count: number, shelf: string][] = [
 ];
 
 /** Two warehouses with stock, and the goods of the demo orders on their way through the first. */
-async function seedWarehouses(companyId: string) {
+export async function seedWarehouses(companyId: string, keeper = 'Stefan Kowal') {
   if (await platform.$count(warehouse, eq(warehouse.companyId, companyId))) return;
   await platform.transaction(async (tx) => {
     const made = await tx
@@ -254,9 +254,7 @@ async function seedWarehouses(companyId: string) {
     const parcels = await tx.insert(parcel).values(all).returning();
     await tx
       .insert(parcelEvent)
-      .values(
-        parcels.map((p) => ({ parcelId: p.id, who: 'Stefan Kowal', what: 'added' as const })),
-      );
+      .values(parcels.map((p) => ({ parcelId: p.id, who: keeper, what: 'added' as const })));
   });
 }
 
@@ -312,5 +310,106 @@ async function seedClinic(companyId: string) {
         { orderId: id, who: driver?.name ?? '', what: 'delivered', at: at(604), note: 'Huda' },
       ]);
     }
+  });
+}
+
+const REFUSALS = ['nobody_home', 'nobody_home', 'wrong_address', 'no_access', 'refused', 'damaged'];
+
+/** Three months of finished deliveries for two demo companies, so the reports have something to say. */
+export async function seedHistory() {
+  for (const [email, least] of [
+    ['company@quoz.test', 9],
+    ['company@creek.test', 3],
+  ] as const) {
+    const [admin] = await platform.select().from(user).where(eq(user.email, email));
+    if (admin?.companyId) await addHistory(admin.companyId, admin.name, least);
+  }
+}
+
+type Receiver = {
+  customer: string;
+  customerId: string;
+  town: string;
+  address: string;
+  goods: string;
+};
+
+/** Unless the company has old orders already. `least` is how many there are on a quiet day. */
+export async function addHistory(
+  companyId: string,
+  office: string,
+  least: number,
+  receivers?: Receiver[],
+) {
+  // The same months in every demo: a small generator with a fixed start.
+  let state = 7;
+  const random = () => {
+    state = (state * 48_271) % 2_147_483_647;
+    return state / 2_147_483_647;
+  };
+  const pick = <T>(from: readonly T[]) => from[Math.floor(random() * from.length)] as T;
+  const old = sql`${order.day} < current_date - 21`;
+  if (await platform.$count(order, and(eq(order.companyId, companyId), old))) return;
+  const team = await platform
+    .select({ id: user.id, name: user.name })
+    .from(user)
+    .where(and(eq(user.companyId, companyId), eq(user.role, 'driver')))
+    .orderBy(user.name);
+  const orders: (typeof order.$inferInsert)[] = [];
+  const events: ((id: number) => (typeof orderEvent.$inferInsert)[])[] = [];
+  for (let ago = 90; ago > 0; ago--) {
+    const date = new Date(Date.parse(today()) - ago * 86_400_000);
+    if (date.getUTCDay() === 0) continue;
+    const day = date.toISOString().slice(0, 10);
+    // One day with a sandstorm.
+    const storm = ago === 17;
+    for (let n = least + Math.floor(random() * least * 0.8); n > 0; n--) {
+      const o = pick(board);
+      const at = Math.floor(random() * team.length);
+      const driver = team[at];
+      if (!driver) continue;
+      const from = 480 + Math.floor(random() * 8) * 60;
+      const to = from + 180;
+      const luck = random();
+      const missed = luck < (storm ? 0.2 : 0.025);
+      const late = !missed && luck < (storm ? 0.7 : 0.05 + at * 0.012);
+      const done = late ? to + 4 + Math.floor(random() * 70) : to - 5 - Math.floor(random() * 150);
+      orders.push({
+        ...{
+          companyId,
+          day,
+          from,
+          to,
+          start: from + 30,
+          minutes: o.minutes,
+          driverId: driver.id,
+        },
+        ...{ town: o.town, goods: o.goods, kg: Math.min(2000, Math.max(45, o.kg)) },
+        customer: o.customer === 'Mamzar Clinic' ? 'Deira Steelwork' : o.customer,
+        phone: '+97140000000',
+        address: `Unit ${1 + Math.floor(random() * 90)}, Street ${1 + Math.floor(random() * 40)}`,
+        ...(receivers && pick(receivers)),
+        stage: missed ? 'cancelled' : 'delivered',
+      });
+      const reason = pick(REFUSALS);
+      const when = (minute: number) => new Date(date.getTime() + (minute - 240) * 60_000);
+      events.push((orderId) => [
+        { orderId, who: office, what: 'created', at: when(-600) },
+        { orderId, who: office, what: 'assigned', at: when(-300), note: driver.name },
+        { orderId, who: driver.name, what: 'moving', at: when(done - 40) },
+        ...(missed
+          ? ([
+              { orderId, who: driver.name, what: 'held', at: when(done), note: reason },
+              { orderId, who: office, what: 'cancelled', at: when(done + 60) },
+            ] as const)
+          : ([{ orderId, who: driver.name, what: 'delivered', at: when(done) }] as const)),
+      ]);
+    }
+  }
+  await platform.transaction(async (tx) => {
+    const made = await tx.insert(order).values(orders).returning({ id: order.id });
+    const all = made.flatMap(({ id }, i) => events[i]?.(id) ?? []);
+    for (let i = 0; i < all.length; i += 2000)
+      await tx.insert(orderEvent).values(all.slice(i, i + 2000));
   });
 }

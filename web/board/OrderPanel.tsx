@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router';
 import * as m from 'motion/react-m';
+import { clock } from '../../shared/clock.ts';
 import { useText } from '../lang.tsx';
 import css from './board.module.css';
-import { canMove, clock, DAY, type Driver, type Order, STEP } from './plan.ts';
+import { canMove, DAY, type Driver, type Order, STEP } from './plan.ts';
 import { Mark } from './Slip.tsx';
 
 type Props = {

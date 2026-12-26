@@ -2,13 +2,14 @@ import { and, asc, eq, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { today } from '../shared/api.ts';
+import { clock } from '../shared/clock.ts';
 import { type BoardDay, isPlanner, PLANNERS } from '../shared/orders.ts';
-import { canMove, clock, type Driver, judge, type Order } from '../web/board/plan.ts';
+import { canMove, type Driver, judge, type Order } from '../web/board/plan.ts';
 import { insider, Refused } from './auth.ts';
 import { nowOn } from './clock.ts';
 import { inCompany, type Tx } from './db.ts';
 import { PlanChanges } from './forms.ts';
-import { dayOff, order, orderEvent, user, vehicle } from './schema.ts';
+import { company, dayOff, order, orderEvent, user, vehicle } from './schema.ts';
 
 /** One person plans at a time in a company, so two plans cannot both take the same hour. */
 export const planning = (tx: Tx, companyId: string) =>
@@ -48,8 +49,10 @@ export async function driversFor(tx: Tx, orders: Order[], day: string): Promise<
       vehicle: sql<string>`coalesce(${vehicle.name}, '')`,
       capacity: sql<number>`coalesce(${vehicle.capacity}, 0)`,
       off: sql<boolean>`${dayOff.day} is not null`,
+      ...{ depot: company.depot, traffic: company.traffic },
     })
     .from(user)
+    .innerJoin(company, eq(company.id, user.companyId))
     .leftJoin(vehicle, eq(vehicle.driverId, id))
     .leftJoin(dayOff, and(eq(dayOff.driverId, id), eq(dayOff.day, day)))
     .where(or(and(eq(user.role, 'driver'), eq(user.active, true)), inArray(id, busy)))

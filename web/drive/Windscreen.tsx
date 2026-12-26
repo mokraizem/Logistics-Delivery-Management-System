@@ -2,7 +2,8 @@ import { AnimatePresence, animate, useMotionValue, useSpring, useTransform } fro
 import * as m from 'motion/react-m';
 import { useState } from 'react';
 import type { SavedOrder } from '../../shared/orders.ts';
-import { DEPOT, PLACES } from '../../shared/places.ts';
+import { PLACES } from '../../shared/places.ts';
+import { useDepot } from '../api.ts';
 import { useText } from '../lang.tsx';
 import { Skyline } from '../scene/Scene.tsx';
 import css from './windscreen.module.css';
@@ -30,6 +31,7 @@ export function Windscreen({
 }) {
   const text = useText();
   const t = text.drive;
+  const depot = useDepot();
   const [flash, setFlash] = useState(0);
   // The wheel turns with the hand and comes back by itself, like a real one.
   const turn = useMotionValue(0);
@@ -40,7 +42,7 @@ export function Windscreen({
   );
   const far = useTransform(smooth, (deg) => deg * -0.6);
 
-  const town = stop?.town ?? DEPOT;
+  const town = stop?.town ?? depot;
   return (
     <m.section
       className={css.cab}

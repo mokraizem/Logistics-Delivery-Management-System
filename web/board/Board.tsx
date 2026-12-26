@@ -12,17 +12,16 @@ import {
   useState,
 } from 'react';
 import { today } from '../../shared/api.ts';
+import { clock } from '../../shared/clock.ts';
 import type { BoardDay, Stage } from '../../shared/orders.ts';
 import { problemOf } from '../api.ts';
 import { useText } from '../lang.tsx';
 import { Skyline, Van } from '../scene/Scene.tsx';
 import css from './board.module.css';
-
 import { OrderMenu } from './OrderMenu.tsx';
 import { OrderPanel } from './OrderPanel.tsx';
 import {
   canMove,
-  clock,
   DAY,
   type Driver,
   dayOf,
@@ -268,7 +267,7 @@ function Day({ data, onDay }: { data: BoardDay; onDay: (day: string) => void }) 
       const top = parseFloat(getComputedStyle(pane).paddingTop) + RULER;
       const driver = drivers[Math.floor((y - box.top - top + pane.scrollTop) / ROW)];
       if (driver) {
-        const slots = slotsFor(orders, d.ids, d.id, minute(x - dx));
+        const slots = slotsFor(orders, d.ids, d.id, minute(x - dx), driver.traffic);
         next = { kind: 'driver', driver, slots, verdict: judge(orders, slots, driver, now) };
       }
     }

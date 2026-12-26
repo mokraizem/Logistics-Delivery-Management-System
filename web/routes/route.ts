@@ -1,4 +1,4 @@
-import { DEPOT } from '../../shared/places.ts';
+import { BASE, type Base } from '../../shared/places.ts';
 import {
   type Driver,
   dayOf,
@@ -13,7 +13,7 @@ import {
 const PATIENCE = 60_000;
 const round = (minute: number) => Math.ceil(minute / STEP) * STEP;
 
-export type Route = {
+export type Route = Base & {
   /** Stops that stay as they are: delivered, or on the road. */
   done: (Order & { start: number })[];
   /** Stops still to come, in order. */
@@ -27,26 +27,30 @@ export function routeOf(orders: Order[], driver: Driver, now: number): Route {
   const day = dayOf(orders, driver.id);
   const done = day.filter((o) => o.stage !== 'assigned');
   const last = done.at(-1);
+  const { depot, traffic } = { ...BASE, ...driver };
   return {
-    done,
+    ...{ depot, traffic, done },
     open: day.filter((o) => o.stage === 'assigned'),
-    from: last?.town ?? DEPOT,
+    from: last?.town ?? depot,
     free: Math.max(now, driver.from, last ? last.start + last.minutes : 0),
   };
 }
 
-type Way = { late: number; drive: number; at: number; place: string };
+type Way = Base & { late: number; drive: number; at: number; place: string };
 const cost = (w: Way) => w.late * 1000 + w.drive + w.at / 10_000;
 
 /** One stop further. A locked stop keeps its time; any other starts as early as its customer allows. */
 function next(way: Way, o: Order & { start: number }, locked: boolean) {
-  const drive = driveMinutes(way.place, o.town);
+  const drive = driveMinutes(way.place, o.town, way.traffic);
   const arrives = way.at + drive;
   const start = locked ? o.start : round(Math.max(arrives, o.from));
   const late = way.late + Math.max(0, start - o.to) + Math.max(0, arrives - start);
-  return { start, way: { late, drive: way.drive + drive, at: start + o.minutes, place: o.town } };
+  const then = { late, drive: way.drive + drive, at: start + o.minutes, place: o.town };
+  return { start, way: { ...way, ...then } };
 }
-const setOff = (r: Route): Way => ({ late: 0, drive: 0, at: r.free, place: r.from });
+const setOff = ({ depot, traffic, free, from }: Route): Way => ({
+  ...{ depot, traffic, late: 0, drive: 0, at: free, place: from },
+});
 
 /** The times that follow from an order of stops. */
 export function timesFor(r: Route, open: Route['open'], locked: Set<number>): Slot[] {
@@ -60,18 +64,19 @@ export function timesFor(r: Route, open: Route['open'], locked: Set<number>): Sl
 
 /** Driving still to do, with the way back to the depot. */
 export function driving(r: Route, open: Route['open']) {
-  const places = [r.from, ...open.map((o) => o.town), DEPOT];
+  const places = [r.from, ...open.map((o) => o.town), r.depot];
   let [minutes, meters] = [0, 0];
   places.forEach((place, i) => {
     const before = places[i - 1];
     if (!before) return;
-    minutes += driveMinutes(before, place);
+    minutes += driveMinutes(before, place, r.traffic);
     meters += driveMeters(before, place);
   });
   return { minutes, meters };
 }
 
-const total = (w: Way) => cost({ ...w, drive: w.drive + driveMinutes(w.place, DEPOT) });
+const total = (w: Way) =>
+  cost({ ...w, drive: w.drive + driveMinutes(w.place, w.depot, w.traffic) });
 
 /** How good an order of stops is; lower is better. On time counts first, then the driving. */
 export const score = (r: Route, open: Route['open'], locked: Set<number>) =>
@@ -114,6 +119,7 @@ export function withStop(r: Route, order: Order, locked: Set<number>): Route['op
 }
 
 /** Minutes of driving a stop adds to the way around it. */
-export function detour(before: string, town: string, after: string) {
-  return driveMinutes(before, town) + driveMinutes(town, after) - driveMinutes(before, after);
+export function detour(before: string, town: string, after: string, traffic?: number) {
+  const drive = (a: string, b: string) => driveMinutes(a, b, traffic);
+  return drive(before, town) + drive(town, after) - drive(before, after);
 }

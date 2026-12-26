@@ -6,10 +6,11 @@ import { addUser, auth, insider, need, Refused, whoIs } from './auth.ts';
 import { boardRoutes } from './board.ts';
 import { inCompany, platform } from './db.ts';
 import { fleetRoutes } from './fleet.ts';
-import { CompanyChange, NewCompany, NewPerson, PersonChange } from './forms.ts';
+import { CompanyChange, CompanySettings, NewCompany, NewPerson, PersonChange } from './forms.ts';
 import { loadRoutes } from './load.ts';
 import { mapRoutes } from './map.ts';
 import { orderRoutes } from './orders.ts';
+import { reportRoutes } from './reports.ts';
 import { company, user, vehicle } from './schema.ts';
 import { shipmentRoutes } from './shipments.ts';
 import { trackingRoutes } from './tracking.ts';
@@ -54,8 +55,8 @@ server.all('/api/auth/*', async (req, reply) => {
 });
 
 server.get('/api/me', async (req): Promise<Me> => {
-  const { id, name, role, company } = await whoIs(req);
-  return { id, name, role, company };
+  const { id, name, role, company, settings } = await whoIs(req);
+  return { id, name, role, company, settings };
 });
 
 // ---- Super Admin: companies ----------------------------------------------
@@ -126,7 +127,14 @@ server.post('/api/people', async (req, reply) => {
   const me = await companyAdmin(req);
   const { password, ...person } = NewPerson.parse(req.body);
   const id = await inCompany(me, (tx) =>
-    addUser(tx, { ...person, companyId: me.companyId }, password),
+    addUser(
+      tx,
+      {
+        ...{ ...person, companyId: me.companyId },
+        ...{ shiftFrom: me.settings?.from, shiftTo: me.settings?.to },
+      },
+      password,
+    ),
   );
   return reply.code(201).send({ id });
 });
@@ -151,6 +159,16 @@ server.patch('/api/people/:id', async (req) => {
   return { id };
 });
 
+server.patch('/api/settings', async (req) => {
+  const me = await companyAdmin(req);
+  const { hours, ...change } = CompanySettings.parse(req.body);
+  const shift = hours && { shiftFrom: hours.from, shiftTo: hours.to };
+  const all = { ...change, ...shift };
+  if (Object.keys(all).length)
+    await platform.update(company).set(all).where(eq(company.id, me.companyId));
+  return { ok: true };
+});
+
 orderRoutes(server);
 boardRoutes(server);
 mapRoutes(server);
@@ -158,4 +176,5 @@ fleetRoutes(server);
 loadRoutes(server);
 shipmentRoutes(server);
 trackingRoutes(server);
+reportRoutes(server);
 warehouseRoutes(server);

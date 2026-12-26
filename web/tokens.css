@@ -123,6 +123,12 @@ button:active {
   outline-offset: 2px;
 }
 
+/* An empty list has no row to show where the keyboard is. */
+[data-empty][data-focus-visible] {
+  outline: 2px solid var(--action);
+  outline-offset: -2px;
+}
+
 /* Everything about an order takes the color of its stage. */
 [data-stage="waiting"] {
   --paper: var(--copy-white);

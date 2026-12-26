@@ -1,7 +1,8 @@
 import { animate, stagger, svg } from 'animejs';
 import * as m from 'motion/react-m';
 import { type ComponentProps, useLayoutEffect, useRef } from 'react';
-import { DEPOT, PLACES } from '../../shared/places.ts';
+import { BASE, PLACES } from '../../shared/places.ts';
+import { useDepot } from '../api.ts';
 import { useText } from '../lang.tsx';
 import type { Text } from '../text.ts';
 import css from './board.module.css';
@@ -64,7 +65,7 @@ export function doing(t: Text['map'], w: Whereabouts, driver: Driver, time: numb
   if (w.kind === 'driving') return t.driving(w.to, w.until);
   if (w.order) return t.unloading(w.place, w.until ?? 0);
   if (w.until === null) return t.done(w.place);
-  return w.place === DEPOT ? t.depot(w.until) : t.idle(w.place, w.until);
+  return w.place === (driver.depot ?? BASE.depot) ? t.depot(w.until) : t.idle(w.place, w.until);
 }
 
 const LABEL_LEFT = [
@@ -105,6 +106,7 @@ export function RouteMap({
 }: Props) {
   const text = useText();
   const t = text.map;
+  const depot = useDepot();
   const route = useRef<SVGGElement>(null);
   const drivers = all.filter((d) => d.vehicle);
   const driver = drivers.find((d) => d.id === shown);
@@ -160,8 +162,8 @@ export function RouteMap({
           const before = LABEL_LEFT.includes(town);
           const below = town === 'Ras Al Khor'; // no room beside it
           return (
-            <g key={town} className={css.town} data-depot={town === DEPOT || undefined}>
-              {town === DEPOT ? (
+            <g key={town} className={css.town} data-depot={town === depot || undefined}>
+              {town === depot ? (
                 <rect x={x - 5} y={y - 5} width="10" height="10" rx="2" />
               ) : (
                 <circle cx={x} cy={y} r="2.5" />

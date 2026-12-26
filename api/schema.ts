@@ -36,6 +36,10 @@ export const company = pgTable('company', {
   paidUntil: date('paid_until').notNull(),
   active: boolean().notNull().default(true),
   createdAt: at('created_at').notNull().defaultNow(),
+  depot: text().notNull().default('Al Quoz'),
+  traffic: integer().notNull().default(140),
+  shiftFrom: integer('shift_from').notNull().default(480),
+  shiftTo: integer('shift_to').notNull().default(1020),
 });
 
 export const user = pgTable('user', {

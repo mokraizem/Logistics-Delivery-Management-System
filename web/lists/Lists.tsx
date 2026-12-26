@@ -1,6 +1,6 @@
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import { type FormEvent, type ReactNode, useState } from 'react';
+import { type FormEvent, type ReactNode, startTransition, useState } from 'react';
 import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import type { Stage } from '../../shared/orders.ts';
 import { useText } from '../lang.tsx';
@@ -123,7 +123,8 @@ function List({
         items={items}
         dependencies={[open, lit, items]}
         dragAndDropHooks={dragAndDropHooks}
-        onAction={(key) => onOpen(String(key))}
+        // The pressed row answers at once, the panel follows.
+        onAction={(key) => startTransition(() => onOpen(String(key)))}
         renderEmptyState={() => <p>{empty}</p>}
       >
         {(i) => (

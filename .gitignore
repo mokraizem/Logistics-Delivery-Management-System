@@ -4,3 +4,7 @@ dist/
 test-results/
 .auth/
 .env
+# Emails and passwords of the demo accounts
+accounts.txt
+.env.production
+backups/

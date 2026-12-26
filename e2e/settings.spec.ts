@@ -1,0 +1,48 @@
+import { expect, test } from '@playwright/test';
+import { stateOf } from './people.ts';
+
+test.describe('Company Admin', () => {
+  test.use({ storageState: stateOf('company') });
+
+  test('moves the depot and slows the traffic, and takes both back', async ({ page }) => {
+    await page.goto('/orders');
+    await page.getByRole('link', { name: 'Settings' }).click();
+    const depot = page.getByRole('combobox', { name: 'Where vehicles start' });
+    await expect(depot).toHaveValue('Al Quoz');
+
+    const from = page.getByRole('button', { name: /^Al Quoz/ });
+    const to = page.getByRole('button', { name: /^Al Barsha/ });
+    const [a, b] = [await from.boundingBox(), await to.boundingBox()];
+    if (!a || !b) throw new Error('no map');
+    // The depot stands on its area, so it is what the mouse takes hold of.
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 - 6);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 - 6, { steps: 8 });
+    await page.mouse.up();
+    await expect(depot).toHaveValue('Al Barsha');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(depot).toHaveValue('Al Quoz');
+
+    const traffic = page.getByRole('slider', { name: 'Traffic' });
+    await traffic.press('ArrowRight');
+    await expect(page.getByText('Driving takes 50% longer than on empty roads')).toBeVisible();
+    await expect(page.getByRole('status')).toHaveText('Saved');
+    await page.reload();
+    await expect(traffic).toHaveValue('150');
+    await traffic.press('ArrowLeft');
+    await expect(page.getByRole('status')).toHaveText('Saved');
+  });
+});
+
+test.describe('Driver', () => {
+  test.use({ storageState: stateOf('driver') });
+
+  test('sees only their own password, and needs the current one', async ({ page }) => {
+    await page.goto('/settings');
+    await expect(page.getByText('Vehicles start in')).toBeHidden();
+    await page.getByLabel('Current password').fill('not my password');
+    await page.getByLabel(/^New password/).fill('something-longer');
+    await page.getByRole('button', { name: 'Change password' }).click();
+    await expect(page.getByRole('alert')).toHaveText('That is not your current password.');
+  });
+});

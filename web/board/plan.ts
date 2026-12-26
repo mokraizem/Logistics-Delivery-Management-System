@@ -1,6 +1,6 @@
 import drive from '../../shared/drive.json' with { type: 'json' };
 import type { Stage } from '../../shared/orders.ts';
-import { DEPOT } from '../../shared/places.ts';
+import { BASE, type Base } from '../../shared/places.ts';
 
 export type Order = {
   id: number;
@@ -21,7 +21,7 @@ export type Order = {
   handler?: string | null;
 };
 
-export type Driver = {
+export type Driver = Partial<Base> & {
   id: string;
   name: string;
   /** Empty until a Company Admin says what they drive. */
@@ -58,9 +58,6 @@ export type Slot = { id: number; start: number };
 export const DAY = { from: 6 * 60, to: 20 * 60 };
 export const STEP = 15;
 
-/** The roads are never empty: this much longer than at the speed limit. An estimate, not measured. */
-const TRAFFIC = 1.4;
-
 // shortcut: one point per area, so by road between areas; use OSRM once orders have exact addresses
 function byRoad(a: string, b: string): [seconds: number, meters: number] {
   if (a === b) return [0, 0];
@@ -68,12 +65,10 @@ function byRoad(a: string, b: string): [seconds: number, meters: number] {
   if (!found) throw new Error(`No road from ${a} to ${b}`);
   return found as [number, number];
 }
-export const driveMinutes = (a: string, b: string) =>
-  Math.ceil((byRoad(a, b)[0] * TRAFFIC) / 300) * 5;
+/** The roads are never empty, so it takes longer than at the speed limit. */
+export const driveMinutes = (a: string, b: string, traffic = BASE.traffic) =>
+  Math.ceil((byRoad(a, b)[0] * traffic) / 30_000) * 5;
 export const driveMeters = (a: string, b: string) => byRoad(a, b)[1];
-
-export const clock = (m: number) =>
-  `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 export const canMove = (o: Order) => o.stage === 'waiting' || o.stage === 'assigned';
 
@@ -83,21 +78,21 @@ export const dayOf = (orders: Order[], driver: string) =>
     .sort((a, b) => a.start - b.start);
 
 /** The order a driver is taking to its door, and the stop they come from. */
-export function trip(orders: Order[], driver: string) {
+export function trip(orders: Order[], driver: string, depot = BASE.depot) {
   const day = dayOf(orders, driver);
   const i = day.findLastIndex((o) => o.stage === 'moving');
   const order = day[i];
   if (!order) return null;
-  const from = day[i - 1]?.town ?? DEPOT;
-  return { order, from: from === order.town ? DEPOT : from };
+  const from = day[i - 1]?.town ?? depot;
+  return { order, from: from === order.town ? depot : from };
 }
 
 /** Drive to each stop from the one before it, and the gap there is to do it in. */
 export function legs(orders: Order[], driver: Driver) {
-  let place = DEPOT;
+  let place = driver.depot ?? BASE.depot;
   let free = driver.from;
   return dayOf(orders, driver.id).map((o) => {
-    const leg = { order: o, from: place, drive: driveMinutes(place, o.town), free };
+    const leg = { order: o, from: place, drive: driveMinutes(place, o.town, driver.traffic), free };
     place = o.town;
     free = o.start + o.minutes;
     return leg;
@@ -105,7 +100,13 @@ export function legs(orders: Order[], driver: Driver) {
 }
 
 /** Moves placed orders by the same amount as the grabbed one; waiting orders follow in turn. */
-export function slotsFor(orders: Order[], ids: number[], grabbed: number, start: number): Slot[] {
+export function slotsFor(
+  orders: Order[],
+  ids: number[],
+  grabbed: number,
+  start: number,
+  traffic?: number,
+): Slot[] {
   const base = orders.find((o) => o.id === grabbed)?.start ?? null;
   const picked = ids
     .map((id) => orders.find((o) => o.id === id))
@@ -118,7 +119,7 @@ export function slotsFor(orders: Order[], ids: number[], grabbed: number, start:
   let next = start;
   let place: string | null = null;
   return picked.map((o) => {
-    const drive = place ? Math.ceil(driveMinutes(place, o.town) / STEP) * STEP : 0;
+    const drive = place ? Math.ceil(driveMinutes(place, o.town, traffic) / STEP) * STEP : 0;
     const at = base !== null && o.start !== null ? start + o.start - base : next + drive;
     next = at + o.minutes;
     place = o.town;
@@ -205,7 +206,7 @@ export type Whereabouts =
 
 /** Where a driver is at a time, leaving each place just in time for the next stop. */
 export function whereAt(orders: Order[], driver: Driver, time: number): Whereabouts {
-  let place = DEPOT;
+  let place = driver.depot ?? BASE.depot;
   for (const { order: o, from, drive, free } of legs(orders, driver)) {
     const leave = Math.max(free, o.start - drive);
     if (time < leave) return { kind: 'here', place: from, until: leave };

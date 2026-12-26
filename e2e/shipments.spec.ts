@@ -39,7 +39,7 @@ test('saves an address, has something sent there and hears about it', async ({ p
   const card = page.getByRole('button', { name: /We are looking for a driver/ });
   const mine = card.filter({ hasText: goods });
   await expect(mine).toContainText(place);
-  const id = Number((await mine.getAttribute('aria-label'))?.match(/\d+/)?.[0]);
+  const id = Number((await mine.innerText()).match(/Order (\d+)/)?.[1]);
 
   // The dispatcher finds a driver and puts it on hold.
   const office = await browser.newContext({

@@ -1,18 +1,38 @@
+import { readFile } from 'node:fs/promises';
+import { today } from '../shared/api.ts';
+import { readAccounts, seedAccounts } from './accounts.ts';
 import { forget } from './map.ts';
 import { migrate } from './migrate.ts';
-import { refreshDemo, seed, seedOrders } from './seed.ts';
+import { refreshDemo, seed, seedHistory, seedOrders } from './seed.ts';
 import { server } from './server.ts';
 import { keepDriving } from './sim.ts';
 
 await migrate();
 const { DEMO_PASSWORD } = process.env;
+let day = today();
+let renew = refreshDemo;
 if (DEMO_PASSWORD) {
-  await seed(DEMO_PASSWORD);
-  await seedOrders(DEMO_PASSWORD);
-  await refreshDemo();
+  const accounts = await readFile('accounts.txt', 'utf8').catch(() => null);
+  if (accounts) {
+    renew = () => seedAccounts(readAccounts(accounts));
+    await renew();
+  } else {
+    await seed(DEMO_PASSWORD);
+    await seedOrders(DEMO_PASSWORD);
+    await refreshDemo();
+    await seedHistory();
+  }
 }
 await server.listen({ host: '0.0.0.0', port: 3000 });
-if (DEMO_PASSWORD) await keepDriving();
+if (DEMO_PASSWORD) {
+  await keepDriving();
+  // At midnight in Dubai the demo orders move to the new day, without a restart.
+  setInterval(() => {
+    if (day === today()) return;
+    day = today();
+    renew().catch((e) => console.error('The demo day was not renewed:', e));
+  }, 60_000).unref();
+}
 const tidy = () => forget().catch((e) => console.error('Old positions were not removed:', e));
 await tidy();
 setInterval(tidy, 600_000).unref();

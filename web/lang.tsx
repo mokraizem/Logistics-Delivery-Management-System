@@ -1,10 +1,19 @@
 import { createContext, type ReactNode, use, useState } from 'react';
 import { I18nProvider } from 'react-aria-components';
-import { type Lang, text } from './text.ts';
+import { en, type Text } from './text.ts';
+
+type Lang = 'en' | 'ar';
+/** Arabic is its own download, so nobody waits for words they do not read. */
+const words: { en: Text; ar?: Text } = { en };
+async function load(lang: Lang) {
+  if (lang === 'ar') words.ar ??= (await import('./text.ar.ts')).ar;
+}
 
 const saved = localStorage.getItem('language');
 const first: Lang =
   saved === 'en' || saved === 'ar' ? saved : navigator.language.startsWith('ar') ? 'ar' : 'en';
+
+await load(first);
 
 const Context = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({
   lang: first,
@@ -20,7 +29,8 @@ remember(first);
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, set] = useState(first);
-  const setLang = (l: Lang) => {
+  const setLang = async (l: Lang) => {
+    await load(l);
     remember(l);
     set(l);
   };
@@ -32,14 +42,14 @@ export function LangProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export const useText = () => text[use(Context).lang];
+export const useText = () => words[use(Context).lang] ?? en;
 
 export function LanguageButton() {
   const { lang, setLang } = use(Context);
   const other = lang === 'ar' ? 'en' : 'ar';
   return (
     <button type="button" lang={other} onClick={() => setLang(other)}>
-      {text[other].language}
+      {other === 'ar' ? 'العربية' : 'English'}
     </button>
   );
 }

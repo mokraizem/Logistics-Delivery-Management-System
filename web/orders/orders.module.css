@@ -147,6 +147,11 @@
   fill: currentColor;
 }
 
+.table [role="columnheader"] .unseen {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
 .table [role="columnheader"]:hover {
   color: var(--ink);
 }

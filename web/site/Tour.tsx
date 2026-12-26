@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 import type { Role } from '../../shared/api.ts';
-import { clock } from '../board/plan.ts';
+import { clock } from '../../shared/clock.ts';
 import { useText } from '../lang.tsx';
 import { Skyline, Van } from '../scene/Scene.tsx';
 import { Depot, Motorway, Office, Shop, Villa } from './Buildings.tsx';

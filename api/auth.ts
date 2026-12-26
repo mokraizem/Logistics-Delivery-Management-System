@@ -3,7 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { hashPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
-import { type Problem, type Role, today } from '../shared/api.ts';
+import { type Problem, type Role, type Settings, today } from '../shared/api.ts';
 import { env, platform, type Tx } from './db.ts';
 import * as schema from './schema.ts';
 
@@ -44,7 +44,9 @@ export async function whoIs(req: FastifyRequest) {
 
   if (!user.active || (company && (!company.active || company.paidUntil < today())))
     throw new Refused(403, 'closed');
-  return { ...user, company: company?.name ?? null };
+  const { depot, traffic, shiftFrom: from, shiftTo: to } = company ?? {};
+  const settings = company && ({ depot, traffic, from, to } as Settings);
+  return { ...user, company: company?.name ?? null, settings };
 }
 
 export async function need(req: FastifyRequest, role: Role) {
@@ -60,7 +62,14 @@ export async function insider(req: FastifyRequest) {
   return { ...me, companyId: me.companyId };
 }
 
-type NewUser = { name: string; email: string; role: Role; companyId: string | null };
+type NewUser = {
+  name: string;
+  email: string;
+  role: Role;
+  companyId: string | null;
+  shiftFrom?: number;
+  shiftTo?: number;
+};
 
 export async function addUser(tx: Tx, person: NewUser, password: string) {
   const id = crypto.randomUUID();

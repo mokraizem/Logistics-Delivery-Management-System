@@ -1,6 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as m from 'motion/react-m';
 import { type FormEvent, useState } from 'react';
+import { clock } from '../../shared/clock.ts';
 import {
   INSIDE,
   type Parcel,
@@ -10,7 +11,6 @@ import {
   type Warehouse,
 } from '../../shared/warehouse.ts';
 import { api, problemOf, queries } from '../api.ts';
-import { clock } from '../board/plan.ts';
 import { useText } from '../lang.tsx';
 import type { Note } from '../lists/Lists.tsx';
 import { minutesOf } from '../orders/minutes.ts';

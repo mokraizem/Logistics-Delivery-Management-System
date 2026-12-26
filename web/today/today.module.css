@@ -261,19 +261,26 @@
   line-height: 16px;
   font-weight: 500;
   white-space: nowrap;
+  overflow: hidden;
+  max-width: var(--room, none);
+  text-overflow: ellipsis;
+}
+
+.page .lane button:is(:hover, :focus-visible, [data-lit]) {
+  z-index: 1;
+}
+
+.lane button:is(:hover, :focus-visible, [data-lit]) small {
+  max-width: none;
+  padding: 0 var(--s1);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--surface);
 }
 
 @container (width < 720px) {
-  .lane button:not(:hover, [data-lit], [data-first]) small {
+  .lane button:not(:hover, :focus-visible, [data-lit], [data-first]) small {
     display: none;
-  }
-
-  .lane button:is(:hover, [data-lit]) small {
-    z-index: 1;
-    padding: 0 var(--s1);
-    border-radius: 4px;
-    background: var(--ink);
-    color: var(--surface);
   }
 }
 

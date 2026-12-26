@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { animate } from 'animejs';
 import type { Marker } from 'maplibre-gl';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Button,
   DropZone,
@@ -13,9 +13,9 @@ import {
 } from 'react-aria-components';
 import { today } from '../../shared/api.ts';
 import type { BoardDay, Position, Positions, Team } from '../../shared/orders.ts';
-import { DEPOT, PLACES } from '../../shared/places.ts';
+import { PLACES } from '../../shared/places.ts';
 import { road, secondsLeft } from '../../shared/roads.ts';
-import { api, problemOf, queries } from '../api.ts';
+import { api, problemOf, queries, useDepot } from '../api.ts';
 import { type Driver, trip } from '../board/plan.ts';
 import { Mark } from '../board/Slip.tsx';
 import { boardQuery, usePlan } from '../board/use-plan.ts';
@@ -59,6 +59,7 @@ export function LiveMap() {
 function Live({ data }: { data: BoardDay }) {
   const text = useText();
   const t = text.live;
+  const depot = useDepot();
   const navigate = useNavigate();
   const { orders, drivers: everyone, past, note, undo, refuse, fit, move } = usePlan(data);
   const { data: reports } = useQuery(positions);
@@ -148,7 +149,7 @@ function Live({ data }: { data: BoardDay }) {
   // ---- The road ahead of one vehicle, and the way it came ----------------------
 
   const looked = hovered ?? followed;
-  const way = looked ? trip(orders, looked) : null;
+  const way = looked ? trip(orders, looked, depot) : null;
   const [from, to] = [way?.from, way?.order.town];
   useLayoutEffect(() => {
     if (!map) return;
@@ -207,7 +208,7 @@ function Live({ data }: { data: BoardDay }) {
 
   function doing(d: Driver, at: Fix | null): string {
     if (!at) return t.silent;
-    const on = trip(orders, d.id);
+    const on = trip(orders, d.id, depot);
     if (!on) return t.free;
     if (ago) return t.heading(on.order.town);
     const left = secondsLeft(road(on.from, on.order.town), at);
@@ -220,7 +221,7 @@ function Live({ data }: { data: BoardDay }) {
   const number = (d: Driver) => d.vehicle.replace(/\D/g, '') || d.vehicle.slice(0, 2);
   // Vehicles that stand in the same place line up beside each other.
   const parked = new Map<string, number>();
-  const moving = drivers.filter((d) => trip(orders, d.id)).length;
+  const moving = drivers.filter((d) => trip(orders, d.id, depot)).length;
 
   return (
     <main className={`${orderCss.page} ${css.page}`} data-open={open !== null || undefined}>
@@ -269,7 +270,7 @@ function Live({ data }: { data: BoardDay }) {
           selectedKeys={selected}
           onSelectionChange={setSelected}
           dragAndDropHooks={dragging}
-          onAction={(id) => setOpen(Number(id))}
+          onAction={(id) => startTransition(() => setOpen(Number(id)))}
         >
           {(o) => (
             <GridListItem
@@ -297,7 +298,7 @@ function Live({ data }: { data: BoardDay }) {
         {map &&
           Object.keys(PLACES).map((town) => (
             <Pin key={town} map={map} at={spot(town)}>
-              <div className={css.town} data-depot={town === DEPOT || undefined}>
+              <div className={css.town} data-depot={town === depot || undefined}>
                 <span>{text.place(town)}</span>
                 <div>
                   {orders

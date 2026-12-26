@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
-import { today } from '../shared/api.ts';
+import { type Me, today } from '../shared/api.ts';
 import type { Fleet, Vehicle } from '../shared/fleet.ts';
 import type { Load } from '../shared/load.ts';
 import type { BoardDay, MyDay, OrderList, Positions } from '../shared/orders.ts';
+import type { Report } from '../shared/reports.ts';
 import { road } from '../shared/roads.ts';
 import type { Shipments } from '../shared/shipments.ts';
 import type { Tracking } from '../shared/tracking.ts';
@@ -19,7 +20,7 @@ process.env.DEMO_TIME = '10:40';
 process.env.DEMO_PASSWORD = 'on';
 const { ownerPool, closeDb, env, inCompany, platform } = await import('./db.ts');
 const { migrate } = await import('./migrate.ts');
-const { refreshDemo, seed, seedOrders } = await import('./seed.ts');
+const { refreshDemo, seed, seedHistory, seedOrders } = await import('./seed.ts');
 const { server } = await import('./server.ts');
 const { drive, simulate } = await import('./sim.ts');
 const { company, user } = await import('./schema.ts');
@@ -60,7 +61,8 @@ async function signIn(email: string, password = PASSWORD) {
     url: string,
     payload?: object,
   ) => {
-    const r = await server.inject({ method, url, headers: { cookie }, payload });
+    const headers = { cookie, origin: env('APP_URL') };
+    const r = await server.inject({ method, url, headers, payload });
     return { status: r.statusCode, body: r.json() };
   };
   return { status: answer.statusCode, call, cookie };
@@ -758,4 +760,81 @@ test('anyone with the code can follow a delivery, and learns nothing else', asyn
   assert.ok(live > 0);
   assert.equal((await track(String(orders[0]?.id))).status, 404);
   assert.equal((await track('000000000000')).status, 404);
+});
+
+test('the Company Admin settles the depot, the traffic and the hours of new drivers', async () => {
+  const boss = await signIn('company@quoz.test');
+  const desk = await signIn('dispatcher@quoz.test');
+  const set = (who: typeof boss, body: object) => who.call('PATCH', '/api/settings', body);
+  assert.equal((await set(desk, { traffic: 150 })).status, 403);
+  for (const wrong of [{ depot: 'Sharjah' }, { traffic: 90 }, { hours: { from: 600, to: 630 } }])
+    assert.equal((await set(boss, wrong)).status, 400);
+
+  const was = ((await boss.call('GET', '/api/me')).body as Me).settings;
+  assert.ok(was);
+  const now = { depot: 'Deira', traffic: 180, hours: { from: 420, to: 900 } };
+  assert.equal((await set(boss, now)).status, 200);
+  const { drivers } = (await desk.call('GET', '/api/board')).body as BoardDay;
+  assert.ok(drivers.length > 1 && drivers.every((d) => d.depot === 'Deira' && d.traffic === 180));
+
+  const email = `settings-${Date.now()}@quoz.test`;
+  const [password, better] = ['first-password-1', 'second-password-2'];
+  const person = { name: 'New Driver', email, role: 'driver', password };
+  await boss.call('POST', '/api/people', person);
+  const fleet = (await desk.call('GET', '/api/fleet')).body as Fleet;
+  const hired = fleet.drivers.find((d) => d.name === person.name);
+  assert.deepEqual([hired?.from, hired?.to], [420, 900]);
+
+  // They choose their own password, and the first one no longer opens the door.
+  const driver = await signIn(email, password);
+  const change = (currentPassword: string) =>
+    driver.call('POST', '/api/auth/change-password', { currentPassword, newPassword: better });
+  assert.equal((await change('not-the-password')).status, 400);
+  assert.equal((await change(password)).status, 200);
+  assert.equal((await signIn(email, password)).status, 401);
+  assert.equal((await signIn(email, better)).status, 200);
+
+  const { depot, traffic, ...hours } = was;
+  await set(boss, { depot, traffic, hours });
+});
+
+// The last one, because it fills the database with months of orders.
+test('reports count the days that are over, for those who lead a company or the platform', async () => {
+  await seedHistory();
+  await seedHistory(); // a second start adds nothing
+  const [boss, lead, desk, platform] = await Promise.all(
+    ['company@quoz', 'operations@quoz', 'dispatcher@quoz', 'super@demo'].map((who) =>
+      signIn(`${who}.test`),
+    ),
+  );
+  assert.ok(boss && lead && desk && platform);
+  const report = async (who: typeof boss, days: number) =>
+    (await who.call('GET', `/api/reports?days=${days}`)).body as Report;
+  assert.equal((await desk.call('GET', '/api/reports')).status, 403);
+  assert.equal((await boss.call('GET', '/api/reports?days=4000')).status, 400);
+
+  const month = await report(boss, 30);
+  assert.deepEqual(await report(lead, 30), month);
+  assert.ok(month.orders.length > 200 && month.orders.length < 500);
+  assert.ok(month.orders.every((o) => o.day >= month.from && o.day <= month.to && o.day < today()));
+  assert.deepEqual([...new Set(month.orders.map((o) => o.end))].sort(), [
+    'late',
+    'missed',
+    'on_time',
+  ]);
+  assert.ok(month.orders.every((o) => o.end !== 'late' || (o.late > 0 && o.late < 80)));
+  assert.ok(month.orders.every((o) => (o.hold !== null) === (o.end === 'missed')));
+
+  const all = await report(platform, 30);
+  const ours = all.orders.filter((o) => o.by === 'Al Quoz Haulage');
+  assert.equal(ours.length, month.orders.length);
+  assert.deepEqual(
+    new Set(all.orders.map((o) => o.by)),
+    new Set(['Al Quoz Haulage', 'Creek Couriers']),
+  );
+  assert.ok(all.orders.every((o) => o.id === null && o.hold === null));
+
+  // The list begins with what still has to happen, not three months ago.
+  const { orders } = (await boss.call('GET', '/api/orders')).body as OrderList;
+  assert.ok(orders[0] && orders[0].day >= today());
 });

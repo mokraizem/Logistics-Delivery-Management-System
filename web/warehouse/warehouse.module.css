@@ -320,6 +320,10 @@
   background: var(--copy-blue);
 }
 
+.lists .leaving em {
+  color: light-dark(#b3261e, #ffc2bc);
+}
+
 .lists .leaving > :is(button, span) {
   margin-inline: var(--s3);
 }

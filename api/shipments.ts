@@ -12,7 +12,7 @@ import { nowOn } from './clock.ts';
 import { inCompany, platform, type Tx } from './db.ts';
 import { NewAddress, NewsSeen } from './forms.ts';
 import { selectOrders } from './orders.ts';
-import { address, order, orderEvent, position, user } from './schema.ts';
+import { address, company, order, orderEvent, position, user } from './schema.ts';
 
 const AddressId = z.object({ id: z.uuid() });
 const PAST = 10;
@@ -66,12 +66,13 @@ export async function liveFor(
     .where(and(eq(order.day, today()), inArray(order.driverId, drivers)));
   const { driverId, at, lon, lat } = position;
   const points = await platform
-    .selectDistinctOn([driverId], { driver: driverId, lon, lat })
+    .selectDistinctOn([driverId], { driver: driverId, lon, lat, depot: company.depot })
     .from(position)
+    .innerJoin(company, eq(company.id, position.companyId))
     .where(and(inArray(driverId, drivers), gt(at, sql`now() - interval '2 minutes'`)))
     .orderBy(driverId, desc(at));
-  return points.flatMap(({ driver, lon, lat }) => {
-    const on = trip(orders, driver);
+  return points.flatMap(({ driver, lon, lat, depot }) => {
+    const on = trip(orders, driver, depot);
     if (!on || !coming.some((o) => o.id === on.order.id)) return [];
     const line = road(on.from, on.order.town);
     const all = line.at(-1)?.s ?? 0;

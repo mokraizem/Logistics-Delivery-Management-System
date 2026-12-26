@@ -1,4 +1,6 @@
 // What the browser and the API agree on.
+import type { Base } from './places.ts';
+
 /** The six roles inside a company. Mohammed decides which roles exist. */
 export const COMPANY_ROLES = [
   'company_admin',
@@ -34,7 +36,15 @@ export type Person = {
   role: CompanyRole;
   active: boolean;
 };
-export type Me = { id: string; name: string; role: Role; company: string | null };
+/** What a company decides for itself. `from` and `to` are the hours a new driver starts with. */
+export type Settings = Base & { from: number; to: number };
+export type Me = {
+  id: string;
+  name: string;
+  role: Role;
+  company: string | null;
+  settings: Settings | null;
+};
 
 export type Problem =
   | 'signed_out'
@@ -52,4 +62,5 @@ export type Problem =
   | 'outside'
   | 'taken'
   | 'no_driver'
+  | 'wrong_password'
   | 'failed';

@@ -1,5 +1,6 @@
 import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { Me, Problem } from '../shared/api.ts';
+import { BASE } from '../shared/places.ts';
 import type { Shipments } from '../shared/shipments.ts';
 
 export class ApiError extends Error {
@@ -19,6 +20,8 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
     throw new ApiError('failed');
   });
   const data = await answer.json().catch(() => ({}));
+  // The sign-in service has a word of its own for this.
+  if (data.code === 'INVALID_PASSWORD') throw new ApiError('wrong_password');
   if (!answer.ok) throw new ApiError(data.problem ?? 'failed');
   return data;
 }
@@ -40,3 +43,5 @@ export const shipmentsQuery = queryOptions({
 });
 /** Only for screens inside the frame, which waits until this is known. */
 export const useMe = () => useQuery(meQuery).data as Me;
+
+export const useDepot = () => useMe().settings?.depot ?? BASE.depot;

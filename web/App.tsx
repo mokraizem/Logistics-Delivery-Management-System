@@ -31,10 +31,11 @@ type Page =
   | 'shipments'
   | 'board'
   | 'companies'
-  | 'people';
+  | 'people'
+  | 'reports';
 
 const PAGES: Record<Role, [Page, ...Page[]]> = {
-  super_admin: ['companies'],
+  super_admin: ['companies', 'reports'],
   company_admin: [
     'orders',
     'problems',
@@ -45,6 +46,7 @@ const PAGES: Record<Role, [Page, ...Page[]]> = {
     'map',
     'fleet',
     'people',
+    'reports',
   ],
   operations_manager: [
     'today',
@@ -56,6 +58,7 @@ const PAGES: Record<Role, [Page, ...Page[]]> = {
     'load',
     'fleet',
     'orders',
+    'reports',
   ],
   dispatcher: ['board', 'routes', 'load', 'problems', 'map', 'fleet', 'orders'],
   warehouse_manager: ['warehouse', 'load', 'orders'],
@@ -106,7 +109,18 @@ function Frame() {
             </Link>
           ))}
         </nav>
-        <small>{t.nav.who(name, t.role[role])}</small>
+        <Link
+          to="/settings"
+          aria-label={`${t.nav.who(name, t.role[role])}. ${t.nav.settings}`}
+          title={t.nav.settings}
+        >
+          <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+            <path d="M2 6h9M15 6h3M2 14h3M9 14h9" />
+            <circle cx="13" cy="6" r="2" />
+            <circle cx="7" cy="14" r="2" />
+          </svg>
+          <small>{t.nav.who(name, t.role[role])}</small>
+        </Link>
         <LanguageButton />
         <button
           type="button"
@@ -258,6 +272,19 @@ const router = createRouter({
       component: only(
         'people',
         lazyRouteComponent(() => import('./lists/People.tsx'), 'People'),
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/settings',
+      component: lazyRouteComponent(() => import('./settings/Settings.tsx'), 'Settings'),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/reports',
+      component: only(
+        'reports',
+        lazyRouteComponent(() => import('./reports/Reports.tsx'), 'Reports'),
       ),
     }),
   ]),

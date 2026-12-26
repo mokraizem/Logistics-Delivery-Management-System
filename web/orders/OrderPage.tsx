@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import * as m from 'motion/react-m';
 import { type ReactNode, useState } from 'react';
 import { today } from '../../shared/api.ts';
+import { clock } from '../../shared/clock.ts';
 import {
   canEdit,
   nextStages,
@@ -16,7 +17,6 @@ import {
 import { PLACES } from '../../shared/places.ts';
 import { showCode } from '../../shared/tracking.ts';
 import { api, problemOf, queries, useMe } from '../api.ts';
-import { clock } from '../board/plan.ts';
 import { Mark } from '../board/Slip.tsx';
 import { useText } from '../lang.tsx';
 import { Together, together } from '../lists/Together.tsx';

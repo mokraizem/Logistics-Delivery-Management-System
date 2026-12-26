@@ -1,0 +1,446 @@
+/* Colors of the three ends, checked against the sky for color blindness. */
+.page {
+  --on-time: light-dark(#2a5fc0, #5b8ae0);
+  --late: light-dark(#b87a00, #c08a1c);
+  --missed: light-dark(#c0304a, #d8505f);
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.page [data-end="on_time"] {
+  --end: var(--on-time);
+}
+
+.page [data-end="late"] {
+  --end: var(--late);
+}
+
+.page [data-end="missed"] {
+  --end: var(--missed);
+}
+
+.page > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--s3) var(--s6);
+  padding: var(--s5) var(--s6) var(--s4);
+  background: linear-gradient(var(--sky-high), var(--sky-mid));
+}
+
+.page h1 {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 650;
+}
+
+.page h2 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 650;
+}
+
+.page header p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 32px;
+}
+
+.page button {
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--surface);
+  font-weight: 550;
+}
+
+.page header button {
+  height: 32px;
+  padding: 0 var(--s3);
+  white-space: nowrap;
+}
+
+.page header button:hover {
+  background: color-mix(in srgb, var(--surface), var(--ink) 8%);
+}
+
+.page fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ranges,
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: start;
+  gap: var(--s1);
+}
+
+.legend {
+  grid-column: 1 / -1;
+  gap: var(--s2);
+}
+
+.page .ranges button[aria-pressed="true"] {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.page .legend button {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.page .legend button[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+:is(.legend, .tip, .list) [data-end] > i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--end);
+}
+
+/* ---- The street with a tower for every day ---- */
+
+.chart {
+  overflow-x: auto;
+  background:
+    linear-gradient(var(--asphalt) 0 0) bottom / 100% 60px no-repeat,
+    linear-gradient(var(--sand) 0 0) 0 calc(100% - 60px) / 100% 10px no-repeat,
+    linear-gradient(var(--sky-mid), var(--sky-low));
+}
+
+.wide {
+  position: relative;
+  min-width: calc(var(--days) * 9px + 80px);
+  padding: var(--s6) var(--s6) 0 56px;
+}
+
+.towers {
+  position: relative;
+  display: flex;
+  height: clamp(200px, 34vh, 340px);
+  touch-action: pan-x;
+  user-select: none;
+}
+
+.lines {
+  position: absolute;
+  inset: var(--s6) var(--s6) 70px 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+.lines li {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  padding-left: var(--s5);
+  line-height: 0;
+  background: none;
+}
+
+.lines li::after {
+  content: "";
+  position: absolute;
+  left: 56px;
+  right: 0;
+  top: 0;
+  border-top: 1px solid var(--separator);
+}
+
+.page .towers button {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.page .towers button[data-at] {
+  background: linear-gradient(transparent, color-mix(in srgb, var(--surface) 60%, transparent));
+}
+
+.towers button:focus-visible {
+  outline-offset: -2px;
+}
+
+.towers [data-tower] {
+  display: flex;
+  flex-direction: column-reverse;
+  width: clamp(3px, 64%, 56px);
+  height: 100%;
+  margin: 0 auto;
+  transform-origin: 50% 100%;
+}
+
+/* One row of windows for each delivery. */
+.towers [data-end] {
+  flex: none;
+  background:
+    linear-gradient(
+      transparent 34%,
+      color-mix(in srgb, var(--end), light-dark(#fff, #ffe3a8) 42%) 34% 62%,
+      transparent 62%
+    )
+    50% 0 / 64% calc(100% / var(--floors)) repeat-y,
+    var(--end);
+  transition: height 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.towers [data-end] + [data-end] {
+  border-bottom: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.towers [data-end]:last-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.towers [data-out] [data-end],
+.parts [data-out] {
+  opacity: 0.35;
+}
+
+.road {
+  height: 36px;
+  margin-top: 10px;
+  background:
+    repeating-linear-gradient(90deg, #fff 0 18px, transparent 18px 40px) 0 33px / 100% 2px no-repeat;
+}
+
+.road > div {
+  width: 52px;
+  padding-top: 5px;
+}
+
+.dates {
+  position: relative;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: #fff;
+}
+
+.dates li {
+  position: absolute;
+  top: 3px;
+  translate: -50%;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.tip {
+  position: absolute;
+  z-index: 1;
+  top: var(--s2);
+  left: calc(56px + (100% - 80px) * var(--at));
+  display: grid;
+  gap: var(--s1);
+  padding: var(--s3);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--float);
+  white-space: nowrap;
+  pointer-events: none;
+  /* Near the right end it stands on the left of its day. */
+  translate: calc(var(--at) * -100% + (0.5 - var(--at)) * 48px);
+}
+
+.tip span {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+
+.tip span b {
+  margin-left: auto;
+  padding-left: var(--s4);
+}
+
+/* ---- What went wrong, who, and where ---- */
+
+.parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--s8);
+  padding: var(--s6);
+}
+
+.parts ul,
+.list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts ul {
+  max-height: 340px;
+  margin: var(--s2) calc(-1 * var(--s2)) 0;
+  padding: 2px;
+  overflow: auto;
+}
+
+.page .parts button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 2px var(--s3);
+  align-items: baseline;
+  width: 100%;
+  padding: 6px var(--s2) 8px;
+  background: none;
+  text-align: left;
+}
+
+.page .parts button:hover {
+  background: var(--surface);
+  opacity: 1;
+}
+
+.page .parts button[aria-pressed="true"] {
+  background: var(--surface);
+}
+
+.parts small {
+  min-width: 92px;
+  color: var(--ink-2);
+  font-size: 13px;
+  text-align: right;
+}
+
+.parts .bar {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 2px;
+  width: calc(var(--part) * 100%);
+  height: 8px;
+  transition: width 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.bar i {
+  flex: 1 1 0;
+  min-width: 2px;
+  background: var(--end);
+}
+
+.bar i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+/* ---- The orders behind it ---- */
+
+.list,
+.table {
+  margin: 0 var(--s6) var(--s6);
+}
+
+.list {
+  padding: var(--s5) var(--s5) var(--s3);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  scroll-margin: var(--s4);
+}
+
+.list p,
+.parts p {
+  color: var(--ink-2);
+}
+
+.list a {
+  display: grid;
+  grid-template-columns: 12px 56px 64px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: var(--s3);
+  align-items: center;
+  min-height: 40px;
+  margin: 0 calc(-1 * var(--s2));
+  padding: 0 var(--s2);
+  border-radius: var(--r-control);
+  color: inherit;
+  text-decoration: none;
+}
+
+.list a:hover {
+  background: color-mix(in srgb, var(--surface), var(--ink) 6%);
+}
+
+.list li + li {
+  border-top: 1px solid var(--separator);
+}
+
+.table summary {
+  padding: var(--s2) 0;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.table table {
+  border-collapse: collapse;
+}
+
+.table :is(th, td) {
+  padding: var(--s1) var(--s5) var(--s1) 0;
+  text-align: left;
+}
+
+@container (width < 640px) {
+  .page > header {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s4);
+  }
+
+  .page h1 {
+    font-size: 22px;
+    line-height: 28px;
+  }
+
+  .dates li:nth-last-child(even) {
+    display: none;
+  }
+
+  .list a {
+    grid-template-columns: 12px 48px minmax(0, 1fr) minmax(0, 1fr);
+    padding-block: var(--s2);
+  }
+
+  .list a span:nth-of-type(3) {
+    grid-column: 3;
+  }
+
+  .list,
+  .table {
+    margin-inline: var(--s4);
+  }
+
+  .parts {
+    padding: var(--s5) var(--s4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .towers [data-end],
+  .parts .bar {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .page [data-end] > i,
+  .bar i,
+  .towers [data-end] {
+    forced-color-adjust: none;
+  }
+}

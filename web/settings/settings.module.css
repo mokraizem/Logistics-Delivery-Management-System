@@ -1,0 +1,327 @@
+.page {
+  --row: 68px;
+  display: block;
+  overflow: auto;
+  container-type: inline-size;
+}
+
+.page > header {
+  position: relative;
+  isolation: isolate;
+  height: 112px;
+  padding: var(--s5) var(--s6);
+  overflow: hidden;
+  background: linear-gradient(var(--sky-high), var(--sky-low));
+}
+
+.city {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 0;
+}
+
+.page h1 {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 650;
+}
+
+.page h2 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 650;
+}
+
+.note {
+  position: sticky;
+  z-index: 3;
+  bottom: var(--s4);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin: 0 auto var(--s4);
+  padding: var(--s2);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--float);
+  font-weight: 550;
+}
+
+/* Kept in the page, so a screen reader hears what appears in it. */
+.note:not([data-shown]) {
+  opacity: 0;
+}
+
+.note p {
+  padding: 7px var(--s2);
+}
+
+.page.page .note button {
+  background: var(--ground);
+}
+
+.page [data-problem],
+.page [role="alert"] {
+  color: var(--problem);
+}
+
+.company {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+  gap: var(--s8);
+  padding: var(--s6);
+}
+
+.where {
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-height: 520px;
+}
+
+.page :is(.where, .rest) p {
+  color: var(--ink-2);
+}
+
+.rest {
+  display: grid;
+  align-content: start;
+  gap: var(--s8);
+}
+
+.rest > section {
+  display: grid;
+  gap: var(--s2);
+}
+
+.where select {
+  field-sizing: content;
+  border: 0;
+  border-bottom: 2px solid var(--action);
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: var(--action);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.where select:hover {
+  background: var(--surface);
+}
+
+.where option {
+  background: var(--surface);
+  color: var(--ink);
+}
+
+/* ---- The depot and how far everything is ---- */
+
+.map {
+  grid-row: 3;
+  margin-top: var(--s3);
+  min-height: 440px;
+  border-radius: var(--r-card);
+}
+
+/* The number stands on the area itself, the name beside it. */
+.page.page .area {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border-radius: 7px;
+}
+
+.area small {
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.area span {
+  position: absolute;
+  left: calc(100% + 4px);
+  font-size: 12px;
+  text-shadow:
+    0 0 3px var(--ground),
+    0 0 3px var(--ground),
+    0 0 3px var(--ground);
+  pointer-events: none;
+}
+
+.area[data-left] span {
+  right: calc(100% + 4px);
+  left: auto;
+}
+
+.area[data-below] span {
+  top: 100%;
+  right: 0;
+  left: auto;
+}
+
+.page.page .area:is(:hover, :focus-visible, [data-over]) {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.area:is(:hover, :focus-visible, [data-over]) span {
+  z-index: 1;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--action);
+  text-shadow: none;
+}
+
+.page.page .area[data-here] {
+  background: none;
+}
+
+.area[data-here][data-here] span {
+  top: 12px;
+  right: auto;
+  left: auto;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.depot {
+  translate: 0 -14px;
+  cursor: grab;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4));
+}
+
+.depot:active {
+  cursor: grabbing;
+}
+
+.depot path:nth-child(1) {
+  fill: #f3f1ea;
+}
+
+.depot path:nth-child(2) {
+  fill: #1c4fa8;
+}
+
+.depot path:nth-child(3) {
+  fill: #7d868f;
+}
+
+/* ---- Traffic: the slider fills the road ---- */
+
+.road {
+  position: relative;
+  height: 48px;
+  margin-top: var(--s1);
+  overflow: hidden;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(90deg, #fff 0 18px, transparent 18px 40px) 0 50% / 100% 2px no-repeat,
+    var(--asphalt);
+}
+
+.road svg {
+  position: absolute;
+  top: 28px;
+  left: calc(var(--at) * (100% - 50px) + 8px);
+  fill: currentColor;
+  transition:
+    left 320ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 200ms;
+}
+
+.road svg:nth-child(even) {
+  top: 5px;
+}
+
+.road svg[data-away] {
+  left: 100%;
+  opacity: 0;
+}
+
+.road circle {
+  fill: #1c1d1f;
+}
+
+.rest input[type="range"] {
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--action);
+  cursor: ew-resize;
+}
+
+.page a {
+  color: var(--problem);
+  font-weight: 550;
+}
+
+/* ---- Forms ---- */
+
+.page form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s3);
+}
+
+.page form label {
+  display: grid;
+  flex: 1 1 96px;
+  gap: var(--s1);
+  color: var(--ink-2);
+}
+
+.page form input {
+  flex: 1 1 160px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.password {
+  display: grid;
+  gap: var(--s3);
+  max-width: 760px;
+  padding: var(--s6);
+}
+
+.password form label {
+  flex: 1 1 240px;
+}
+
+@container (width < 860px) {
+  .company {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--s4);
+  }
+
+  .password {
+    padding: var(--s4);
+  }
+
+  .page.page .area {
+    width: 24px;
+    height: 18px;
+  }
+
+  .area :is(small, span) {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road svg {
+    transition: none;
+  }
+}

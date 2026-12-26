@@ -6,3 +6,5 @@ test-results
 plan.md
 .env
 .auth
+.env.production
+backups

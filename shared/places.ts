@@ -1,5 +1,15 @@
 /** The areas of Dubai we can plan for. Exact addresses get their own point with the live map. */
 export const DEPOT = 'Al Quoz';
+/** What a company settles once and every plan follows: where vehicles start, and how full the roads are. */
+export type Base = {
+  depot: string;
+  /** Driving time in percent of that on empty roads. */
+  traffic: number;
+};
+/** Until a company says otherwise. The traffic is an estimate, not measured. */
+export const BASE: Base = { depot: DEPOT, traffic: 140 };
+/** From empty roads to rush hour on the worst day. */
+export const TRAFFIC = { from: 100, to: 250, step: 10 };
 export const PLACES: Record<string, { at: [lat: number, lon: number]; ar: string }> = {
   'Al Quoz': { at: [25.137, 55.227], ar: 'القوز' },
   'Al Barsha': { at: [25.106, 55.2], ar: 'البرشاء' },

@@ -12,6 +12,8 @@ A page that your role may not open sends you to your own first page. `/track` an
 "/tour"         ->  "A delivery's day": the story of one delivery, and how long a drive takes
 "/companies"    ->  "Companies": registered companies, their plan and end date
 "/people"       ->  "People": employees and their roles
+"/reports"      ->  "Reports": how many deliveries of past days were on time, late or not delivered
+"/settings"     ->  "Settings": your own password; for the Company Admin also the depot, traffic, hours and name
 "/today"        ->  "Today": what needs someone now, for the Operations Manager
 "/board"        ->  "Dispatch board": give orders to drivers and plan their hours
 "/routes"       ->  "Routes": the best order of stops for each driver
@@ -29,17 +31,17 @@ A page that your role may not open sends you to your own first page. `/track` an
 
 ## Who opens what
 
-The first page in each line is where that role lands after signing in.
+The first page in each line is where that role lands after signing in. Everyone also has `/settings`, behind their own name.
 
-| Role               | Pages                                                                                           |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| Super Admin        | `/companies`                                                                                    |
-| Company Admin      | `/orders`, `/problems`, `/board`, `/routes`, `/warehouse`, `/load`, `/map`, `/fleet`, `/people` |
-| Operations Manager | `/today`, `/problems`, `/map`, `/board`, `/routes`, `/warehouse`, `/load`, `/fleet`, `/orders`  |
-| Dispatcher         | `/board`, `/routes`, `/load`, `/problems`, `/map`, `/fleet`, `/orders`                          |
-| Warehouse Manager  | `/warehouse`, `/load`, `/orders`                                                                |
-| Driver             | `/drive`, `/orders`                                                                             |
-| Customer           | `/shipments`, `/orders`                                                                         |
+| Role               | Pages                                                                                                       |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| Super Admin        | `/companies`, `/reports`                                                                                    |
+| Company Admin      | `/orders`, `/problems`, `/board`, `/routes`, `/warehouse`, `/load`, `/map`, `/fleet`, `/people`, `/reports` |
+| Operations Manager | `/today`, `/problems`, `/map`, `/board`, `/routes`, `/warehouse`, `/load`, `/fleet`, `/orders`, `/reports`  |
+| Dispatcher         | `/board`, `/routes`, `/load`, `/problems`, `/map`, `/fleet`, `/orders`                                      |
+| Warehouse Manager  | `/warehouse`, `/load`, `/orders`                                                                            |
+| Driver             | `/drive`, `/orders`                                                                                         |
+| Customer           | `/shipments`, `/orders`                                                                                     |
 
 ## API
 
@@ -98,4 +100,8 @@ GET    "/api/parcels/:id/events"      ->  "What happened to a package"
 GET    "/api/my-day"                  ->  "The driver's stops of today"
 GET    "/api/positions"               ->  "Where the vehicles are"
 POST   "/api/positions"               ->  "The driver's phone sends its location"
+
+GET    "/api/reports"                 ->  "How the deliveries of past days ended"
+
+PATCH  "/api/settings"                ->  "Change the depot, traffic, hours or name of my company"
 ```

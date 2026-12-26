@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { COMPANY_ROLES, PLANS } from '../shared/api.ts';
 import { MAX_PIECES } from '../shared/load.ts';
 import { STAGES } from '../shared/orders.ts';
-import { PLACES } from '../shared/places.ts';
+import { PLACES, TRAFFIC } from '../shared/places.ts';
 import { MAX_RACKS, STEPS } from '../shared/warehouse.ts';
 
 const name = z.string().trim().min(2).max(80);
@@ -42,6 +42,14 @@ const post = z
   .refine((p) => !(p.driver && p.workshop));
 export const VehicleMove = z.object({ from: post, to: post });
 const minute = z.int().min(0).max(1440);
+export const CompanySettings = z
+  .object({
+    name,
+    depot: z.string().refine((t) => Object.hasOwn(PLACES, t)),
+    traffic: z.int().min(TRAFFIC.from).max(TRAFFIC.to).multipleOf(TRAFFIC.step),
+    hours: z.object({ from: minute, to: minute }).refine((s) => s.to - s.from >= 60),
+  })
+  .partial();
 export const Shift = z.object({ from: minute, to: minute }).refine((s) => s.from < s.to);
 export const DayOff = z.object({ day: z.iso.date(), off: z.boolean() });
 

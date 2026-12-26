@@ -138,10 +138,11 @@
   position: absolute;
   top: 12px;
   display: flex;
-  gap: 2px;
+  gap: 4px;
 }
 
 .page .town button {
+  position: relative;
   flex: none;
   width: 16px;
   height: 16px;
@@ -150,6 +151,13 @@
   border-radius: 5px;
   background: var(--paper);
   transition: scale 120ms;
+}
+
+/* Easier to hit than the square looks. */
+.page .town button::after {
+  content: "";
+  position: absolute;
+  inset: -5px -2px;
 }
 
 .page .town button:is(:hover, [data-lit]) {

@@ -14,11 +14,12 @@ import {
   useDragAndDrop,
 } from 'react-aria-components';
 import { today } from '../../shared/api.ts';
+import { clock } from '../../shared/clock.ts';
 import type { BoardDay, Team } from '../../shared/orders.ts';
-import { DEPOT } from '../../shared/places.ts';
+import { BASE } from '../../shared/places.ts';
 import { road } from '../../shared/roads.ts';
 import { api, problemOf } from '../api.ts';
-import { clock, type Driver, driveMinutes, judge, type Order, place } from '../board/plan.ts';
+import { type Driver, driveMinutes, judge, type Order, place } from '../board/plan.ts';
 import { Mark } from '../board/Slip.tsx';
 import { boardQuery, usePlan } from '../board/use-plan.ts';
 import { useText } from '../lang.tsx';
@@ -349,7 +350,7 @@ function Motorway({
     },
     renderDropIndicator: (target) => <DropIndicator target={target} className={css.gap ?? ''} />,
   });
-  const places = [r.from, ...r.open.map((o) => o.town), DEPOT];
+  const places = [r.from, ...r.open.map((o) => o.town), r.depot];
   return (
     <div className={css.motorway}>
       <Skyline className={css.city} />
@@ -385,12 +386,12 @@ function Motorway({
           items={r.open}
           dependencies={[text, locked, lit, orders]}
           dragAndDropHooks={dragAndDropHooks}
-          onAction={(id) => onNear(r.open.find((o) => o.id === id)?.town ?? DEPOT)}
+          onAction={(id) => onNear(r.open.find((o) => o.id === id)?.town ?? r.depot)}
           renderEmptyState={() => <p>{t.none}</p>}
         >
           {(o) => {
             const i = r.open.indexOf(o);
-            const [before, after] = [places[i] ?? DEPOT, places[i + 2] ?? DEPOT];
+            const [before, after] = [places[i] ?? r.depot, places[i + 2] ?? r.depot];
             const isLocked = locked.has(o.id);
             const late = o.start > o.to;
             return (
@@ -402,7 +403,7 @@ function Motorway({
                 onHoverStart={() => onLight(o.id)}
                 onHoverEnd={() => onLight(null)}
               >
-                <small className={css.leg}>{t.leg(driveMinutes(before, o.town))}</small>
+                <small className={css.leg}>{t.leg(driveMinutes(before, o.town, r.traffic))}</small>
                 {/* The same is on the button with the lock. */}
                 {/* biome-ignore lint/a11y/noStaticElementInteractions: a shortcut for the mouse */}
                 <div className={css.sign} onDoubleClick={() => onLock(o.id)}>
@@ -429,7 +430,9 @@ function Motorway({
           }}
         </GridList>
         <div className={css.start} data-end>
-          <small className={css.leg}>{t.leg(driveMinutes(places.at(-2) ?? DEPOT, DEPOT))}</small>
+          <small className={css.leg}>
+            {t.leg(driveMinutes(places.at(-2) ?? r.depot, r.depot, r.traffic))}
+          </small>
           <b>{t.depot}</b>
         </div>
         <m.button
@@ -458,7 +461,7 @@ function Motorway({
 function fit(map: MapLibre, line: LonLat[]) {
   const turn = (-45 * Math.PI) / 180;
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
-  const points = (line.length ? line : [spot(DEPOT)]).map((p) => {
+  const points = (line.length ? line : [spot(BASE.depot)]).map((p) => {
     const { x, y } = MercatorCoordinate.fromLngLat(p);
     return [x * cos + y * sin, y * cos - x * sin] as const;
   });
@@ -496,7 +499,7 @@ function Chart({
   const text = useText();
   const box = useRef<HTMLDivElement>(null);
   const map = useChart(box);
-  const towns = [r.from, ...r.open.map((o) => o.town), DEPOT].join('>');
+  const towns = [r.from, ...r.open.map((o) => o.town), r.depot].join('>');
   const line = useMemo(() => {
     const places = towns.split('>');
     return new Set(places).size > 1
@@ -531,9 +534,9 @@ function Chart({
       <div ref={box} />
       {map && (
         <>
-          <Pin map={map} at={spot(DEPOT)}>
+          <Pin map={map} at={spot(r.depot)}>
             <div className={mapCss.town} data-depot>
-              <span>{text.place(DEPOT)}</span>
+              <span>{text.place(r.depot)}</span>
             </div>
           </Pin>
           {r.open.map((o, i) => (

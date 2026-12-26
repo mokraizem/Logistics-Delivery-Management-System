@@ -43,6 +43,8 @@ test.describe('Company Admin', () => {
       '/problems',
       '/map',
       '/board',
+      '/reports',
+      '/settings',
     ]) {
       await page.goto(path);
       await expect(page.getByRole('main').first()).toBeVisible();

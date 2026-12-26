@@ -14,8 +14,8 @@ import {
   useDragAndDrop,
   Virtualizer,
 } from 'react-aria-components';
+import { clock } from '../../shared/clock.ts';
 import type { SavedOrder } from '../../shared/orders.ts';
-import { clock } from '../board/plan.ts';
 import { Mark } from '../board/Slip.tsx';
 import { useText } from '../lang.tsx';
 import css from './orders.module.css';
@@ -120,7 +120,11 @@ export const OrderTable = memo(function OrderTable({
           dragAndDropHooks={drags ? dragAndDropHooks : undefined}
         >
           <TableHeader>
-            {drags && <Column width={28} minWidth={28} aria-label={t.drivers} />}
+            {drags && (
+              <Column width={28} minWidth={28}>
+                <span className={css.unseen}>{t.drivers}</span>
+              </Column>
+            )}
             {columns.map((c) => (
               <Column
                 key={c}

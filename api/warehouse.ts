@@ -221,7 +221,10 @@ export function warehouseRoutes(server: FastifyInstance) {
         next.origin = to.step === 'coming' ? home.id : null;
         if (to.step === 'coming') {
           next.day = today();
-          next.at = Math.min(1439, nowOn(today()) + driveMinutes(home.town, target.town));
+          next.at = Math.min(
+            1439,
+            nowOn(today()) + driveMinutes(home.town, target.town, me.settings?.traffic),
+          );
         }
       }
       await tx

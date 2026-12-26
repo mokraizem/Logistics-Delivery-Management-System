@@ -1,0 +1,99 @@
+# The app on a real server. The steps are in plan.md, section 5.
+# docker compose -f compose.production.yaml --env-file .env.production up -d --build
+name: logistics-production
+
+services:
+  site:
+    build:
+      context: .
+      target: site
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Fill in .env.production first}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - certificates:/data
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      target: server
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_NAME: logistics
+      DB_PASSWORD: ${DB_PASSWORD:?Fill in .env.production first}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Fill in .env.production first}
+      AUTH_SECRET: ${AUTH_SECRET:?Fill in .env.production first}
+      APP_URL: https://${DOMAIN}
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  db:
+    image: postgis/postgis:18-3.6
+    restart: unless-stopped
+    command: ["postgres", "-c", "timezone=Asia/Dubai"]
+    environment:
+      POSTGRES_USER: owner
+      POSTGRES_DB: logistics
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "owner", "-d", "logistics"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One copy a day in ./backups, kept for 14 days. Copy that folder to another machine as well.
+  backup:
+    image: postgis/postgis:18-3.6
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: owner
+      PGDATABASE: logistics
+      PGPASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Dubai
+    volumes:
+      - ./backups:/backups
+    entrypoint: ["bash", "-c"]
+    command:
+      - |
+        trap exit TERM
+        while true; do
+          file=/backups/$$(date +%F).dump
+          if pg_dump -Fc -f $$file.part; then
+            mv $$file.part $$file
+            find /backups -name '*.dump' -mtime +14 -delete
+          else
+            echo "Backup failed" >&2
+          fi
+          sleep 86400 & wait $$!
+        done
+    # The server first brings the tables up to date.
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  db:
+  certificates:

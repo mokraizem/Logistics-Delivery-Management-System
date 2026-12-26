@@ -15,6 +15,7 @@ import {
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { type Role, today } from '../shared/api.ts';
+import { clock } from '../shared/clock.ts';
 import {
   canCreate,
   canEdit,
@@ -29,7 +30,7 @@ import {
   type Team,
 } from '../shared/orders.ts';
 import { PLACES } from '../shared/places.ts';
-import { clock, firstFree, judge } from '../web/board/plan.ts';
+import { firstFree, judge } from '../web/board/plan.ts';
 import { insider, Refused } from './auth.ts';
 import { driversFor, ordersOn, planning } from './board.ts';
 import { nowOn } from './clock.ts';
@@ -101,7 +102,16 @@ export function orderRoutes(server: FastifyInstance) {
         : undefined;
       const orders = await selectOrders(tx)
         .where(and(stage && eq(order.stage, stage), found))
-        .orderBy(way(by), asc(order.day), asc(order.from), asc(order.id))
+        // By day, what is over comes after everything that still has to happen.
+        .orderBy(
+          ...(sort === 'day' && !down
+            ? [sql`${order.day} < ${today()} and ${order.stage} in ('delivered', 'cancelled')`]
+            : []),
+          way(by),
+          asc(order.day),
+          asc(order.from),
+          asc(order.id),
+        )
         .limit(LIMIT + 1);
       const stages = await tx
         .select({ stage: order.stage, orders: count() })

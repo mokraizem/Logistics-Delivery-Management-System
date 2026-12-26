@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Next:** Phase 6.
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Next:** choose the server and the web address (Q9), then finances and subscriptions once prices are known (Q11).
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -39,6 +39,7 @@ This file is the single source of truth. Update it at the end of every step, bef
 | 26 Dec 2026 | Many companies share one system, each with a subscription. Confirmed by Mohammed |
 | 26 Dec 2026 | Operates in Dubai, UAE: Dubai time, dirhams (AED), +971 phone numbers, UAE map and routing data |
 | 26 Dec 2026 | Arabic and English. **Changed the same day by Mohammed: the layout stays left to right in both languages.** Only the words change. Western digits (14:00, not ١٤:٠٠) so times and order numbers read the same in both |
+| 26 Dec 2026 | The app starts from the accounts in `accounts.txt`: one Super Admin, five of every other role, and orders in every stage. The file never goes to GitHub |
 | 26 Dec 2026 | A public website is wanted, as well as the internal system |
 
 ### Waiting for Mohammed
@@ -49,7 +50,7 @@ This file is the single source of truth. Update it at the end of every step, bef
 | Q12 | May someone without an account request a delivery, and from which company? | No; customers get an account from their company |
 | Q13 | Which phone number, e-mail, address and opening hours belong on the public site? | None shown until answered, so P6 is not built |
 | Q8 | Are real GPS devices or driver phones available? | No; a simulator produces vehicle positions |
-| Q9 | Where will it be hosted? | Undecided; the Docker setup keeps this open |
+| Q9 | Where will it be hosted? | Undecided. Any Linux server with Docker works, see "On a real server" in section 5; it also needs a web address |
 | Q10 | Should companies pay their subscription by card inside the system? | No; the Super Admin sets each company's plan and end date by hand |
 | Q11 | What are the subscription plans called, and what does each include? | Trial, Standard and Premium. The plan is recorded but does not limit anything yet; a new company gets a 30-day trial |
 
@@ -168,7 +169,8 @@ Node's built-in test runner for logic, Playwright 1.66.1 for mouse and keyboard 
 | `web` | `node:26-bookworm-slim`, Vite dev server | development |
 | `api` | `node:26-bookworm-slim` | from Phase 2, both |
 | `db` | `postgis/postgis:18-3.6` | from Phase 2, both |
-| `caddy` | `caddy:2-alpine`, serves the built site, map file and API proxy | production, from Phase 6 |
+| `site` | `caddy:2-alpine`, serves the built site and passes `/api` on, with its own certificate | production |
+| `backup` | same image as `db`, one copy of the database a day | production |
 | `osrm` | `ghcr.io/project-osrm/osrm-backend:26.11.0-debian` | from Phase 4 |
 | `vroom` | `ghcr.io/vroom-project/vroom-docker:v1.15.0` | from Phase 4 |
 | `tools` | same image as `web`, for installing packages, lint, tests, migrations | on demand |
@@ -193,8 +195,47 @@ docker compose run --rm --build e2e             test mouse and keyboard in a rea
 docker compose run --rm tools pnpm add -E <package>
 ```
 
+### On a real server
+`compose.production.yaml` is separate from the development setup: finished site behind Caddy, only ports 80 and 443 open, no demo data, no simulated vehicles. Needed: a Linux server with Docker, and a web address that points to it. In the project folder on the server, make a file `.env.production` with these four lines. Git ignores it. `openssl rand -hex 32` makes a good secret for each of the last three.
+
+```
+DOMAIN=app.example.com
+DB_PASSWORD=
+APP_DB_PASSWORD=
+AUTH_SECRET=
+```
+
+Then:
+
+```
+docker compose -f compose.production.yaml --env-file .env.production up -d --build
+docker compose -f compose.production.yaml --env-file .env.production exec api node api/first-admin.ts "Full name" name@company.com
+```
+
+- The second command makes the first Super Admin and shows a random password once. It refuses when there is one already.
+- Caddy gets and renews the certificate for the address by itself.
+- A new version: get the new files, then run the first command again. Database changes run at the start.
+- **Backups** are in `backups/`, one a day, kept for 14 days. They sit on the same server, so copy that folder to another place too. To bring one back (replaces everything saved since):
+
+```
+docker compose -f compose.production.yaml --env-file .env.production stop api
+docker compose -f compose.production.yaml --env-file .env.production exec -T db pg_restore -U owner -d logistics --clean --if-exists < backups/2027-01-31.dump
+docker compose -f compose.production.yaml --env-file .env.production start api
+```
+
+- Checked on 26 December 2026 on a test machine at `https://localhost`: sign-in, 15 of the pages under the security headers (not Today, My day and My deliveries), slowing down of wrong passwords, a backup and bringing it back. Not checked: a real address with a public certificate.
+
 ### Demo accounts
-Added to an empty database when `DEMO_PASSWORD` is set. They all use that password.
+**On Mohammed's PC** the accounts come from `accounts.txt` in the project folder: one Super Admin and five accounts for each other role, with easy emails and passwords. Git ignores that file, and the passwords stand nowhere else. All 30 belong to one company, Marsa Road Delivery, so the roles can be tried together. An empty database is filled from it with five vehicles, two spares, fifteen addresses, today's orders in every stage (a random number each time) and three months of finished ones (`api/accounts.ts`). To change accounts, edit the file and empty the app again:
+
+```
+docker compose down -v
+docker compose up --build --watch
+```
+
+`down -v` deletes everything saved in the app, also what was typed in by hand.
+
+**Without `accounts.txt`**, as in the automated tests, an empty database gets the accounts below when `DEMO_PASSWORD` is set. They all use that password.
 
 | Role | Email |
 |---|---|
@@ -391,13 +432,13 @@ P1 loads as a still image first, then becomes interactive, so the page is fast. 
 | A7 Load planner | Fit goods in the vehicle, last out first in | Select a box | Order, weight, stop number | Rotate the box | Place boxes in 3D; turn the view | Three.js, Motion |
 | A8 and A9 Fleet and drivers (built, one page) | Who drives what, when, and what is in the workshop | Open a vehicle or a driver; click a day to give it off | The van moves; a shift shows its hours | On a shift: open the driver | Drag a vehicle to a driver, the yard or the workshop, or swap two, with undo; stretch or move a shift, with undo | React Aria for the drag |
 | A10 Problems (built) | Who takes care of what goes wrong today | Open the order; take the suggested fix; take the problem | Lights the card and its van | Same as click | Drag a problem to a colleague or back to New, with undo | React Aria for the drag, Motion for the vans |
-| A14 Reports | Service level, cost, delay causes | Filter by a mark | Exact values | Open the underlying orders | Select a time range on the chart | anime.js, Lenis, GSAP for the pinned summary |
+| A14 Reports | Service level, delay causes (section 8.16) | Filter by a mark | Exact values | Open the underlying orders | Select a time range on the chart | anime.js, Motion |
 | A11 Warehouse (built) | What comes in, what goes out, what is in stock | Open a package | Show what it is and how many; light it up in the list and the hall | Send it one step on | Move packages between trucks, docks, shelves and warehouses, with undo; turn the view | Three.js for the hall, Motion for the panel |
 | A12 My shipments (Customer), built, section 8.14 | Request, track, look back | Open a shipment | Show the last event | Repeat a past shipment | Drag an address onto pickup or drop-off | Motion, anime.js, Lenis |
 | A13 My day (Driver) (built) | Next stop first | Open a stop; flash the lights with the wheel | Show the goods of a stop | Open directions | Turn the wheel; sign; drop a photo as proof | Motion |
 | A16 Companies (Super Admin) | Companies and their subscriptions | Open a company to edit it | Row lights up | Same as click | Drag a company to another plan, with undo | React Aria for the drag, Motion for the panel |
 | A17 People (Company Admin) | Who works here, and as what | Open a person to edit them | Row lights up | Same as click | Drag a person to another role, with undo | React Aria for the drag, Motion for the panel |
-| A15 Settings | Zones, roles, working hours | Change a setting | Show who is affected | Rename in place | Reorder rules by priority; edit zone corners | Motion, MapLibre |
+| A15 Settings | Depot, traffic, working hours, password (section 8.17) | Change a setting | Show who is affected | Open the hours to type them | Drag the depot over the map, pull the hours and the traffic | MapLibre, CSS |
 
 A11 to A13 and A16 come from the seven roles and are a first proposal, refined when their phase starts. The driver phone view uses large buttons and no required gestures, with controls of at least 44 px.
 
@@ -664,6 +705,29 @@ Two pages that need no account, both linked from the main page. The 3D city with
 
 **Not built, waiting for Mohammed:** requests without an account (Q12), and contact details (Q13). Nothing is invented in their place.
 
+### 8.16 Reports as built (Phase 6, step 1)
+
+`/reports`, for the Company Admin and the Operations Manager. The Super Admin has the same page with companies in place of drivers, and without single orders or the reasons written on them.
+
+The page is a street in Dubai where **every day is a tower and every delivery a floor**: on time, late, or not delivered. One sentence above it says the result.
+- **Every mark is a filter.** Click a tower, drag along the street for several days, press "Late", a driver, an area or a reason, and everything else counts again. Double click goes to the orders behind it, worst first, and each opens. The van parks at the day you point at.
+- Keyboard: arrows move along the towers, Shift chooses more days, Escape lets go. The days are also there as a table.
+- **What counts:** orders whose day is over. On time means handed over before the end of the promised window. An order that was called off before anything went wrong does not count. Today is left to Today and Problems.
+- The three colors were checked for color blindness, and each has its word beside it. anime.js raises the towers, Motion drives the van.
+- **Not built:** costs, because nothing in the system has a price yet, and export to a file, because nobody asked for it.
+
+### 8.17 Settings as built (Phase 6, step 2)
+
+`/settings`, opened with your own name in the top bar. Everyone changes their own password there. The Company Admin also settles what every plan follows:
+- **Where vehicles start.** Drag the depot over the map of Dubai, press an area, or choose it in the sentence. The minutes on the map are the drive from there, and change while you drag.
+- **Traffic**, from empty roads to 150% longer. The slider fills the road with cars, and says at once how many of today's orders would no longer fit their plan.
+- **Hours of a new driver**, pulled under the sky of the day, or typed. Drivers who are here already keep theirs.
+- **The company's name.**
+
+Each change is saved at once, and all but the password have Undo. The board, the routes, the live map, the problems, the simulated vehicles and the driver's view use these values (migration 012), so another depot changes their driving times the same moment.
+
+**Left out on purpose:** your own zones and price rules, because orders have an area and no price; changing what a role may do, because Mohammed decides about roles.
+
 ## 9. Performance budgets
 
 | Measure | Public site | System |
@@ -675,6 +739,11 @@ Two pages that need no account, both linked from the main page. The 3D city with
 | Dragging and map movement | 60 frames per second on a mid-range laptop | same |
 
 - **Main page, 26 December 2026:** the 3D city is a separate 152 KB download that starts after the sign-in form is on screen. A slow computer first gets fewer pixels, then a city that redraws four times a second at most; without WebGL only the sky, sun and moon remain. Frame rate on a real graphics card is not measured yet.
+- **Check of all pages, Phase 6, step 3.** Production build on the test machine, processor slowed 4 times, no real graphics card:
+  - First JavaScript is 166 KB gzipped, down from 172; **still 16 KB over the public goal of 150**. React, the router and Motion are nearly all of it. Each language is its own download. A whole page, everything counted, is 203 to 357 KB on the public site and 208 to 622 KB in the system (the pages with a street map are the largest).
+  - Largest paint 0.4 to 1.5 s, layout shift 0.011 at most: inside the goals.
+  - Clicks: at normal speed all measured ones are under 200 ms except leaving the live map (344 ms, drawn without a graphics card). Slowed 4 times, opening a row in a list went from about 500 to 240 to 410 ms.
+  - Not measured: frame rate on a real graphics card.
 - These are our own targets. **Phase 2, step 1**, gzipped: 149 KB for sign-in, then 75 KB for the board or 78 KB for the lists, and 24 KB of animation code after the first paint. The board page is 4 KB over the 220 KB budget; the shared libraries are the first place to look when the router and orders are in.
 - **Phase 2, step 2, orders list**, production build, processor slowed 4 times, 100 rows: about 265 KB of JavaScript, 45 KB over the budget, nearly all of it React Aria's table and drag and drop. Slowest key while searching 384 ms, opening an order 312 ms, sorting 728 ms, so it misses the 200 ms goal on a slow computer. The list draws only the rows in view and shows the first 100 results. Next thing to try if it feels slow on a real PC: a plain table.
 - Earlier measurements: **Dispatch board with the map**, measured the same way as below: first JavaScript 153 KB plus 42 KB after; largest paint 0.4 s; slowest click 72 ms; median frame 17 ms while dragging, zooming and playing the day, 95% under 31, 31 and 39 ms; layout shift 0.002.
@@ -728,6 +797,13 @@ Two pages that need no account, both linked from the main page. The 3D city with
 
 ---
 
+### Result of the full check, 26 December 2026 (Phase 6, step 3)
+- All 19 pages went through axe (WCAG 2.2 AA) in light, dark, Arabic and phone size, and through the keyboard alone. Fixed: names for screen readers (settings link, delivery cards, street map, orders table), the focus ring on empty lists, one red text at night, cut-off times in the board's waiting list, dates shown as 2026-12-26, the demo day that stayed on yesterday after midnight in Dubai.
+- Known and left: on a phone the bars on Today are narrow because they are drawn to scale; the same orders open from the order list. The order squares on the live map are 16 px, with a larger area that reacts to a click. Several controls have a longer spoken name than the words on them.
+- axe finds only part of all problems; nobody has tried the app with a real screen reader yet.
+
+---
+
 ## 11. Build phases
 
 | Phase | Result | Finished when |
@@ -739,7 +815,7 @@ Two pages that need no account, both linked from the main page. The 3D city with
 | **4 Planning** | **Step 1 (done):** driver phone view with GPS and proof of delivery. **Step 2 (done):** fleet and drivers. **Step 3 (done):** route planner on real road times. **Step 4 (done):** 3D load planner | A route is optimized, a truck is loaded, and a driver completes a delivery |
 | **4b Warehouse (done)** | Incoming and outgoing shipments, packages, inventory, transfers | A package is received, stored, moved and sent out |
 | **5 Customers and public site** | **Step 1 (done):** customer area and news. **Step 2 (done):** public tracking and the public site, without contact details and requests from strangers | A customer can request and track a real order |
-| **6 Finish** | Reports, finances, subscriptions and global analytics, settings, performance, accessibility and slop checks, production setup | All budgets and checklists pass |
+| **6 Finish** | **Step 1 (done):** reports, also for all companies together. **Step 2 (done):** settings. **Step 3 (done):** performance, accessibility and slop checks. **Step 4 (done):** production setup, waiting for a server (Q9). Then finances and subscriptions wait for prices and plan limits (Q11) | All budgets and checklists pass |
 | **Later** | Card payment of subscriptions, dedicated GPS devices | Agreed separately |
 
 The public site comes after the system so it can show the real product instead of invented pictures.

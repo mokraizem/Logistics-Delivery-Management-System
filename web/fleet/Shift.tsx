@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
+import { clock } from '../../shared/clock.ts';
 import type { FleetDriver } from '../../shared/fleet.ts';
-import { clock, STEP } from '../board/plan.ts';
+import { STEP } from '../board/plan.ts';
 import css from './fleet.module.css';
 
 const DAY = 1440;
@@ -19,7 +20,7 @@ export function Shift({
   onChange,
   onOpen,
 }: {
-  driver: FleetDriver;
+  driver: Pick<FleetDriver, 'orders'>;
   hours: Hours;
   title: string;
   onChange: (hours: Hours) => void;

@@ -144,7 +144,6 @@ function Page({ data }: { data: State }) {
                     <li key={o.id} data-stage={o.stage} data-lit={lit === o.id || undefined}>
                       <button
                         type="button"
-                        aria-label={`${text.orders.label(o.id)}: ${says(o, live)}`}
                         onClick={() => setOpen({ is: 'order', id: o.id })}
                         onMouseEnter={() => setLit(o.id)}
                         onMouseLeave={() => setLit(null)}

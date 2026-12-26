@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { isDark } from '../appearance.ts';
+import { useText } from '../lang.tsx';
 import { type LonLat, makeChart } from './chart.ts';
 
 const darkness = matchMedia('(prefers-color-scheme: dark)');
@@ -22,6 +23,8 @@ export function useChart(
   const [dark, setDark] = useState(isDark);
   const area = useRef(onArea);
   area.current = onArea;
+  const { streets } = useText().live;
+  useEffect(() => map?.getCanvas().setAttribute('aria-label', streets), [map, streets]);
 
   useEffect(() => {
     const change = () => setDark(isDark());

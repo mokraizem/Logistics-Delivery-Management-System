@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import * as m from 'motion/react-m';
-import { type KeyboardEvent, useRef, useState } from 'react';
+import { type CSSProperties, type KeyboardEvent, startTransition, useRef, useState } from 'react';
 import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import { today } from '../../shared/api.ts';
+import { clock } from '../../shared/clock.ts';
 import type { BoardDay, Team } from '../../shared/orders.ts';
 import { api, problemOf } from '../api.ts';
-import { clock, DAY, type Driver, dayOf, needs, type Order, whereAt } from '../board/plan.ts';
+import { DAY, type Driver, dayOf, needs, type Order, whereAt } from '../board/plan.ts';
 import { doing } from '../board/RouteMap.tsx';
 import { Mark } from '../board/Slip.tsx';
 import { boardQuery, usePlan } from '../board/use-plan.ts';
@@ -20,6 +21,9 @@ const LENGTH = DAY.to - DAY.from;
 const within = (n: number) => Math.min(DAY.to, Math.max(DAY.from, n));
 const left = (minute: number) => `${((within(minute) - DAY.from) / LENGTH) * 100}%`;
 const wide = (minutes: number) => `${(minutes / LENGTH) * 100}%`;
+/** How wide a stop's name can be before it runs into the next one, in parts of the stop itself. */
+const room = (o: Order & { start: number }, next?: { start: number }) =>
+  next && `calc(${((next.start - o.start) / o.minutes) * 100}% - 4px)`;
 const HOURS = Array.from({ length: LENGTH / 120 }, (_, i) => DAY.from + i * 120);
 
 export function Today() {
@@ -105,7 +109,7 @@ function Now({ data }: { data: BoardDay }) {
           items={list}
           dependencies={[text, open, lit, data]}
           dragAndDropHooks={dragging}
-          onAction={(id) => setOpen(Number(id))}
+          onAction={(id) => startTransition(() => setOpen(Number(id)))}
         >
           {(n) => {
             const o = known.get(n.id) as Order;
@@ -217,7 +221,7 @@ function Now({ data }: { data: BoardDay }) {
                   </div>
                   <div className={css.lane}>
                     <i style={{ left: left(d.from), right: `calc(100% - ${left(d.to)})` }} />
-                    {dayOf(orders, d.id).map((o) => (
+                    {dayOf(orders, d.id).map((o, i, day) => (
                       <button
                         key={o.id}
                         type="button"
@@ -236,7 +240,9 @@ function Now({ data }: { data: BoardDay }) {
                         onMouseEnter={() => setHovered(o.id)}
                         onMouseLeave={() => setHovered(null)}
                       >
-                        <small>{text.place(o.town)}</small>
+                        <small style={{ '--room': room(o, day[i + 1]) } as CSSProperties}>
+                          {text.place(o.town)}
+                        </small>
                       </button>
                     ))}
                     {homeless && first && (

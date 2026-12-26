@@ -9,6 +9,7 @@ import {
   useDragAndDrop,
 } from 'react-aria-components';
 import { today } from '../../shared/api.ts';
+import { clock } from '../../shared/clock.ts';
 import {
   type FleetDriver,
   type Fleet as FleetState,
@@ -17,7 +18,6 @@ import {
   type Vehicle,
 } from '../../shared/fleet.ts';
 import { api, problemOf, queries } from '../api.ts';
-import { clock } from '../board/plan.ts';
 import { useText } from '../lang.tsx';
 import { type Note, Panel } from '../lists/Lists.tsx';
 import panel from '../lists/lists.module.css';

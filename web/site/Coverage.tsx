@@ -1,11 +1,11 @@
 import { animate } from 'animejs';
-import type { Map as MapLibre, Marker } from 'maplibre-gl';
-import { Children, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
-import { DEPOT, PLACES } from '../../shared/places.ts';
-import { meters, road } from '../../shared/roads.ts';
+import { Children, useEffect, useRef, useState } from 'react';
+import { DEPOT } from '../../shared/places.ts';
+import { road } from '../../shared/roads.ts';
 import { driveMinutes } from '../board/plan.ts';
 import { useText } from '../lang.tsx';
 import { CITY, draw, type LonLat, spot } from '../map/chart.ts';
+import { DragPin, TOWNS } from '../map/DragPin.tsx';
 import mapCss from '../map/map.module.css';
 import { Pin, useChart } from '../map/use-chart.tsx';
 import { Van } from '../scene/Scene.tsx';
@@ -13,15 +13,6 @@ import css from './site.module.css';
 
 /** Room for the house that stands over the northernmost area, and for the buttons. */
 const ALL = { padding: { top: 72, right: 24, bottom: 24, left: 24 }, duration: 0 };
-const TOWNS = Object.keys(PLACES);
-const nearest = ({ lng: lon, lat }: { lng: number; lat: number }) => {
-  const far = (town: string) => {
-    const [x, y] = spot(town);
-    return meters({ lon, lat }, { lon: x, lat: y });
-  };
-  return TOWNS.reduce((best, town) => (far(town) < far(best) ? town : best));
-};
-
 /** Where we deliver, and how long the drive takes between any two areas. */
 export function Coverage() {
   const text = useText();
@@ -97,15 +88,15 @@ export function Coverage() {
                 </button>
               </Pin>
             ))}
-            <End map={map} town={from} onOver={setOver} onDrop={setFrom}>
+            <DragPin map={map} town={from} onOver={setOver} onDrop={setFrom} className={css.end}>
               <Van width={52} />
-            </End>
-            <End map={map} town={to} onOver={setOver} onDrop={setTo}>
+            </DragPin>
+            <DragPin map={map} town={to} onOver={setOver} onDrop={setTo} className={css.end}>
               <svg width="38" height="36" viewBox="0 0 38 36" aria-hidden="true">
                 <path d="M19 1L37 16h-4v18H5V16H1z" />
                 <path d="M15 22h8v12h-8z" />
               </svg>
-            </End>
+            </DragPin>
             <fieldset className={mapCss.zoom} aria-label={text.live.zoom}>
               <button
                 type="button"
@@ -130,50 +121,5 @@ export function Coverage() {
         )}
       </div>
     </section>
-  );
-}
-
-/** One end of the drive, to be dragged to another area. The lists in the sentence do the same. */
-function End({
-  map,
-  town,
-  onOver,
-  onDrop,
-  children,
-}: {
-  map: MapLibre;
-  town: string;
-  onOver: (town: string | null) => void;
-  onDrop: (town: string) => void;
-  children: ReactNode;
-}) {
-  const [pin, setPin] = useState<Marker | null>(null);
-  const keep = useCallback((it: Marker | null) => setPin(it), []);
-  const drop = useRef(onDrop);
-  drop.current = onDrop;
-  useEffect(() => {
-    pin?.setLngLat(spot(town));
-  }, [pin, town]);
-  useEffect(() => {
-    if (!pin) return;
-    pin.setDraggable(true);
-    const move = () => onOver(nearest(pin.getLngLat()));
-    const end = () => {
-      const to = nearest(pin.getLngLat());
-      pin.setLngLat(spot(to));
-      onOver(null);
-      drop.current(to);
-    };
-    pin.on('drag', move);
-    pin.on('dragend', end);
-    return () => {
-      pin.off('drag', move);
-      pin.off('dragend', end);
-    };
-  }, [pin, onOver]);
-  return (
-    <Pin map={map} at={spot(town)} front keep={keep}>
-      <div className={css.end}>{children}</div>
-    </Pin>
   );
 }
