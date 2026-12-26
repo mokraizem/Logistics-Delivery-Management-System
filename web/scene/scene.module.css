@@ -1,0 +1,122 @@
+.van {
+  display: block;
+  overflow: visible;
+}
+
+.body {
+  fill: var(--van, #fff);
+}
+
+.cab {
+  fill: #f6e27a;
+}
+
+.glass {
+  fill: #33404d;
+}
+
+.arrow {
+  fill: none;
+  stroke: #1c4fa8;
+  stroke-width: 4;
+}
+
+.plate {
+  fill: #1c4fa8;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.plate[data-big] {
+  font-size: 32px;
+}
+
+.wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  fill: #1c1d1f;
+  stroke: #a9acb2;
+  stroke-width: 3;
+}
+
+.wheel path {
+  stroke-width: 2;
+}
+
+.beam {
+  fill: light-dark(transparent, rgb(251 239 171 / 0.5));
+  transition: fill 320ms;
+}
+
+.skyline {
+  display: block;
+  pointer-events: none;
+}
+
+.far {
+  fill: var(--city-far);
+}
+
+.ribs,
+.wire,
+.cabins {
+  fill: none;
+  stroke: color-mix(in srgb, var(--city-far), var(--ink) 16%);
+  stroke-width: 0.7;
+}
+
+.wire {
+  stroke-width: 0.9;
+}
+
+.cabins {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.skyline [data-part="tone0"] {
+  fill: var(--city);
+}
+
+.skyline [data-part="tone1"] {
+  fill: color-mix(in srgb, var(--city), var(--sand) 34%);
+}
+
+.skyline [data-part="tone2"] {
+  fill: color-mix(in srgb, var(--city), var(--sky-mid) 46%);
+}
+
+.skyline [data-part="shade"] {
+  fill: rgb(20 40 66 / 0.15);
+}
+
+.skyline [data-part="edge"] {
+  fill: light-dark(rgb(255 255 255 / 0.4), rgb(160 190 240 / 0.14));
+}
+
+/* By day all glass is the same; after dark some rooms have their lamps on. */
+.skyline [data-part="glass"] {
+  fill: light-dark(rgb(48 82 112 / 0.42), rgb(6 12 26 / 0.5));
+}
+
+.skyline [data-part="lit"] {
+  fill: var(--window);
+}
+
+.skyline [data-part="roof"] {
+  fill: color-mix(in srgb, var(--city), var(--ink) 22%);
+}
+
+.skyline [data-part="line"] {
+  fill: none;
+  stroke: color-mix(in srgb, var(--city), var(--ink) 34%);
+  stroke-width: 0.8;
+}
+
+.skyline [data-part="green"] {
+  fill: light-dark(#6f9577, #2b4a45);
+}
+
+.skyline [data-part="beacon"] {
+  fill: light-dark(#c9564b, #ff6a5c);
+}

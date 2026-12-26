@@ -2,7 +2,11 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
-import type { BoardDay } from '../shared/orders.ts';
+import type { Fleet, Vehicle } from '../shared/fleet.ts';
+import type { BoardDay, MyDay, Positions } from '../shared/orders.ts';
+import { road } from '../shared/roads.ts';
+import { orders } from '../web/board/demo.ts';
+import { trip } from '../web/board/plan.ts';
 
 process.env.DB_NAME = 'test';
 process.env.NODE_ENV = 'test';
@@ -12,6 +16,7 @@ const { ownerPool, closeDb, env, inCompany, platform } = await import('./db.ts')
 const { migrate } = await import('./migrate.ts');
 const { refreshDemo, seed, seedOrders } = await import('./seed.ts');
 const { server } = await import('./server.ts');
+const { drive, simulate } = await import('./sim.ts');
 const { company, user } = await import('./schema.ts');
 
 const PASSWORD = 'only-for-this-test';
@@ -49,7 +54,7 @@ async function signIn(email: string, password = PASSWORD) {
     const r = await server.inject({ method, url, headers: { cookie }, payload });
     return { status: r.statusCode, body: r.json() };
   };
-  return { status: answer.statusCode, call };
+  return { status: answer.statusCode, call, cookie };
 }
 
 test('each role signs in and reaches only its own lists', async () => {
@@ -173,7 +178,8 @@ const fresh = {
   to: 720,
 };
 type Listed = { id: number; stage: string; customer: string; driver: string | null };
-const list = async (who: Awaited<ReturnType<typeof signIn>>, query = '') =>
+type Session = Awaited<ReturnType<typeof signIn>>;
+const list = async (who: Session, query = '') =>
   (await who.call('GET', `/api/orders${query}`)).body.orders as Listed[];
 
 test('drivers and customers see their own orders, staff see all, other companies none', async () => {
@@ -202,6 +208,9 @@ test('finds orders by number, name or Arabic place, and sorts them', async () =>
   );
   assert.ok((await list(staff, `?find=${encodeURIComponent('ديرة')}`)).length === 2);
   assert.equal((await list(staff, '?find=%25')).length, 0);
+  // The stacks in the port count what matches the search, whatever stage is shown.
+  const { body } = await staff.call('GET', '/api/orders?find=48221&stage=delivered');
+  assert.deepEqual([body.orders, body.counts], [[], { waiting: 1 }]);
   assert.ok((await list(staff, '?stage=held')).every((o) => o.stage === 'held'));
   const names = (await list(staff, '?sort=customer&down=true')).map((o) => o.customer);
   assert.deepEqual(names, [...names].sort().reverse());
@@ -238,13 +247,61 @@ test('an order goes from request to delivery, each step by the right person', as
   assert.equal(await go(driver, 'assigned', 'moving'), 200);
   assert.equal((await staff.call('PUT', url, fresh)).status, 403);
   assert.equal(await go(driver, 'moving', 'held'), 'invalid');
-  assert.equal(await go(driver, 'moving', 'delivered'), 200);
+  // A driver proves a delivery; a signature without a name proves nothing.
+  const signature = 'M10 20L30 40';
+  assert.equal(await go(driver, 'moving', 'delivered'), 'no_proof');
+  assert.equal(await go(driver, 'moving', 'delivered', { signature }), 'no_proof');
+  const wrong = { note: 'Huda', signature: 'M0 0"/><script>' };
+  assert.equal(await go(driver, 'moving', 'delivered', wrong), 'invalid');
+  const png = { photo: 'data:image/png;base64,iVBORw0KGgo=' };
+  assert.equal(await go(driver, 'moving', 'delivered', png), 'invalid');
+  const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+  const proof = { note: 'Huda', signature, photo };
+  assert.equal(await go(driver, 'moving', 'delivered', proof), 200);
 
   const { events } = (await customer.call('GET', url)).body;
   assert.deepEqual(
     events.map((e: { what: string }) => e.what),
     ['created', 'assigned', 'moving', 'delivered'],
   );
+  const last = events.at(-1);
+  assert.deepEqual([last.note, last.signature], ['Huda', signature]);
+  assert.equal(events[0].photo, null);
+  const { cookie } = customer;
+  const seen = await server.inject({ url: last.photo, headers: { cookie } });
+  assert.equal(seen.headers['content-type'], 'image/jpeg');
+  assert.equal(`data:image/jpeg;base64,${seen.rawPayload.toString('base64')}`, photo);
+  // Nobody outside the company, and not through another order.
+  const other = await signIn('company@jebelali.test');
+  assert.equal((await other.call('GET', last.photo)).status, 404);
+  assert.equal((await staff.call('GET', last.photo.replace(/\d+/, '48201'))).status, 404);
+  assert.equal((await server.inject(last.photo)).statusCode, 401);
+});
+
+test('a driver sees their own day and sends where they are', async () => {
+  const driver = await signIn('driver@quoz.test');
+  const staff = await signIn('dispatcher@quoz.test');
+  const { stops, vehicle, now } = (await driver.call('GET', '/api/my-day')).body as MyDay;
+  assert.deepEqual([vehicle, now], ['Van 12', 640]);
+  assert.ok(stops.length >= 4 && stops.every((o) => o.driver === 'Nasreen Qureshi'));
+  const starts = stops.map((o) => o.start ?? 1440);
+  assert.deepEqual(
+    starts,
+    [...starts].sort((a, b) => a - b),
+  );
+  assert.equal((await staff.call('GET', '/api/my-day')).status, 403);
+
+  const at = { lon: 55.2, lat: 25.1, kmh: 62 };
+  const send = async (who: Session, body: object) =>
+    (await who.call('POST', '/api/positions', body)).status;
+  assert.equal(await send(staff, at), 403);
+  assert.equal(await send(driver, { ...at, lat: 95 }), 400);
+  assert.equal(await send(driver, at), 200);
+  await drive(); // the simulator leaves her alone now
+  const { points } = (await staff.call('GET', '/api/positions')).body as Positions;
+  const hers = points.filter((p) => p.driver === stops[0]?.driverId);
+  const { at: _, driver: __, ...place } = hers.at(-1) as Positions['points'][number];
+  assert.deepEqual(place, at);
 });
 
 test('refuses orders that make no sense', async () => {
@@ -322,10 +379,144 @@ test('a driver needs a vehicle before they get orders', async () => {
       })
     ).status;
   assert.equal(await give(), 409);
-  const work = { vehicle: 'Van 21', capacity: 1200, shiftFrom: 480, shiftTo: 1020 };
-  const url = `/api/people/${id}`;
-  assert.equal((await boss.call('PATCH', url, { ...work, shiftTo: 60 })).status, 400);
-  assert.equal((await boss.call('PATCH', url, work)).status, 200);
+  const van = { name: 'Van 30', capacity: 1200, service: null };
+  const { id: vanId } = (await boss.call('POST', '/api/vehicles', van)).body;
+  const to = { driver: id, workshop: false };
+  const move = { from: { driver: null, workshop: false }, to };
+  assert.equal((await boss.call('POST', `/api/vehicles/${vanId}/move`, move)).status, 200);
   assert.equal(await give(), 200);
   assert.equal((await boss.call('GET', `/api/orders/${order}`)).body.start, 540);
+});
+
+test('planners follow the vehicles of their own company, nobody else does', async () => {
+  await drive();
+  const staff = await signIn('dispatcher@quoz.test');
+  const { points, simulated } = (await staff.call('GET', '/api/positions')).body as Positions;
+  assert.equal(simulated, true);
+  assert.ok(points.length >= 7);
+  assert.ok(points.every((p) => p.lat > 24.9 && p.lat < 25.4 && p.lon > 54.9 && p.lon < 55.6));
+  const newest = points.at(-1)?.at;
+  const later = await staff.call('GET', `/api/positions?since=${newest}`);
+  assert.deepEqual(later.body.points, []);
+  assert.equal((await staff.call('GET', '/api/positions?since=x')).status, 400);
+  const other = await signIn('company@jebelali.test');
+  assert.deepEqual((await other.call('GET', '/api/positions')).body.points, []);
+  for (const who of ['driver', 'customer', 'warehouse'])
+    assert.equal(
+      (await (await signIn(`${who}@quoz.test`)).call('GET', '/api/positions')).status,
+      403,
+    );
+});
+
+test('a simulated driver sets off, arrives and waits at the door', () => {
+  const [first] = orders.filter((o) => o.stage === 'moving' && o.driver);
+  assert.ok(first?.driver);
+  const at = (s: number) => simulate(orders, first.driver as string, s);
+  assert.notDeepEqual(at(0), at(60));
+  const way = trip(orders, first.driver);
+  const line = road(way?.from ?? '', way?.order.town ?? '');
+  const end = line.at(-1);
+  assert.deepEqual(at((end?.s ?? 0) + 60), { lon: end?.lon, lat: end?.lat, kmh: 0 });
+});
+
+test('planners hand problems to each other, and nobody else sees or does it', async () => {
+  const [boss, staff, warehouse, customer] = (await Promise.all(
+    ['company', 'dispatcher', 'warehouse', 'customer'].map((who) => signIn(`${who}@quoz.test`)),
+  )) as [Session, Session, Session, Session];
+  const { planners } = (await boss.call('GET', '/api/board')).body;
+  assert.deepEqual(
+    planners.map((p: { name: string }) => p.name),
+    ['Maryam Haddad', 'Omar Farouk', 'Priya Nair'],
+  );
+  const to = planners[1].id;
+  const path = '/api/orders/48221/handler';
+  const hand = async (who: Session, body: object) => (await who.call('POST', path, body)).status;
+  assert.equal(await hand(warehouse, { from: null, to }), 403);
+  assert.equal(await hand(customer, { from: null, to }), 403);
+  const { drivers } = (await staff.call('GET', '/api/team')).body;
+  assert.equal(await hand(staff, { from: null, to: drivers[0].id }), 400); // not a planner
+  assert.equal(await hand(staff, { from: null, to }), 200);
+  assert.equal(await hand(boss, { from: null, to: planners[0].id }), 409); // Priya was first
+  const board = (await boss.call('GET', '/api/board')).body.orders;
+  assert.equal(board.find((o: { id: number }) => o.id === 48221).handler, to);
+
+  const handed = async (who: Session) =>
+    (await who.call('GET', '/api/orders/48221')).body.events.filter(
+      (e: { what: string }) => e.what === 'handed',
+    );
+  assert.deepEqual(
+    (await handed(boss)).map((e: { note: string }) => e.note),
+    ['Omar Farouk'],
+  );
+  assert.deepEqual(await handed(customer), []);
+  assert.equal('handlerId' in (await customer.call('GET', '/api/orders/48221')).body, false);
+  assert.equal(await hand(staff, { from: to, to: null }), 200);
+});
+
+test('vehicles, hours and days off change only where the orders of a driver allow it', async () => {
+  const staff = await signIn('dispatcher@quoz.test');
+  const other = await signIn('company@jebelali.test');
+  const fleet = async (who = staff) => (await who.call('GET', '/api/fleet')).body as Fleet;
+  const { drivers, vehicles, days } = await fleet();
+  const driver = (name: string) => drivers.find((d) => d.name === name)?.id as string;
+  const van = (name: string) => vehicles.find((v) => v.name === name) as Vehicle;
+  const move = async (name: string, to: object, who = staff) => {
+    const v = (await fleet()).vehicles.find((v) => v.name === name) as Vehicle;
+    const from = { driver: v.driver, workshop: v.workshop };
+    const r = await who.call('POST', `/api/vehicles/${v.id}/move`, { from, to });
+    return r.body.problem ?? r.status;
+  };
+  const yard = { driver: null, workshop: false };
+  const workshop = { driver: null, workshop: true };
+  const whose = async (name: string) =>
+    (await fleet()).vehicles.find((v) => v.name === name)?.driver;
+
+  assert.equal((await (await signIn('warehouse@quoz.test')).call('GET', '/api/fleet')).status, 403);
+  assert.deepEqual((await fleet(other)).vehicles, []);
+  assert.equal(await move('Van 21', workshop, other), 'not_found');
+  assert.equal(await move('Van 21', { driver: driver('Ines Duarte'), workshop: true }), 'invalid');
+
+  // Nasreen is on the road, so her van stays.
+  assert.equal(await move('Van 12', yard), 'busy');
+  // A new driver without orders takes any vehicle, swaps it, and hands it back.
+  const musa = driver('Musa Bello');
+  assert.equal(await move('Van 30', yard), 'busy'); // the order of the test above
+  const boss = await signIn('company@quoz.test');
+  const person = { name: 'Aya Rizk', email: 'aya@quoz.test', role: 'driver', password: PASSWORD };
+  const aya = (await boss.call('POST', '/api/people', person)).body.id;
+  assert.equal(await move('Van 21', { driver: aya, workshop: false }), 200);
+  assert.equal(await move('Van 30', { driver: aya, workshop: false }), 200); // they swap
+  assert.deepEqual([await whose('Van 30'), await whose('Van 21')], [aya, musa]);
+  const stale = { from: yard, to: workshop };
+  const again = await staff.call('POST', `/api/vehicles/${van('Van 30').id}/move`, stale);
+  assert.equal(again.body.problem, 'changed');
+  const small = await staff.call('PATCH', `/api/vehicles/${van('Van 21').id}`, { capacity: 1 });
+  assert.equal(small.body.problem, 'too_heavy');
+  // Closing an account leaves the vehicle free.
+  await boss.call('PATCH', `/api/people/${aya}`, { active: false });
+  assert.equal(await whose('Van 30'), null);
+  assert.equal(await move('Van 30', workshop), 200);
+
+  const shift = async (id: string, from: number, to: number) => {
+    const r = await staff.call('PATCH', `/api/drivers/${id}/shift`, { from, to });
+    return r.body.problem ?? r.status;
+  };
+  assert.equal(await shift(driver('Nasreen Qureshi'), 420, 660), 'outside'); // a stop at 12:00
+  assert.equal(await shift(driver('Nasreen Qureshi'), 660, 420), 'invalid');
+  assert.equal(await shift(driver('Nasreen Qureshi'), 420, 900), 200);
+
+  const ines = driver('Ines Duarte');
+  const off = async (id: string, day: string, off = true) => {
+    const r = await staff.call('POST', `/api/drivers/${id}/off`, { day, off });
+    return r.body.problem ?? r.status;
+  };
+  assert.equal(await off(driver('Nasreen Qureshi'), days[0] as string), 'busy');
+  const day = days[2] as string;
+  assert.equal(await off(ines, day), 200);
+  assert.equal(await off(ines, day), 200);
+  const made = (await staff.call('POST', '/api/orders', { ...fresh, day })).body.id;
+  const give = { from: 'waiting', to: 'assigned', driverId: ines };
+  assert.equal((await staff.call('POST', `/api/orders/${made}/stage`, give)).status, 409);
+  assert.equal(await off(ines, day, false), 200);
+  assert.equal((await staff.call('POST', `/api/orders/${made}/stage`, give)).status, 200);
 });

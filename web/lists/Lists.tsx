@@ -1,9 +1,12 @@
 import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
-import type { FormEvent, ReactNode } from 'react';
+import { type FormEvent, type ReactNode, useState } from 'react';
 import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
+import type { Stage } from '../../shared/orders.ts';
 import { useText } from '../lang.tsx';
+import { Skyline } from '../scene/Scene.tsx';
 import css from './lists.module.css';
+import type { PlaceProps } from './Places.tsx';
 
 export type Item = {
   id: string;
@@ -13,31 +16,42 @@ export type Item = {
   /** What needs attention, such as an ended subscription. */
   alert?: string;
   closed?: boolean;
+  /** Gives it the color of an order. */
+  stage?: Stage;
+  actions?: { text: string; go: () => void }[];
 };
 export type Note = { text: string; problem?: boolean; undo?: () => void } | null;
 
 type Props = {
   title: string;
   help: string;
-  add: string;
   empty: string;
   lists: { id: string; name: string }[];
   items: Item[];
   open: string | null;
   note: Note;
-  onAdd: () => void;
+  /** Lists that fill themselves have no button to add. */
+  add?: string;
+  onAdd?: () => void;
   onOpen: (id: string) => void;
   onMove: (id: string, list: string) => void;
+  /** What stands above a list: a district of the city, or a station on the line. */
+  place: (list: string, props: PlaceProps) => ReactNode;
+  ground: 'street' | 'rail' | 'road';
   children: ReactNode;
 };
 
 /** Things sorted into named lists. Drag one to another list, by mouse, touch or keyboard. */
 export function Lists(p: Props) {
   const t = useText().lists;
+  const [hovered, setHovered] = useState<string | null>(null);
+  const lit = hovered ?? p.open;
   return (
     <main className={css.page}>
       <div className={css.lists}>
         <header>
+          <Skyline className={css.city} />
+          <i className={css.sun} aria-hidden="true" />
           <div>
             <h1>{p.title}</h1>
             <p>{p.help}</p>
@@ -50,13 +64,22 @@ export function Lists(p: Props) {
               {t.undo}
             </button>
           )}
-          <button type="button" data-main onClick={p.onAdd}>
-            {p.add}
-          </button>
+          {p.add && (
+            <button type="button" data-main onClick={p.onAdd}>
+              {p.add}
+            </button>
+          )}
         </header>
-        <div className={css.columns}>
+        <div className={css.columns} data-ground={p.ground}>
           {p.lists.map((l) => (
-            <List key={l.id} {...p} list={l} items={p.items.filter((i) => i.list === l.id)} />
+            <List
+              key={l.id}
+              {...p}
+              list={l}
+              items={p.items.filter((i) => i.list === l.id)}
+              lit={lit}
+              onLight={setHovered}
+            />
           ))}
         </div>
       </div>
@@ -72,9 +95,13 @@ function List({
   open,
   onOpen,
   onMove,
-}: Pick<Props, 'items' | 'empty' | 'open' | 'onOpen' | 'onMove'> & {
-  list: { id: string; name: string };
-}) {
+  place,
+  lit,
+  onLight,
+}: Pick<Props, 'items' | 'empty' | 'open' | 'onOpen' | 'onMove' | 'place'> &
+  Pick<PlaceProps, 'lit' | 'onLight'> & {
+    list: { id: string; name: string };
+  }) {
   const { dragAndDropHooks } = useDragAndDrop({
     getItems: (keys) => [...keys].map((id) => ({ item: String(id) })),
     acceptedDragTypes: ['item'],
@@ -86,6 +113,7 @@ function List({
   });
   return (
     <section>
+      {place(list.id, { items, lit, onLight, onOpen })}
       <h2>
         {list.name} <span>{items.length}</span>
       </h2>
@@ -93,7 +121,7 @@ function List({
         aria-label={list.name}
         className={css.list ?? ''}
         items={items}
-        dependencies={[open]}
+        dependencies={[open, lit, items]}
         dragAndDropHooks={dragAndDropHooks}
         onAction={(key) => onOpen(String(key))}
         renderEmptyState={() => <p>{empty}</p>}
@@ -104,7 +132,11 @@ function List({
             textValue={i.name}
             className={css.item ?? ''}
             data-open={open === i.id || undefined}
+            data-lit={lit === i.id || undefined}
+            onHoverStart={() => onLight(i.id)}
+            onHoverEnd={() => onLight(null)}
             data-closed={i.closed || undefined}
+            data-stage={i.stage}
           >
             <Button slot="drag">
               <svg viewBox="0 0 8 16" width="8" height="16" aria-hidden="true">
@@ -114,6 +146,15 @@ function List({
             <b dir="auto">{i.name}</b>
             <span>{i.detail}</span>
             {i.alert && <em>{i.alert}</em>}
+            {i.actions && i.actions.length > 0 && (
+              <div className={css.actions}>
+                {i.actions.map((a) => (
+                  <Button key={a.text} onPress={a.go}>
+                    {a.text}
+                  </Button>
+                ))}
+              </div>
+            )}
           </GridListItem>
         )}
       </GridList>

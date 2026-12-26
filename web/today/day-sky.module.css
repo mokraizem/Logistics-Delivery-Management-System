@@ -1,0 +1,74 @@
+.sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(transparent 20%, rgb(240 150 110 / calc(var(--red) * 0.85)) 88%),
+    linear-gradient(rgb(13 21 40 / var(--dark)), rgb(44 60 88 / var(--dark))),
+    linear-gradient(var(--high), var(--low));
+  --high: light-dark(#8fc0e4, #22405e);
+  --low: light-dark(#e2ecf0, #4c6f88);
+  --city: color-mix(in srgb, light-dark(#a3bccb, #35516b), #2c3d5c calc(var(--dark) * 100%));
+  --city-far: color-mix(in srgb, light-dark(#b7ccd8, #45647d), #35486a calc(var(--dark) * 100%));
+  --window: color-mix(in srgb, light-dark(#c9dae3, #54758e), #ffd48a calc(var(--dark) * 100%));
+}
+
+/* After sunset the words on the sky are light, whatever the rest of the screen is. */
+.sky[data-dark] {
+  color-scheme: dark;
+  color: var(--ink);
+  --sky-low: #2c3c58;
+  --sky-mid: #17253f;
+}
+
+.stars {
+  position: absolute;
+  z-index: -3;
+  inset: 0 0 40px;
+  opacity: var(--dark);
+  background:
+    radial-gradient(circle, #dfe8ff 0 0.8px, transparent 1.3px) 0 0 / 97px 41px,
+    radial-gradient(circle, #dfe8ff 0 0.6px, transparent 1.1px) 31px 17px / 61px 53px,
+    radial-gradient(circle, #dfe8ff 0 1.1px, transparent 1.7px) 12px 8px / 173px 67px;
+}
+
+.arc {
+  position: absolute;
+  z-index: -2;
+  inset: 0 var(--s6) 0 calc(var(--s6) + var(--names));
+}
+
+.sun {
+  position: absolute;
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, #fff3c4, #ff7d3f calc(var(--red) * 90%));
+  box-shadow:
+    0 0 0 8px
+    color-mix(in srgb, rgb(255 243 196 / 0.3), rgb(255 140 80 / 0.3) calc(var(--red) * 100%)),
+    0 0 60px 18px
+    color-mix(in srgb, rgb(255 236 170 / 0.5), rgb(255 130 70 / 0.5) calc(var(--red) * 100%));
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.sun[data-moon] {
+  background:
+    radial-gradient(circle 6px at 34% 34%, #cdd6e8 96%, transparent),
+    radial-gradient(circle 4px at 66% 44%, #cdd6e8 96%, transparent),
+    radial-gradient(circle 7px at 48% 70%, #cdd6e8 96%, transparent), #eef2fb;
+  box-shadow: 0 0 28px 4px rgb(200 218 255 / 0.4);
+}
+
+.sun:hover {
+  scale: 1.08;
+}
+
+.city {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 0;
+}

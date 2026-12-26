@@ -1,5 +1,6 @@
+import drive from '../../shared/drive.json' with { type: 'json' };
 import type { Stage } from '../../shared/orders.ts';
-import { DEPOT, PLACES } from '../../shared/places.ts';
+import { DEPOT } from '../../shared/places.ts';
 
 export type Order = {
   id: number;
@@ -16,6 +17,8 @@ export type Order = {
   driver: string | null;
   start: number | null;
   hold: string | null;
+  /** Who takes care of its problem. */
+  handler?: string | null;
 };
 
 export type Driver = {
@@ -26,6 +29,8 @@ export type Driver = {
   capacity: number;
   from: number;
   to: number;
+  /** Not at work on the day shown. */
+  off?: boolean;
 };
 
 /** What stops a plan, and what the dispatcher should know but may accept. */
@@ -38,6 +43,7 @@ export type Issue =
   | { is: 'started'; id: number; stage: Stage }
   | { is: 'past'; start: number }
   | { is: 'no_vehicle'; driver: string }
+  | { is: 'off'; driver: string }
   | { is: 'hours'; driver: string; from: number; to: number }
   | { is: 'heavy'; vehicle: string; kg: number }
   | { is: 'overlap'; driver: string }
@@ -52,14 +58,19 @@ export type Slot = { id: number; start: number };
 export const DAY = { from: 6 * 60, to: 20 * 60 };
 export const STEP = 15;
 
-// shortcut: straight line plus 30% at 45 km/h, replace with OSRM road times in Phase 4
-export function driveMinutes(a: string, b: string): number {
-  const [p, q] = [PLACES[a]?.at, PLACES[b]?.at];
-  if (!p || !q) throw new Error(`No location for ${p ? b : a}`);
-  const north = (p[0] - q[0]) * 111.2;
-  const east = (p[1] - q[1]) * 111.2 * Math.cos((p[0] * Math.PI) / 180);
-  return Math.ceil((Math.hypot(north, east) * 1.3 * (60 / 45)) / 5) * 5;
+/** The roads are never empty: this much longer than at the speed limit. An estimate, not measured. */
+const TRAFFIC = 1.4;
+
+// shortcut: one point per area, so by road between areas; use OSRM once orders have exact addresses
+function byRoad(a: string, b: string): [seconds: number, meters: number] {
+  if (a === b) return [0, 0];
+  const found = (drive as Record<string, number[]>)[`${a}>${b}`];
+  if (!found) throw new Error(`No road from ${a} to ${b}`);
+  return found as [number, number];
 }
+export const driveMinutes = (a: string, b: string) =>
+  Math.ceil((byRoad(a, b)[0] * TRAFFIC) / 300) * 5;
+export const driveMeters = (a: string, b: string) => byRoad(a, b)[1];
 
 export const clock = (m: number) =>
   `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -70,6 +81,16 @@ export const dayOf = (orders: Order[], driver: string) =>
   orders
     .filter((o): o is Order & { start: number } => o.driver === driver && o.start !== null)
     .sort((a, b) => a.start - b.start);
+
+/** The order a driver is taking to its door, and the stop they come from. */
+export function trip(orders: Order[], driver: string) {
+  const day = dayOf(orders, driver);
+  const i = day.findLastIndex((o) => o.stage === 'moving');
+  const order = day[i];
+  if (!order) return null;
+  const from = day[i - 1]?.town ?? DEPOT;
+  return { order, from: from === order.town ? DEPOT : from };
+}
 
 /** Drive to each stop from the one before it, and the gap there is to do it in. */
 export function legs(orders: Order[], driver: Driver) {
@@ -115,6 +136,7 @@ export function place(orders: Order[], slots: Slot[], driver: string): Order[] {
 export function judge(orders: Order[], slots: Slot[], driver: Driver, now: number): Verdict {
   const stop = (problem: Issue): Verdict => ({ problem, warnings: [] });
   if (!driver.vehicle) return stop({ is: 'no_vehicle', driver: driver.name });
+  if (driver.off) return stop({ is: 'off', driver: driver.name });
   for (const { id, start } of slots) {
     const o = orders.find((x) => x.id === id);
     if (!o) return stop({ is: 'gone', id });
@@ -164,6 +186,17 @@ export function firstFree(orders: Order[], id: number, driver: Driver, now: numb
     possible ??= t;
   }
   return possible;
+}
+
+/** The driver who can take it first, and if that is possible without any warning. */
+export function bestFix(orders: Order[], id: number, drivers: Driver[], now: number) {
+  const free = drivers.flatMap((driver) => {
+    const start = firstFree(orders, id, driver, now);
+    if (start === null) return [];
+    const clean = judge(orders, [{ id, start }], driver, now).warnings.length === 0;
+    return [{ driver, start, clean }];
+  });
+  return free.sort((a, b) => Number(b.clean) - Number(a.clean) || a.start - b.start)[0] ?? null;
 }
 
 export type Whereabouts =

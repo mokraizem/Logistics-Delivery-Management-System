@@ -5,9 +5,11 @@ import type { Company, CompanyRole, Me, Person } from '../shared/api.ts';
 import { addUser, auth, insider, need, Refused, whoIs } from './auth.ts';
 import { boardRoutes } from './board.ts';
 import { inCompany, platform } from './db.ts';
+import { fleetRoutes } from './fleet.ts';
 import { CompanyChange, NewCompany, NewPerson, PersonChange } from './forms.ts';
+import { mapRoutes } from './map.ts';
 import { orderRoutes } from './orders.ts';
-import { company, user } from './schema.ts';
+import { company, user, vehicle } from './schema.ts';
 
 export const server = Fastify({ logger: process.env.NODE_ENV !== 'test' });
 
@@ -110,11 +112,8 @@ async function companyAdmin(req: FastifyRequest) {
 server.get('/api/people', async (req): Promise<Person[]> => {
   const me = await companyAdmin(req);
   return inCompany(me, async (tx) => {
-    const { id, name, email, role, active, vehicle, capacity, shiftFrom, shiftTo } = user;
-    const people = await tx
-      .select({ id, name, email, role, active, vehicle, capacity, shiftFrom, shiftTo })
-      .from(user)
-      .orderBy(name);
+    const { id, name, email, role, active } = user;
+    const people = await tx.select({ id, name, email, role, active }).from(user).orderBy(name);
     return people.map((p) => ({ ...p, role: p.role as CompanyRole }));
   });
 });
@@ -134,16 +133,21 @@ server.patch('/api/people/:id', async (req) => {
   const change = PersonChange.parse(req.body);
   // Otherwise a company could end up with nobody who can manage it.
   if (id === me.id && (change.role || change.active === false)) throw new Refused(409, 'yourself');
-  const done = await inCompany(me, (tx) =>
-    tx
+  const done = await inCompany(me, async (tx) => {
+    // Whoever no longer drives leaves the vehicle behind for someone else.
+    if ((change.role && change.role !== 'driver') || change.active === false)
+      await tx.update(vehicle).set({ driverId: null }).where(eq(vehicle.driverId, id));
+    return tx
       .update(user)
       .set({ ...change, updatedAt: new Date() })
       .where(eq(user.id, id))
-      .returning({ id: user.id }),
-  );
+      .returning({ id: user.id });
+  });
   if (!done.length) throw new Refused(404, 'not_found');
   return { id };
 });
 
 orderRoutes(server);
 boardRoutes(server);
+mapRoutes(server);
+fleetRoutes(server);

@@ -13,6 +13,7 @@ import { boardQuery, usePlan } from '../board/use-plan.ts';
 import { useText } from '../lang.tsx';
 import { OrderPage } from '../orders/OrderPage.tsx';
 import orderCss from '../orders/orders.module.css';
+import { DaySky } from './DaySky.tsx';
 import css from './today.module.css';
 
 const LENGTH = DAY.to - DAY.from;
@@ -108,6 +109,7 @@ function Now({ data }: { data: BoardDay }) {
         >
           {(n) => {
             const o = known.get(n.id) as Order;
+            const handler = data.planners.find((p) => p.id === o.handler);
             return (
               <GridListItem
                 id={n.id}
@@ -128,7 +130,10 @@ function Now({ data }: { data: BoardDay }) {
                   <bdi>
                     {o.customer}, {n.id}
                   </bdi>
-                  <span>{t.why(n)}</span>
+                  <span>
+                    {t.why(n)}
+                    {handler && `\n${text.problems.has(handler.name)}`}
+                  </span>
                 </div>
               </GridListItem>
             );
@@ -137,7 +142,7 @@ function Now({ data }: { data: BoardDay }) {
       </section>
 
       <section className={css.day}>
-        <header>
+        <DaySky minute={time} left={left(time)} onLook={lookAt} onNow={() => setAhead(null)}>
           <div>
             <h2>{t.done(count('delivered'), orders.length, count('moving'))}</h2>
             {data.demo && <p>{text.board.demo(now)}</p>}
@@ -155,7 +160,7 @@ function Now({ data }: { data: BoardDay }) {
               {text.map.now}
             </button>
           )}
-        </header>
+        </DaySky>
         <div className={css.lanes}>
           <div className={css.ruler}>
             <div ref={lane}>
@@ -203,9 +208,11 @@ function Now({ data }: { data: BoardDay }) {
                   <div>
                     <b>{d.name}</b>
                     <span>
-                      {d.vehicle
-                        ? doing(text.map, whereAt(orders, d, time), d, time)
-                        : text.board.noVehicle}
+                      {d.off
+                        ? text.board.off
+                        : d.vehicle
+                          ? doing(text.map, whereAt(orders, d, time), d, time)
+                          : text.board.noVehicle}
                     </span>
                   </div>
                   <div className={css.lane}>

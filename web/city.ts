@@ -3,10 +3,11 @@ import {
   BoxGeometry,
   BufferAttribute,
   type BufferGeometry,
+  CanvasTexture,
   Color,
-  ConeGeometry,
   CylinderGeometry,
   DirectionalLight,
+  DoubleSide,
   ExtrudeGeometry,
   Fog,
   InstancedMesh,
@@ -27,6 +28,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { addDetails, palmCrown } from './city-details.ts';
 
 /** The sky at the horizon by day, at sunset and at night. sign-in.module.css paints the same three. */
 const HORIZON: [Rgb, Rgb, Rgb] = [
@@ -41,6 +43,9 @@ const ASSIGNED = '#f6d94a';
 const MOVING = '#4f93d1';
 const DELIVERED = '#7cc684';
 const PAPER = ['#f4f5f3', '#dde5e9', '#c5d4de', '#ebe5d9', '#aec3d1'];
+
+const STEEL = '#9aa7b0';
+const CLOTH = '#d98f5f';
 
 const BLOCK = 5; // from one street to the next
 const COLS = 9; // streets on each side of the middle
@@ -121,8 +126,45 @@ function plan() {
           const at = halves === 2 ? { x: (i % 2) * 1.9 - 0.95, z: (i >> 1) * 1.9 - 0.95 } : {};
           const paint = color();
           add(block, { ...at, y: 0, w, h, d, color: paint });
-          if (h > 3.4)
-            add(block, { ...at, y: h, w: w * 0.6, h: h * 0.16, d: d * 0.6, color: paint });
+          const [ax, az] = [at.x ?? 0, at.z ?? 0];
+          if (h > 3.4) {
+            // Two steps towards the top, then a mast, or tanks and a place to land.
+            const up = h * 0.16;
+            add(block, { ...at, y: h, w: w * 0.74, h: up, d: d * 0.74, color: paint });
+            const top = h + up;
+            if (i % 2 === row % 2) {
+              add(block, { ...at, y: top, w: w * 0.44, h: 0.4, d: d * 0.44, color: paint });
+              add(block, { ...at, y: top + 0.4, w: 0.07, h: 1.3, d: 0.07, color: STEEL });
+            } else {
+              add(block, { ...at, y: top, w: w * 0.5, h: 0.1, d: d * 0.5, color: '#8fa3b0' });
+              const tank = { y: top, w: w * 0.13, h: 0.34, d: w * 0.13, color: STEEL };
+              for (const side of [-1, 1]) add(block, { ...tank, x: ax + side * w * 0.29, z: az });
+            }
+            // Fins that run up the corners.
+            for (const side of [-1, 1])
+              add(block, {
+                ...{ x: ax + side * w * 0.5, z: az + d * 0.5, y: 0 },
+                ...{ w: 0.12, h: h + 0.22, d: 0.12, color: '#ffffff' },
+              });
+          } else {
+            // A stair head and a cooling unit, so that roofs seen from above are not empty.
+            const [x, z] = [(at.x ?? 0) + w * 0.2, (at.z ?? 0) + d * 0.18];
+            add(block, { x, z, y: h, w: w * 0.3, h: 0.26, d: d * 0.34, color: paint });
+            // Cloth over a terrace on some roofs, a dish on others.
+            if ((row + col + i) % 3 === 0)
+              add(block, {
+                x: x - w * 0.36,
+                z,
+                y: h + 0.2,
+                w: w * 0.3,
+                h: 0.04,
+                d: d * 0.4,
+                color: CLOTH,
+              });
+            else add(block, { x, z, y: h + 0.26, w: 0.05, h: 0.34, d: 0.05, color: STEEL });
+            const unit = { w: w * 0.22, h: 0.15, d: d * 0.22, color: '#b9c0c5' };
+            add(block, { ...unit, x: x - w * 0.42, z: z - d * 0.36, y: h });
+          }
         }
       }
     }
@@ -141,6 +183,45 @@ function vehicle(parts: [x: number, y: number, w: number, h: number, d: number, 
       return box.setAttribute('color', new BufferAttribute(colors, 3));
     }),
   );
+}
+
+/** The skin of the ring: lines of writing cut into steel, with light behind them at night. */
+function written(night: { value: number }) {
+  const [skin, light] = ['#ccd5da', '#000000'].map((ground, i) => {
+    const sheet = document.createElement('canvas');
+    [sheet.width, sheet.height] = [1024, 256];
+    const pen = sheet.getContext('2d');
+    if (pen) {
+      const random = dice(1971);
+      pen.fillStyle = ground;
+      pen.fillRect(0, 0, 1024, 256);
+      pen.strokeStyle = i ? '#ffd48a' : '#6d8291';
+      pen.lineCap = 'round';
+      for (let row = 0; row < 5; row++)
+        for (let x = 10; x < 1000; x += 34 + random() * 40) {
+          const y = 28 + row * 50;
+          const long = 18 + random() * 34;
+          pen.lineWidth = 5 + random() * 4;
+          pen.beginPath();
+          pen.moveTo(x, y);
+          pen.quadraticCurveTo(x + long / 2, y + 26 * random(), x + long, y - 4);
+          if (random() < 0.5) pen.lineTo(x + long, y - 20);
+          pen.stroke();
+        }
+    }
+    const map = new CanvasTexture(sheet);
+    map.colorSpace = SRGBColorSpace;
+    return map;
+  });
+  const material = new MeshLambertMaterial({ map: skin, emissiveMap: light, emissive: '#ffffff' });
+  material.onBeforeRender = () => {
+    material.emissiveIntensity = night.value;
+  };
+  material.addEventListener('dispose', () => {
+    skin?.dispose();
+    light?.dispose();
+  });
+  return material;
 }
 
 export type City = { setTime: (t: number) => void; stop: () => void };
@@ -178,25 +259,61 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
   facade.onBeforeCompile = (shader) => {
     shader.uniforms.night = night;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 at; varying vec3 side;')
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 at, side, spot; flat varying vec3 size; flat varying float style, low;',
+      )
       .replace(
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nat = (instanceMatrix * vec4(position, 1.0)).xyz; side = normal;',
+        `#include <begin_vertex>
+        at = (instanceMatrix * vec4(position, 1.0)).xyz; side = normal; spot = position;
+        size = vec3(length(instanceMatrix[0]), length(instanceMatrix[1]), length(instanceMatrix[2]));
+        low = instanceMatrix[3].y;
+        style = floor(fract(sin(dot(instanceMatrix[3].xz, vec2(3.17, 7.31))) * 917.3) * 4.0);`,
       );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
-        '#include <common>\nvarying vec3 at; varying vec3 side; uniform float night;',
+        '#include <common>\nvarying vec3 at, side, spot; flat varying vec3 size; flat varying float style, low; uniform float night;',
       )
       .replace(
         '#include <emissivemap_fragment>',
         `if (abs(side.y) < 0.5) {
-          vec2 grid = vec2(abs(side.x) > 0.5 ? at.z : at.x, at.y) * vec2(2.8, 2.5);
+          bool turned = abs(side.x) > 0.5;
+          float across = turned ? at.z : at.x;
+          // Where on the front this is, in shares of its width, and how far from its corners.
+          float edge = (0.5 - abs(turned ? spot.z : spot.x)) * (turned ? size.z : size.x);
+          float under = (1.0 - spot.y) * size.y;
+          vec2 grid = vec2(across * (style < 1.0 ? 2.8 : 3.6), at.y * 2.5);
           vec2 cell = floor(grid), in_ = fract(grid);
-          float pane = step(0.2, in_.x) * step(0.3, in_.y);
+          float pane;
+          if (style < 1.0) pane = step(0.2, in_.x) * step(0.3, in_.y); // single windows
+          else if (style < 2.0) pane = step(0.42, in_.y); // a band of glass on every floor
+          else if (style < 3.0) pane = step(0.36, in_.x) * step(0.1, in_.y); // tall fins of glass
+          else pane = step(0.3, in_.x) * step(0.46, in_.y); // flats
           float home = step(0.62, fract(sin(dot(cell, vec2(12.9898, 78.233)) + side.x) * 43758.5453));
-          diffuseColor.rgb *= 1.0 - 0.15 * pane;
+          vec3 glass = mix(vec3(0.50, 0.63, 0.73), vec3(0.72, 0.83, 0.89), in_.y);
+          float wall = 1.0;
+          if (style >= 3.0) wall -= 0.2 * step(in_.y, 0.16) + 0.07 * step(0.16, in_.y) * step(in_.y, 0.42); // balconies
+          if (style < 2.0) wall -= 0.1 * step(in_.y, 0.1); // the edge of every floor
+          // Corners and the top are solid, and buildings from a few floors up have shops below.
+          float solid = step(edge, 0.09) + step(under, 0.14);
+          bool street = low < 0.05 && at.y < 0.42 && size.y > 0.9;
+          if (street) {
+            vec2 shop = vec2(fract(across * 1.7), at.y);
+            pane = step(0.12, shop.x) * step(0.05, shop.y) * step(shop.y, 0.3);
+            wall = shop.y > 0.33 ? 0.62 : 0.86; // an awning over the window
+            home = step(0.3, fract(floor(across * 1.7) * 0.37 + side.x));
+            glass = vec3(0.42, 0.55, 0.65);
+          }
+          pane *= 1.0 - min(solid, 1.0);
+          float far = clamp(1.0 - fwidth(grid.x) * 1.4, 0.0, 1.0); // no flicker in the distance
+          diffuseColor.rgb = mix(diffuseColor.rgb * mix(1.0, wall, far), glass * diffuseColor.rgb, pane * mix(0.4, 0.85, far));
           totalEmissiveRadiance += pane * home * night * vec3(1.0, 0.72, 0.34);
+        } else if (side.y > 0.5) {
+          // A ledge around the roof, and tar inside it.
+          vec2 rim = (0.5 - abs(spot.xz)) * size.xz;
+          diffuseColor.rgb *= min(rim.x, rim.y) < 0.07 ? 1.06 : 0.86;
         }`,
       );
   };
@@ -262,6 +379,21 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
       color: '#8d959d',
     })),
     { x: 0.6, y: 1.5, z: 10, w: 8.8, h: 0.35, d: 2.6, color: '#1c4fa8' },
+    // Slats on its shutters, a lamp over each, and skylights and fans on the roof.
+    ...[-2.6, -1, 0.6, 2.2, 3.8].flatMap((x, i) => [
+      ...[0.62, 0.76, 0.9, 1.04].map((y) => ({
+        x,
+        y,
+        z: 11.25,
+        w: 1.1,
+        h: 0.03,
+        d: 0.06,
+        color: '#6f7880',
+      })),
+      { x, y: 1.26, z: 11.28, w: 0.26, h: 0.08, d: 0.16, color: '#f6d94a' },
+      { x, y: 1.85, z: 9.7, w: 0.9, h: 0.08, d: 0.9, color: '#bcd6e4' },
+      { x: x + 0.8, y: 1.85, z: 10.5 - (i % 2) * 0.5, w: 0.34, h: 0.26, d: 0.34, color: '#c3cacf' },
+    ]),
 
     ...Array.from({ length: 14 }, (_, i) => ({
       x: 7 + (i % 5) * 2.2,
@@ -297,15 +429,15 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     palms.map((p) => ({ x: p.x, y: 0, z: p.z, w: 0.13, h: 1.3 * p.s, d: 0.13, color: '#ffffff' })),
   );
   many(
-    new ConeGeometry(1, 1, 7).translate(0, 0.1, 0),
-    paint('#5d8c56'),
+    palmCrown(),
+    new MeshLambertMaterial({ color: '#5d8c56', side: DoubleSide }),
     palms.map((p) => ({
       x: p.x,
       y: 1.3 * p.s,
       z: p.z,
-      w: 0.62 * p.s,
-      h: 0.5,
-      d: 0.62 * p.s,
+      w: 0.82 * p.s,
+      h: 0.8 * p.s,
+      d: 0.82 * p.s,
       color: '#ffffff',
     })),
   );
@@ -315,16 +447,18 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     new Mesh(new CylinderGeometry(1.3, 2.1, 1.6, 24).translate(0, 0.8, 0), paint('#83ad70')),
     new Mesh(
       new TorusGeometry(1.45, 0.6, 16, 48).scale(1.2, 1, 0.9).translate(0, 3.5, 0),
-      paint('#c3ccd2'),
+      written(night),
     ),
     new Mesh(new ExtrudeGeometry(sail, { depth: 1.2, bevelEnabled: false }), paint('#f7f8f8')),
   ] as const;
   for (const ring of landmarks.slice(0, 2)) ring.position.set(1.5 * BLOCK, 0, -0.5 * BLOCK);
-  landmarks[2].position.set(26, 0, back - 9);
+  landmarks[2].position.set(-5, 0, back - 9);
   for (const mesh of landmarks) {
     mesh.castShadow = true;
     scene.add(mesh);
   }
+
+  const details = addDetails(scene, HIGHWAY);
 
   // ---- What moves ----
   const cars = Array.from({ length: 64 }, (_, i) => {
@@ -440,6 +574,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
   const pointer = new Vector2(9, 9);
   const ray = new Raycaster();
   let hovered: Block | null = null;
+  let toy: (() => void) | null = null;
   let looked = false;
   let turn = 0;
   let turnTo = 0;
@@ -450,11 +585,12 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     ray.setFromCamera(pointer, camera);
     const hit = held?.moved ? undefined : ray.intersectObject(buildings)[0]?.instanceId;
     const block = (hit !== undefined && blockOf.get(hit)) || null;
+    toy = block || held?.moved ? null : details.toy(ray);
+    canvas.style.cursor = block || toy ? 'pointer' : 'grab';
     if (block === hovered) return;
     if (hovered?.state === 'idle') tint(hovered, null);
     hovered = block;
     if (hovered?.state === 'idle') tint(hovered, ASSIGNED);
-    canvas.style.cursor = hovered ? 'pointer' : 'grab';
   }
   const off = new AbortController();
   const on = <K extends keyof HTMLElementEventMap>(
@@ -492,6 +628,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     held = null;
     look();
     if (!moved && hovered) send(hovered);
+    else if (!moved) toy?.();
     wake();
   });
   on('pointercancel', () => {
@@ -532,6 +669,12 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     night.value = ramp(0.38, 0.7, t);
     glow.opacity = night.value * 0.5;
     beams.visible = glow.opacity > 0;
+    details.setNight(
+      night.value,
+      sun.color,
+      t < 0.5 ? mix(2, 8, sunUp) : mix(-14, -5, moonUp),
+      t < 0.5 ? low * 0.75 * (1 - ramp(0.4, 0.5, t)) + 0.12 : moonUp * 0.4,
+    );
     renderer.shadowMap.needsUpdate = true;
     wake();
   }
@@ -584,6 +727,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
       beams.setMatrixAt(cars.length + i, hidden);
     }
     for (const mesh of [traffic, beams, train, fleet]) mesh.instanceMatrix.needsUpdate = true;
+    details.move(clock, dt);
   }
 
   function draw(now: number) {
@@ -622,6 +766,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
         calm = true;
         builtAt = 1;
         build(1);
+        wake();
       }
     }
     if (!calm || builtAt < 1 || vans.length || Math.abs(turn - to) > 0.001) wake();

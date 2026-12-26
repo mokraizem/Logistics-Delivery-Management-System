@@ -1,7 +1,9 @@
 import {
   bigint,
   boolean,
+  customType,
   date,
+  doublePrecision,
   integer,
   pgTable,
   text,
@@ -12,6 +14,7 @@ import { PLANS, ROLES } from '../shared/api.ts';
 import { EVENTS, STAGES } from '../shared/orders.ts';
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
+const bytes = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 const id = () =>
   text()
     .primaryKey()
@@ -39,8 +42,6 @@ export const user = pgTable('user', {
   companyId: uuid('company_id'),
   role: text({ enum: ROLES }).notNull(),
   active: boolean().notNull().default(true),
-  vehicle: text().notNull().default(''),
-  capacity: integer().notNull().default(0),
   shiftFrom: integer('shift_from').notNull().default(480),
   shiftTo: integer('shift_to').notNull().default(1020),
   ...made,
@@ -97,6 +98,7 @@ export const order = pgTable('order', {
   driverId: text('driver_id'),
   start: integer(),
   hold: text(),
+  handlerId: text('handler_id'),
   createdAt: at('created_at').notNull().defaultNow(),
 });
 
@@ -107,4 +109,33 @@ export const orderEvent = pgTable('order_event', {
   who: text().notNull(),
   what: text({ enum: EVENTS }).notNull(),
   note: text(),
+  photo: bytes(),
+  signature: text(),
+});
+
+export const vehicle = pgTable('vehicle', {
+  id: uuid().primaryKey().defaultRandom(),
+  companyId: uuid('company_id').notNull(),
+  name: text().notNull(),
+  capacity: integer().notNull(),
+  driverId: text('driver_id'),
+  workshop: boolean().notNull().default(false),
+  service: date(),
+});
+
+export const dayOff = pgTable('day_off', {
+  driverId: text('driver_id').notNull(),
+  day: date().notNull(),
+  companyId: uuid('company_id').notNull(),
+});
+
+export const position = pgTable('position', {
+  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  companyId: uuid('company_id').notNull(),
+  driverId: text('driver_id').notNull(),
+  at: at('at').notNull().defaultNow(),
+  lon: doublePrecision().notNull(),
+  lat: doublePrecision().notNull(),
+  kmh: integer().notNull(),
+  phone: boolean().notNull().default(false),
 });

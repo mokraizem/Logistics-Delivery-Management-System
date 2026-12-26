@@ -1,6 +1,7 @@
 import { type Company, PLANS, today } from '../../shared/api.ts';
 import { useText } from '../lang.tsx';
 import { Lists, Panel } from './Lists.tsx';
+import { District } from './Places.tsx';
 import { useList } from './use-list.ts';
 
 export function Companies() {
@@ -15,6 +16,10 @@ export function Companies() {
     <Lists
       {...t}
       note={list.note}
+      ground="street"
+      place={(_, props) => (
+        <District {...props} size={(id) => list.data.find((c) => c.id === id)?.people ?? 0} />
+      )}
       open={list.open}
       onAdd={() => list.show('new')}
       onOpen={list.show}

@@ -4,7 +4,7 @@ import { COMPANY_ROLES, today } from '../shared/api.ts';
 import { orders as board, drivers } from '../web/board/demo.ts';
 import { addUser } from './auth.ts';
 import { platform } from './db.ts';
-import { company, order, orderEvent, user } from './schema.ts';
+import { company, order, orderEvent, user, vehicle } from './schema.ts';
 
 const NAMES = {
   company_admin: 'Maryam Haddad',
@@ -115,14 +115,29 @@ export async function refreshDemo() {
   const [admin] = await platform.select().from(user).where(eq(user.email, 'company@quoz.test'));
   if (!admin?.companyId) return;
   const ours = eq(order.companyId, admin.companyId);
-  for (const { name, vehicle, capacity, from, to } of drivers) {
-    const at = and(eq(user.companyId, admin.companyId), eq(user.name, name));
+  const companyId = admin.companyId;
+  const fleet = await platform.select().from(vehicle).where(eq(vehicle.companyId, companyId));
+  // Service days exist since the fleet page does, so without any this database has not seen it yet.
+  const first = fleet.every((v) => v.service === null);
+  const inDays = (n: number) => sql<string>`current_date + ${n}::int`;
+  for (const [i, { name, vehicle: plate, capacity, from, to }] of drivers.entries()) {
     const [known] = await platform
-      .update(user)
-      .set({ vehicle, capacity, shiftFrom: from, shiftTo: to })
-      .where(and(at, eq(user.vehicle, '')))
-      .returning();
-    if (!known) continue;
+      .select({ id: user.id })
+      .from(user)
+      .where(and(eq(user.companyId, companyId), eq(user.name, name)));
+    if (!first || !known) continue;
+    const service = inDays(4 + ((i * 37) % 90));
+    if (fleet.some((v) => v.driverId === known.id))
+      await platform.update(vehicle).set({ service }).where(eq(vehicle.driverId, known.id));
+    else {
+      await platform
+        .insert(vehicle)
+        .values({ companyId, name: plate, capacity, driverId: known.id, service });
+      await platform
+        .update(user)
+        .set({ shiftFrom: from, shiftTo: to })
+        .where(eq(user.id, known.id));
+    }
     for (const o of board)
       if (o.driver === drivers.find((d) => d.name === name)?.id)
         await platform
@@ -130,6 +145,11 @@ export async function refreshDemo() {
           .set({ start: o.start })
           .where(and(ours, eq(order.id, o.id), eq(order.driverId, known.id), isNull(order.start)));
   }
+  if (first)
+    await platform.insert(vehicle).values([
+      { companyId, name: 'Van 21', capacity: 1200, service: inDays(61) },
+      { companyId, name: 'Truck 5', capacity: 5500, workshop: true, service: inDays(0) },
+    ]);
   for (const o of board)
     await platform
       .update(order)

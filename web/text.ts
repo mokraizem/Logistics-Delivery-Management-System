@@ -1,9 +1,18 @@
 import type { Plan, Problem, Role } from '../shared/api.ts';
-import type { Stage } from '../shared/orders.ts';
+import { REASONS, type Reason, type Stage } from '../shared/orders.ts';
 import { PLACES } from '../shared/places.ts';
 import { clock, type Issue, type Need } from './board/plan.ts';
 
+/** A driver picks a reason from a list; it is saved in English words of our own, with their remark after it. */
+const inWords = (reasons: Record<Reason, string>) => (hold: string) => {
+  const reason = REASONS.find((r) => hold === r || hold.startsWith(`${r}. `));
+  return reason ? reasons[reason] + hold.slice(reason.length) : hold;
+};
+
 export const kg = (n: number) => n.toLocaleString('en-GB');
+
+const hours = (n: number) =>
+  n < 60 ? `${n} min` : `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}`;
 
 const en = {
   language: 'English',
@@ -19,18 +28,29 @@ const en = {
     cancelled: 'Cancelled',
   } as Record<Stage, string>,
 
+  reason: {
+    nobody_home: 'Nobody there',
+    wrong_address: 'Wrong address',
+    refused: 'Customer refused it',
+    damaged: 'Goods are damaged',
+    no_access: 'Could not get to the door',
+  } as Record<Reason, string>,
+  hold: (hold: string): string => inWords(en.reason)(hold),
+
   issue(i: Issue): string {
     switch (i.is) {
       case 'gone':
         return `Order ${i.id} no longer exists`;
       case 'held':
-        return `Order ${i.id} is on hold. ${i.hold}`;
+        return `Order ${i.id} is on hold. ${en.hold(i.hold)}`;
       case 'started':
         return `Order ${i.id} is already ${i.stage === 'moving' ? 'on the road' : 'delivered'}`;
       case 'past':
         return `${clock(i.start)} has already passed`;
       case 'no_vehicle':
-        return `${i.driver} has no vehicle yet. A Company Admin adds it under People`;
+        return `${i.driver} has no vehicle. Give them one under Fleet`;
+      case 'off':
+        return `${i.driver} has the day off`;
       case 'hours':
         return `${i.driver} works ${clock(i.from)} to ${clock(i.to)}`;
       case 'heavy':
@@ -56,6 +76,7 @@ const en = {
     day: 'Day shown',
     demo: (t: number) => `Demo clock, ${clock(t)}`,
     noVehicle: 'No vehicle yet',
+    off: 'Day off',
     waiting: 'Waiting for a driver',
     waitingList: 'Waiting orders',
     noneWaiting: 'Every order has a driver. New orders appear here as they are confirmed.',
@@ -157,6 +178,10 @@ const en = {
     yourself: 'You cannot change your own role or close your own account.',
     changed: 'Someone else changed this order just now. Look at it again before you go on.',
     no_time: 'This does not fit into the driver’s day. The dispatch board shows why.',
+    busy: 'This driver still has orders. Give those to someone else first.',
+    too_heavy: 'The orders of this driver are too heavy for that vehicle.',
+    outside: 'This driver has orders outside those hours. Move them on the board first.',
+    no_proof: 'Add a photo, or a signature with a name.',
     failed: 'The server did not answer. Check your connection and try again.',
   } as Record<Problem, string>,
 
@@ -177,7 +202,7 @@ const en = {
         case 'not_left':
           return `${n.driver} has not started, planned for ${clock(n.start)}`;
         case 'held':
-          return `On hold. ${n.hold}`;
+          return `On hold. ${en.hold(n.hold)}`;
         case 'overdue':
           return `Left over from ${n.day}`;
         case 'nobody':
@@ -193,9 +218,175 @@ const en = {
     timeHelp: 'Drag to look ahead, double click for now',
   },
 
+  problems: {
+    title: 'Problems',
+    help: 'Drag a problem to whoever takes care of it, or click it to see the order.',
+    new: 'New',
+    you: 'You',
+    solved: 'Solved today',
+    empty: 'Nothing here',
+    take: 'I take it',
+    assign: (driver: string, t: number) => `Give to ${driver}, ${clock(t)}`,
+    handed: (id: number, name: string) => `${name} takes care of order ${id}`,
+    has: (name: string) => `${name} takes care of it`,
+    back: (id: number) => `Nobody takes care of order ${id} now`,
+    still: (why: string) => `Not solved yet. ${why}`,
+    fine: (id: number) => `Order ${id} has no problem any more`,
+    by: (name: string) => `${name} took care of it`,
+  },
+
+  drive: {
+    title: 'My day',
+    stops: 'Stops today',
+    none: 'No stops today. New ones appear here when your dispatcher assigns them.',
+    finished: 'Every stop is done',
+    toDepot: 'Back to the depot',
+    delivered: (n: number, all: number) => `${n} of ${all} delivered`,
+    planned: (t: number) => `Planned for ${clock(t)}`,
+    inTime: (n: number) => `in ${hours(n)}`,
+    before: (t: number) => `before ${clock(t)}`,
+    late: (n: number) => `${hours(n)} late`,
+    noTime: 'No planned time',
+    directions: 'Directions',
+    call: 'Call',
+    deliver: 'Deliver',
+    trouble: 'Report a problem',
+    receiver: 'Who receives it?',
+    sign: 'Signature',
+    signHelp: 'Sign here with a finger or the mouse',
+    clear: 'Clear',
+    photo: 'Take a photo',
+    another: 'Take another photo',
+    drop: 'or drop one here',
+    notPhoto: 'This file is not a photo. Choose another one.',
+    proof: 'A photo is enough when nobody signs.',
+    confirm: 'Delivered',
+    what: 'What went wrong?',
+    more: 'Anything your dispatcher should know',
+    report: 'Send report',
+    said: {
+      moving: (id: number) => `Order ${id} is on the road`,
+      delivered: (id: number) => `Order ${id} is delivered`,
+      held: (id: number) => `Your dispatcher knows about order ${id}`,
+    },
+    share: 'Share my location',
+    sharing: {
+      off: 'Your dispatcher cannot see where you are.',
+      looking: 'Looking for your position.',
+      on: 'Your dispatcher sees you on the map while this screen is open.',
+      weak: 'The position is not exact enough yet. Move into the open.',
+      blocked: 'Your browser does not give your position. Allow it in the browser settings.',
+      failed: 'No connection. It tries again by itself.',
+    },
+    wheel: 'Flash the lights',
+    speed: (n: number) => `${n} km/h`,
+  },
+
+  routes: {
+    title: 'Routes',
+    help: 'Drag a sign to change the order of the stops. Double click it to lock its time.',
+    drivers: 'Drivers',
+    open: (n: number) => (n === 0 ? 'No stops left' : n === 1 ? '1 stop left' : `${n} stops left`),
+    saves: (minutes: number) => `${hours(minutes)} shorter`,
+    onTime: 'On time possible',
+    stops: 'Stops',
+    none: 'No stops to plan. Drag a waiting order here.',
+    leg: (minutes: number) => `${minutes} min`,
+    by: (t: number) => `until ${clock(t)}`,
+    late: (t: number) => `too late, wanted by ${clock(t)}`,
+    detour: (minutes: number) => `${minutes} min detour`,
+    lock: 'Lock this time',
+    unlock: 'Unlock this time',
+    openOrder: (id: number) => `Open order ${id}`,
+    total: (minutes: number, meters: number) =>
+      `${hours(minutes)} of driving left, ${Math.round(meters / 1000)} km with the way back`,
+    best: 'Use the best order',
+    bestSaves: (minutes: number, meters: number) =>
+      `Saves ${hours(minutes)} and ${Math.round(meters / 1000)} km.`,
+    bestOnTime: 'Fewer customers wait too long.',
+    isBest: 'This is the best order of these stops.',
+    changed: (driver: string, t: number) => `New route for ${driver}, last stop at ${clock(t)}`,
+    van: 'Drive the route',
+    waiting: 'Waiting orders',
+    noneWaiting: 'Every order of this day has a driver.',
+    add: (minutes: number) => (minutes > 0 ? `Add, ${minutes} min more` : 'Add, on the way'),
+    depot: 'Depot',
+    whole: 'Whole route',
+  },
+
+  fleet: {
+    title: 'Fleet',
+    help: 'Drag a vehicle to a driver, the yard or the workshop. Stretch a bar to change the hours.',
+    add: 'Add vehicle',
+    yard: 'Depot yard',
+    workshop: 'Workshop',
+    noneInWorkshop: 'Nothing to repair',
+    empty: 'No vehicles yet. Add the first one.',
+    drivers: 'Drivers',
+    noDrivers: 'No drivers yet. A Company Admin adds them under People.',
+    noVehicle: 'No vehicle',
+    carries: (n: number) => `${kg(n)} kg`,
+    service: (day: string) => `Service ${day}`,
+    due: (day: string) => `Service was due ${day}`,
+    drag: (vehicle: string) => `Drag ${vehicle}`,
+    given: (vehicle: string, driver: string) => `${driver} drives ${vehicle}`,
+    parked: (vehicle: string) => `${vehicle} is free in the yard`,
+    repaired: (vehicle: string) => `${vehicle} is in the workshop`,
+    works: (driver: string, a: number, b: number) => `${driver} works ${clock(a)} to ${clock(b)}`,
+    hours: 'Working hours',
+    left: (n: number) => `${hours(n)} left today`,
+    over: 'Finished for today',
+    week: 'Days off, click to change',
+    isOff: (driver: string, day: string) => `${driver} is off on ${day}`,
+    isIn: (driver: string, day: string) => `${driver} works on ${day}`,
+    name: 'Name, such as Van 12',
+    capacity: 'It can carry, in kg',
+    nextService: 'Next service',
+    from: 'Starts work at',
+    to: 'Ends work at',
+  },
+
+  live: {
+    title: 'Live map',
+    vehicles: 'Vehicles',
+    moving: (n: number) =>
+      n === 0
+        ? 'No vehicle is on the road'
+        : n === 1
+          ? '1 vehicle on the road'
+          : `${n} vehicles on the road`,
+    arrives: (to: string, minutes: number) => `To ${to}, ${minutes} min`,
+    heading: (to: string) => `To ${to}`,
+    door: (place: string) => `At the door in ${place}`,
+    free: 'No order on the road',
+    silent: 'No position yet',
+    speed: (n: number) => `${n} km/h`,
+    still: 'Standing still',
+    waitingList: 'Waiting orders',
+    waiting: (n: number) =>
+      n === 0 ? 'No order is waiting' : n === 1 ? '1 order waiting' : `${n} orders waiting`,
+    help: 'Drag an order onto a vehicle. Hold Shift and drag on the map to select every order in an area.',
+    calm: 'Every order of today has a driver.',
+    selected: (n: number) => `${n} orders`,
+    zoom: 'Zoom',
+    closer: 'Zoom in',
+    further: 'Zoom out',
+    city: 'Whole city',
+    live: 'Live',
+    ago: (minutes: number) => `${minutes} min ago`,
+    time: 'Look back',
+    timeHelp: 'Drag to look back up to an hour, double click for live',
+    simulated: 'Simulated vehicles',
+  },
+
   nav: {
     label: 'Main',
     today: 'Today',
+    drive: 'My day',
+    fleet: 'Fleet',
+    routes: 'Routes',
+    problems: 'Problems',
+    map: 'Live map',
     board: 'Dispatch board',
     orders: 'Orders',
     companies: 'Companies',
@@ -218,7 +409,7 @@ const en = {
     day: 'Day',
     night: 'Night',
     roadHelp: 'Press or drag the van to choose a light or dark screen',
-    cityHelp: 'Click a building to send it a delivery. Drag to look around.',
+    cityHelp: 'Click a building, the big wheel or the balloon. Drag to look around.',
   },
 
   lists: {
@@ -289,6 +480,10 @@ const en = {
     },
     sure: 'A cancelled order cannot be opened again. Cancel it?',
     keep: 'Keep order',
+    toDrive: 'Open in My day',
+    receivedBy: (name: string) => `Received by ${name}`,
+    signature: 'Signature',
+    photo: 'Photo from the door',
     event: {
       created: 'Order created',
       edited: 'Details changed',
@@ -299,6 +494,7 @@ const en = {
       delivered: 'Delivered',
       held: 'On hold',
       cancelled: 'Cancelled',
+      handed: 'Problem handed over',
     },
   },
 
@@ -329,10 +525,7 @@ const en = {
     role: 'Role',
     email: 'Email',
     open: 'Can sign in',
-    vehicle: 'Vehicle, such as Van 12',
-    capacity: 'It can carry, in kg',
-    from: 'Starts work at',
-    to: 'Ends work at',
+    fleet: 'Vehicle, hours and days off',
   },
 };
 
@@ -354,6 +547,8 @@ const orders = (ids: number[]) =>
     ? `الطلب ${ids[0]}`
     : count(ids.length, 'طلب واحد', 'طلبان', 'طلبات', 'طلبًا', 'طلب');
 const minutes = (n: number) => count(n, 'دقيقة واحدة', 'دقيقتان', 'دقائق', 'دقيقة', 'دقيقة');
+const hoursAr = (n: number) =>
+  n < 60 ? minutes(n) : `${Math.floor(n / 60)} س${n % 60 ? ` ${n % 60} د` : ''}`;
 
 const ar: Text = {
   language: 'العربية',
@@ -369,18 +564,29 @@ const ar: Text = {
     cancelled: 'ملغى',
   },
 
+  reason: {
+    nobody_home: 'لا أحد هناك',
+    wrong_address: 'العنوان خاطئ',
+    refused: 'رفضه العميل',
+    damaged: 'البضاعة متضررة',
+    no_access: 'تعذّر الوصول إلى الباب',
+  },
+  hold: (hold) => inWords(ar.reason)(hold),
+
   issue(i) {
     switch (i.is) {
       case 'gone':
         return `الطلب ${i.id} لم يعد موجودًا`;
       case 'held':
-        return `الطلب ${i.id} موقوف. ${q(i.hold)}`;
+        return `الطلب ${i.id} موقوف. ${q(ar.hold(i.hold))}`;
       case 'started':
         return `الطلب ${i.id} ${i.stage === 'moving' ? 'في الطريق بالفعل' : 'تم تسليمه بالفعل'}`;
       case 'past':
         return `الساعة ${clock(i.start)} قد مضت`;
       case 'no_vehicle':
-        return `لا توجد مركبة لدى ${q(i.driver)} بعد. يضيفها مدير الشركة في صفحة الأشخاص`;
+        return `لا توجد مركبة لدى ${q(i.driver)}. أسند إليه مركبة في صفحة الأسطول`;
+      case 'off':
+        return `${q(i.driver)} في إجازة هذا اليوم`;
       case 'hours':
         return `دوام ${q(i.driver)} من ${clock(i.from)} إلى ${clock(i.to)}`;
       case 'heavy':
@@ -406,6 +612,7 @@ const ar: Text = {
     day: 'اليوم المعروض',
     demo: (t) => `ساعة تجريبية، ${clock(t)}`,
     noVehicle: 'لا توجد مركبة بعد',
+    off: 'إجازة',
     waiting: 'بانتظار سائق',
     waitingList: 'الطلبات المنتظرة',
     noneWaiting: 'لكل طلب سائق. تظهر الطلبات الجديدة هنا عند تأكيدها.',
@@ -506,6 +713,10 @@ const ar: Text = {
     yourself: 'لا يمكنك تغيير دورك أو إغلاق حسابك بنفسك.',
     changed: 'غيّر شخص آخر هذا الطلب للتو. راجعه مجددًا قبل المتابعة.',
     no_time: 'لا يتسع يوم السائق لهذا الطلب. لوحة التوزيع توضح السبب.',
+    busy: 'ما زالت لدى هذا السائق طلبات. أسندها إلى غيره أولًا.',
+    too_heavy: 'طلبات هذا السائق أثقل من حمولة هذه المركبة.',
+    outside: 'لدى هذا السائق طلبات خارج هذه الساعات. انقلها على اللوحة أولًا.',
+    no_proof: 'أضف صورة، أو توقيعًا مع الاسم.',
     failed: 'لم يستجب الخادم. تحقق من الاتصال وحاول مجددًا.',
   },
 
@@ -534,7 +745,7 @@ const ar: Text = {
         case 'not_left':
           return `لم يبدأ ${q(n.driver)} بعد، والموعد المخطط ${clock(n.start)}`;
         case 'held':
-          return `موقوف:\n${q(n.hold)}`;
+          return `موقوف:\n${q(ar.hold(n.hold))}`;
         case 'overdue':
           return `متبقٍ من ${n.day}`;
         case 'nobody':
@@ -550,9 +761,184 @@ const ar: Text = {
     timeHelp: 'اسحب لرؤية ما سيأتي، وانقر مرتين للعودة إلى الآن',
   },
 
+  problems: {
+    title: 'المشكلات',
+    help: 'اسحب المشكلة إلى من يتولاها، أو انقر عليها لترى الطلب.',
+    new: 'جديدة',
+    you: 'أنت',
+    solved: 'حُلّت اليوم',
+    empty: 'لا شيء هنا',
+    take: 'أنا أتولاها',
+    assign: (driver, t) => `أسنده إلى ${q(driver)}، ${clock(t)}`,
+    handed: (id, name) => `${q(name)} يتولى الطلب ${id}`,
+    has: (name) => `${q(name)} يتولاها`,
+    back: (id) => `لا أحد يتولى الطلب ${id} الآن`,
+    still: (why) => `لم تُحل بعد. ${why}`,
+    fine: (id) => `لم تعد في الطلب ${id} مشكلة`,
+    by: (name) => `تولاها ${q(name)}`,
+  },
+
+  drive: {
+    title: 'يومي',
+    stops: 'محطات اليوم',
+    none: 'لا محطات اليوم. تظهر المحطات الجديدة هنا عندما يسندها إليك منسّق التوزيع.',
+    finished: 'انتهت كل المحطات',
+    toDepot: 'العودة إلى المستودع',
+    delivered: (n, all) => `سُلّم ${n} من ${all}`,
+    planned: (t) => `مخطط الساعة ${clock(t)}`,
+    inTime: (n) => `بعد ${hoursAr(n)}`,
+    before: (t) => `قبل ${clock(t)}`,
+    late: (n) => `متأخر ${hoursAr(n)}`,
+    noTime: 'لا وقت مخطط',
+    directions: 'الاتجاهات',
+    call: 'اتصال',
+    deliver: 'تسليم',
+    trouble: 'الإبلاغ عن مشكلة',
+    receiver: 'من يستلمه؟',
+    sign: 'التوقيع',
+    signHelp: 'وقّع هنا بالإصبع أو بالفأرة',
+    clear: 'مسح',
+    photo: 'التقاط صورة',
+    another: 'التقاط صورة أخرى',
+    drop: 'أو أفلت صورة هنا',
+    notPhoto: 'هذا الملف ليس صورة. اختر ملفًا آخر.',
+    proof: 'تكفي الصورة إذا لم يوقّع أحد.',
+    confirm: 'تم التسليم',
+    what: 'ما المشكلة؟',
+    more: 'ما الذي يجب أن يعرفه منسّق التوزيع؟',
+    report: 'إرسال البلاغ',
+    said: {
+      moving: (id) => `الطلب ${id} في الطريق`,
+      delivered: (id) => `سُلّم الطلب ${id}`,
+      held: (id) => `وصل بلاغك عن الطلب ${id} إلى منسّق التوزيع`,
+    },
+    share: 'مشاركة موقعي',
+    sharing: {
+      off: 'لا يرى منسّق التوزيع مكانك.',
+      looking: 'جارٍ تحديد موقعك.',
+      on: 'يراك منسّق التوزيع على الخريطة ما دامت هذه الشاشة مفتوحة.',
+      weak: 'الموقع غير دقيق بعد. انتقل إلى مكان مكشوف.',
+      blocked: 'المتصفح لا يعطي موقعك. اسمح بذلك في إعدادات المتصفح.',
+      failed: 'لا يوجد اتصال. تُعاد المحاولة تلقائيًا.',
+    },
+    wheel: 'وميض الأضواء',
+    speed: (n) => `${n} كم/س`,
+  },
+
+  routes: {
+    title: 'المسارات',
+    help: 'اسحب اللوحة لتغيير ترتيب المحطات، وانقر عليها مرتين لتثبيت وقتها.',
+    drivers: 'السائقون',
+    open: (n) =>
+      n === 0
+        ? 'لا محطات متبقية'
+        : `بقيت ${count(n, 'محطة واحدة', 'محطتان', 'محطات', 'محطة', 'محطة')}`,
+    saves: (n) => `أقصر بـ ${hoursAr(n)}`,
+    onTime: 'يمكن الوصول في الموعد',
+    stops: 'المحطات',
+    none: 'لا محطات للتخطيط. اسحب إلى هنا طلبًا منتظرًا.',
+    leg: (n) => `${n} د`,
+    by: (t) => `حتى ${clock(t)}`,
+    late: (t) => `متأخر، المطلوب قبل ${clock(t)}`,
+    detour: (n) => `${minutes(n)} إضافية`,
+    lock: 'تثبيت هذا الوقت',
+    unlock: 'إلغاء تثبيت الوقت',
+    openOrder: (id) => `فتح الطلب ${id}`,
+    total: (n, meters) =>
+      `بقي ${hoursAr(n)} من القيادة، ${Math.round(meters / 1000)} كم مع طريق العودة`,
+    best: 'استخدام أفضل ترتيب',
+    bestSaves: (n, meters) => `يوفّر ${hoursAr(n)} و${Math.round(meters / 1000)} كم.`,
+    bestOnTime: 'ينتظر عدد أقل من العملاء بعد الموعد.',
+    isBest: 'هذا أفضل ترتيب لهذه المحطات.',
+    changed: (driver, t) => `مسار جديد لـ ${q(driver)}، آخر محطة ${clock(t)}`,
+    van: 'السير على المسار',
+    waiting: 'الطلبات المنتظرة',
+    noneWaiting: 'لكل طلبات هذا اليوم سائق.',
+    add: (n) => (n > 0 ? `إضافة، ${n} د أكثر` : 'إضافة، على الطريق'),
+    depot: 'المستودع',
+    whole: 'المسار كاملًا',
+  },
+
+  fleet: {
+    title: 'الأسطول',
+    help: 'اسحب مركبة إلى سائق أو إلى الساحة أو الورشة. مدّ الشريط لتغيير ساعات العمل.',
+    add: 'إضافة مركبة',
+    yard: 'ساحة المستودع',
+    workshop: 'الورشة',
+    noneInWorkshop: 'لا شيء للإصلاح',
+    empty: 'لا مركبات بعد. أضف الأولى.',
+    drivers: 'السائقون',
+    noDrivers: 'لا سائقين بعد. يضيفهم مدير الشركة في صفحة الأشخاص.',
+    noVehicle: 'بلا مركبة',
+    carries: (n) => `${kg(n)} كغ`,
+    service: (day) => `الصيانة ${day}`,
+    due: (day) => `كان موعد الصيانة ${day}`,
+    drag: (vehicle) => `اسحب ${q(vehicle)}`,
+    given: (vehicle, driver) => `${q(driver)} يقود ${q(vehicle)}`,
+    parked: (vehicle) => `${q(vehicle)} متاحة في الساحة`,
+    repaired: (vehicle) => `${q(vehicle)} في الورشة`,
+    works: (driver, a, b) => `دوام ${q(driver)} من ${clock(a)} إلى ${clock(b)}`,
+    hours: 'ساعات العمل',
+    left: (n) => `بقي اليوم ${hoursAr(n)}`,
+    over: 'انتهى دوام اليوم',
+    week: 'أيام الإجازة، انقر لتغييرها',
+    isOff: (driver, day) => `${q(driver)} في إجازة ${day}`,
+    isIn: (driver, day) => `${q(driver)} يعمل ${day}`,
+    name: 'الاسم، مثل Van 12',
+    capacity: 'الحمولة القصوى بالكيلوغرام',
+    nextService: 'الصيانة القادمة',
+    from: 'يبدأ العمل',
+    to: 'ينتهي العمل',
+  },
+
+  live: {
+    title: 'الخريطة المباشرة',
+    vehicles: 'المركبات',
+    moving: (n) =>
+      n === 0
+        ? 'لا توجد مركبة على الطريق'
+        : count(
+            n,
+            'مركبة واحدة على الطريق',
+            'مركبتان على الطريق',
+            'مركبات على الطريق',
+            'مركبة على الطريق',
+            'مركبة على الطريق',
+          ),
+    arrives: (to, minutes) => `إلى ${ar.place(to)}، ${minutes} د`,
+    heading: (to) => `إلى ${ar.place(to)}`,
+    door: (place) => `عند الباب في ${ar.place(place)}`,
+    free: 'لا طلب على الطريق',
+    silent: 'لا موقع بعد',
+    speed: (n) => `${n} كم/س`,
+    still: 'متوقفة',
+    waitingList: 'الطلبات المنتظرة',
+    waiting: (n) =>
+      n === 0
+        ? 'لا طلبات منتظرة'
+        : count(n, 'طلب واحد منتظر', 'طلبان منتظران', 'طلبات منتظرة', 'طلبًا منتظرًا', 'طلب منتظر'),
+    help: 'اسحب الطلب إلى مركبة. اضغط Shift واسحب على الخريطة لتحديد كل الطلبات في منطقة.',
+    calm: 'لكل طلبات اليوم سائق.',
+    selected: (n) => count(n, 'طلب واحد', 'طلبان', 'طلبات', 'طلبًا', 'طلب'),
+    zoom: 'التكبير',
+    closer: 'تكبير',
+    further: 'تصغير',
+    city: 'المدينة كلها',
+    live: 'مباشر',
+    ago: (minutes) => `قبل ${minutes} د`,
+    time: 'نظرة إلى الوراء',
+    timeHelp: 'اسحب للرجوع حتى ساعة، وانقر مرتين للعودة إلى المباشر',
+    simulated: 'مركبات تجريبية',
+  },
+
   nav: {
     label: 'الرئيسية',
     today: 'اليوم',
+    drive: 'يومي',
+    fleet: 'الأسطول',
+    routes: 'المسارات',
+    problems: 'المشكلات',
+    map: 'الخريطة المباشرة',
     board: 'لوحة التوزيع',
     orders: 'الطلبات',
     companies: 'الشركات',
@@ -575,7 +961,7 @@ const ar: Text = {
     day: 'نهار',
     night: 'ليل',
     roadHelp: 'اضغط على الشاحنة أو اسحبها لاختيار شاشة فاتحة أو داكنة',
-    cityHelp: 'انقر على مبنى لإرسال توصيلة إليه. اسحب لتنظر حولك.',
+    cityHelp: 'انقر على مبنى أو العجلة الكبيرة أو المنطاد. اسحب لتنظر حولك.',
   },
 
   lists: {
@@ -649,6 +1035,10 @@ const ar: Text = {
     },
     sure: 'لا يمكن إعادة فتح الطلب بعد إلغائه. هل تريد إلغاءه؟',
     keep: 'الاحتفاظ بالطلب',
+    toDrive: 'فتح في يومي',
+    receivedBy: (name) => `استلمه ${q(name)}`,
+    signature: 'التوقيع',
+    photo: 'صورة من الباب',
     event: {
       created: 'أُنشئ الطلب',
       edited: 'تغيّرت التفاصيل',
@@ -659,6 +1049,7 @@ const ar: Text = {
       delivered: 'تم التسليم',
       held: 'أُوقف',
       cancelled: 'أُلغي',
+      handed: 'أُحيلت المشكلة',
     },
   },
 
@@ -689,10 +1080,7 @@ const ar: Text = {
     role: 'الدور',
     email: 'البريد الإلكتروني',
     open: 'يمكنه تسجيل الدخول',
-    vehicle: 'المركبة، مثل Van 12',
-    capacity: 'الحمولة القصوى بالكيلوغرام',
-    from: 'يبدأ العمل',
-    to: 'ينتهي العمل',
+    fleet: 'المركبة وساعات العمل والإجازات',
   },
 };
 

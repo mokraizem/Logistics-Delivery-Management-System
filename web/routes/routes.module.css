@@ -1,0 +1,573 @@
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto auto auto minmax(260px, 1fr);
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  padding: var(--s4) var(--s6) var(--s2);
+}
+
+.top h1 {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 650;
+}
+
+.top > div {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.top input {
+  height: 32px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--surface);
+}
+
+.top p {
+  color: var(--ink-2);
+}
+
+.top [role="status"] {
+  flex: 1;
+  color: var(--ink);
+  text-align: right;
+}
+
+.top [role="status"][data-problem] {
+  color: var(--problem);
+}
+
+.page button:disabled {
+  color: var(--ink-2);
+  opacity: 0.6;
+}
+
+/* ---- Drivers ---- */
+
+.drivers {
+  display: flex;
+  gap: var(--s1);
+  padding: var(--s1) var(--s5) var(--s3);
+  overflow-x: auto;
+  outline: none;
+}
+
+.driver {
+  flex: none;
+  display: grid;
+  min-width: 124px;
+  min-height: 62px;
+  align-content: start;
+  padding: var(--s1) var(--s3);
+  border-radius: 12px;
+  cursor: pointer;
+  outline: none;
+}
+
+.driver:hover {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+
+.driver[data-open] {
+  background: var(--surface);
+}
+
+.driver:is([data-focus-visible], [data-drop-target]) {
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+
+.driver b {
+  font-weight: 600;
+}
+
+.driver span {
+  color: var(--ink-2);
+}
+
+.driver em {
+  color: var(--action);
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* ---- The motorway ---- */
+
+.motorway {
+  min-height: 272px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(var(--sky-high), var(--sky-low) 74%);
+}
+
+.city {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 44px;
+  opacity: 0.9;
+  zoom: 1.4;
+}
+
+.sun {
+  position: absolute;
+  z-index: -2;
+  top: 30px;
+  right: 18%;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow:
+    0 0 0 8px color-mix(in srgb, var(--sun) 28%, transparent),
+    0 0 50px 12px color-mix(in srgb, var(--sun) 40%, transparent);
+}
+
+.strip {
+  position: relative;
+  display: flex;
+  height: 272px;
+  overflow: auto hidden;
+}
+
+/* Sand, then the road with its lane marks, as long as the trip. */
+.strip::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 62px;
+  background:
+    repeating-linear-gradient(90deg, #f3f3ee 0 26px, transparent 26px 58px) 0 40px / 100% 3px
+    no-repeat,
+    linear-gradient(var(--sand) 18px, #e8e8e2 18px 20px, var(--asphalt) 20px);
+}
+
+.strip [role="grid"] {
+  flex: none;
+  display: flex;
+  min-width: 90px;
+  outline: none;
+}
+
+.strip [role="grid"][data-drop-target] {
+  background: color-mix(in srgb, var(--action) 18%, transparent);
+}
+
+.strip [role="grid"][data-empty] {
+  flex: 1;
+  place-items: center;
+  padding: 0 var(--s6) 90px;
+}
+
+.stop,
+.start {
+  position: relative;
+  flex: none;
+  height: 226px;
+  padding: var(--s4) 0 0 58px;
+  outline: none;
+}
+
+.start {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  padding: 0 0 var(--s2) var(--s6);
+}
+
+.start[data-end] {
+  padding: 0 var(--s8) var(--s2) 58px;
+}
+
+.start > b {
+  position: relative;
+  padding: var(--s1) var(--s3);
+  border-radius: 6px;
+  background: light-dark(#ffffff, #dfe3ea);
+  color: #1c1d1f;
+  font-weight: 650;
+}
+
+.start > span {
+  margin-top: 2px;
+  padding: 0 var(--s2);
+  border-radius: 6px;
+  background: var(--glass);
+}
+
+.start > div {
+  display: flex;
+  gap: 2px;
+  min-height: 24px;
+}
+
+.page.page .start button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+/* Minutes of driving, painted between two signs. */
+.leg {
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  width: 58px;
+  color: var(--ink);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* A blue sign of a Dubai motorway: white edge, two posts. */
+.sign {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  gap: 1px var(--s3);
+  width: 214px;
+  height: 130px;
+  padding: 10px var(--s3) var(--s2);
+  border-radius: 10px;
+  background: light-dark(#1c4fa8, #1d468f);
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 2px light-dark(#1c4fa8, #1d468f),
+    inset 0 0 0 4px rgb(255 255 255 / 0.9);
+  cursor: grab;
+  transition: translate 160ms;
+}
+
+.sign::before,
+.sign::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  width: 6px;
+  height: 80px;
+  background: light-dark(#8f979f, #59626e);
+}
+
+.sign::before {
+  left: 32px;
+}
+
+.sign::after {
+  right: 32px;
+}
+
+.stop:is(:hover, [data-lit]) .sign {
+  translate: 0 -4px;
+}
+
+.stop[data-focus-visible] .sign {
+  outline: 3px solid var(--action);
+  outline-offset: 3px;
+}
+
+.stop[data-dragging] {
+  opacity: 0.4;
+}
+
+.sign b,
+.sign time {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+}
+
+.sign b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sign time[data-late] {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: #ffd84d;
+  color: #1c1d1f;
+}
+
+.stop[data-locked] .sign time {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sign > :is(bdi, span, em) {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sign em {
+  font-style: normal;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.stop:is(:hover, [data-focus-visible], [data-lit]) .sign em {
+  opacity: 1;
+}
+
+.sign > div {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  margin: 2px -4px 0;
+}
+
+.page.page .sign > div button {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 28px;
+  padding: 0 6px;
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+
+.page.page .sign > div button:hover {
+  background: #fff;
+  color: #1c4fa8;
+}
+
+.sign svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+
+.sign svg path:last-child {
+  fill: currentColor;
+}
+
+/* The whole sign is the handle; this one is for the keyboard. */
+.sign button[slot] {
+  position: absolute;
+  inset: 0 0 42px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: grab;
+}
+
+.gap {
+  align-self: start;
+  flex: none;
+  width: 0;
+  outline: none;
+}
+
+.gap[data-drop-target] {
+  width: 6px;
+  height: 180px;
+  margin: 8px -3px 0;
+  border-radius: 3px;
+  background: #f6d94a;
+}
+
+.page.page .van {
+  position: absolute;
+  bottom: 14px;
+  left: 20px;
+  width: 72px;
+  height: 36px;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* ---- What it costs, and what is left ---- */
+
+.sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2) var(--s5);
+  min-height: 52px;
+  padding: var(--s2) var(--s6);
+  background: var(--surface);
+}
+
+.sum p:first-child {
+  font-weight: 600;
+}
+
+.under {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-row: -2;
+  min-height: 0;
+}
+
+.pin {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 0;
+  height: 0;
+}
+
+.page.page .pin button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-top: -13px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 7px;
+  background: #1c4fa8;
+  color: #fff;
+  font-weight: 700;
+}
+
+.page.page .pin:is([data-lit], :hover) button {
+  scale: 1.3;
+  background: #f6d94a;
+  color: #1c1d1f;
+}
+
+.pin span {
+  color: var(--ink);
+  font-weight: 550;
+  white-space: nowrap;
+  paint-order: stroke;
+  -webkit-text-stroke: 3px var(--ground);
+  pointer-events: none;
+}
+
+.waiting {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  background: var(--surface);
+}
+
+.waiting h2 {
+  padding: var(--s4) var(--s5) var(--s1);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 650;
+}
+
+.waiting h2 span,
+.waiting p,
+.slip bdi {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.waiting [role="grid"] {
+  padding: var(--s1) var(--s3) var(--s4);
+  overflow: auto;
+  outline: none;
+}
+
+.waiting [role="grid"][data-drop-target] {
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+
+.waiting p {
+  padding: var(--s2);
+}
+
+.slip {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+  padding: 6px var(--s2);
+  border-radius: 12px;
+  cursor: grab;
+  outline: none;
+}
+
+.slip:hover {
+  background: var(--ground);
+}
+
+.slip[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+
+.slip > div,
+.slip div div {
+  min-width: 0;
+}
+
+.slip b,
+.slip bdi {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.slip b {
+  font-weight: 600;
+}
+
+.slip button[slot] {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+}
+
+.page.page .slip button:not([slot]) {
+  background: var(--ground);
+}
+
+@media (max-width: 900px) {
+  .main {
+    grid-template-rows: auto auto auto auto auto;
+  }
+
+  .top {
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    padding: var(--s4) var(--s4) var(--s2);
+  }
+
+  .drivers {
+    padding-inline: var(--s2);
+  }
+
+  .under {
+    grid-template: 320px auto / minmax(0, 1fr);
+  }
+
+  .waiting [role="grid"] {
+    overflow: visible;
+  }
+
+  .page > .main:not(:last-child) {
+    display: none;
+  }
+}

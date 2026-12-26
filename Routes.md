@@ -1,0 +1,76 @@
+# Routes
+
+Every address of the app and where it leads. The app runs at `http://localhost:5173`.
+A page that your role may not open sends you to your own first page.
+
+## Pages
+
+```
+"/"             ->  "Sign in" for every role. Once signed in: the first page of your role
+"/companies"    ->  "Companies": registered companies, their plan and end date
+"/people"       ->  "People": employees and their roles
+"/today"        ->  "Today": what needs someone now, for the Operations Manager
+"/board"        ->  "Dispatch board": give orders to drivers and plan their hours
+"/routes"       ->  "Routes": the best order of stops for each driver
+"/problems"     ->  "Problems": late, held or unplanned orders, with a suggested fix
+"/map"          ->  "Live map": where the vehicles are now
+"/fleet"        ->  "Fleet": vehicles, workshop, shifts and days off
+"/orders"       ->  "Orders": the list of orders. Customers and drivers see only their own
+"/orders/48216" ->  "One order": details, stage and history (any order number)
+"/drive"        ->  "My day": the driver's stops of today
+"/drive/48216"  ->  "One stop": start, deliver with proof, or report a problem
+```
+
+## Who opens what
+
+The first page in each line is where that role lands after signing in.
+
+| Role | Pages |
+|---|---|
+| Super Admin | `/companies` |
+| Company Admin | `/orders`, `/problems`, `/board`, `/routes`, `/map`, `/fleet`, `/people` |
+| Operations Manager | `/today`, `/problems`, `/map`, `/board`, `/routes`, `/fleet`, `/orders` |
+| Dispatcher | `/board`, `/routes`, `/problems`, `/map`, `/fleet`, `/orders` |
+| Warehouse Manager | `/orders` |
+| Driver | `/drive`, `/orders` |
+| Customer | `/orders` |
+
+## API
+
+The pages talk to these. They answer only to someone who is signed in, except sign-in and health.
+
+```
+GET    "/api/health"                  ->  "Is the server running?"
+POST   "/api/auth/sign-in/email"      ->  "Sign in"
+POST   "/api/auth/sign-out"           ->  "Sign out"
+GET    "/api/me"                      ->  "Who am I, and what is my role?"
+
+GET    "/api/companies"               ->  "List the companies"
+POST   "/api/companies"               ->  "Register a company with its first admin"
+PATCH  "/api/companies/:id"           ->  "Change a company or its plan"
+GET    "/api/people"                  ->  "List the people of my company"
+POST   "/api/people"                  ->  "Add a person"
+PATCH  "/api/people/:id"              ->  "Change a person or their role"
+GET    "/api/team"                    ->  "Drivers and customers to choose from"
+
+GET    "/api/orders"                  ->  "List, search and sort orders"
+POST   "/api/orders"                  ->  "Create an order"
+GET    "/api/orders/:id"              ->  "One order with its history"
+PUT    "/api/orders/:id"              ->  "Edit an order"
+POST   "/api/orders/:id/stage"        ->  "Assign, start, deliver, hold or cancel"
+POST   "/api/orders/:id/handler"      ->  "Give a problem to a colleague"
+GET    "/api/orders/:id/photo/:event" ->  "The photo taken at the door"
+
+GET    "/api/board"                   ->  "Everything planned for one day"
+POST   "/api/board/plan"              ->  "Save changes to the plan"
+GET    "/api/fleet"                   ->  "Vehicles, shifts and days off"
+POST   "/api/vehicles"                ->  "Add a vehicle"
+PATCH  "/api/vehicles/:id"            ->  "Change a vehicle"
+POST   "/api/vehicles/:id/move"       ->  "Give a vehicle to a driver, the yard or the workshop"
+PATCH  "/api/drivers/:id/shift"       ->  "Change working hours"
+POST   "/api/drivers/:id/off"         ->  "Give or take back a day off"
+
+GET    "/api/my-day"                  ->  "The driver's stops of today"
+GET    "/api/positions"               ->  "Where the vehicles are"
+POST   "/api/positions"               ->  "The driver's phone sends its location"
+```

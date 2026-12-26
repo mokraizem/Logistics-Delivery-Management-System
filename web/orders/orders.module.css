@@ -7,11 +7,11 @@
 .main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   min-height: 0;
 }
 
-.main > header {
+.main header {
   display: flex;
   align-items: center;
   gap: var(--s4);
@@ -85,58 +85,11 @@
   flex: none;
 }
 
-/* ---- Stage filter ---- */
-
-.stages {
-  position: relative;
-  display: flex;
-  min-width: 0;
-  gap: var(--s1);
-  margin: 0;
-  padding: 6px var(--s6) 0;
-  border: 0;
-  overflow: auto hidden;
-}
-
-.stages legend {
-  position: absolute;
-  clip-path: inset(50%);
-}
-
-/* Colored tabs of a card index. The chosen one stands up, and its color runs along the table. */
-.page .stages button {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 36px;
-  padding: 0 var(--s3);
-  border-radius: 10px 10px 0 0;
-  background: var(--paper, var(--surface));
-  translate: 0 6px;
-  scale: 1;
-  transition: translate 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.page .stages button:hover {
-  background: var(--paper, var(--surface));
-  translate: 0 2px;
-}
-
-.page .stages button[aria-pressed="true"] {
-  font-weight: 700;
-  translate: 0 0;
-}
-
-.stages button:focus-visible {
-  outline-offset: -3px;
-}
-
 .page button > svg {
   flex: none;
 }
 
-/* The edge of the chosen tab, along the table. */
+/* The edge of the quay, in the color of the chosen stage. */
 .main hr {
   position: relative;
   height: 4px;
@@ -609,18 +562,22 @@
 }
 
 @media (max-width: 700px) {
-  .main > header {
+  .main header {
     flex-wrap: wrap;
     gap: var(--s3);
     padding-inline: var(--s4);
   }
 
-  .main [role="status"]:empty {
-    display: none;
+  .main header input {
+    flex: 1 1 160px;
   }
 
-  .stages {
-    padding-inline: var(--s3);
+  .main header h1 {
+    flex: 1 0 100%;
+  }
+
+  .main [role="status"]:empty {
+    display: none;
   }
 
   .table :is(.town, .day) span {
@@ -634,7 +591,40 @@
     width: auto;
   }
 
-  .page .order :is(button, input, select) {
+  .page .order :is(button, input, select, .actions a) {
     height: 44px;
   }
+}
+
+/* What the driver brought back from the door. */
+.order li img {
+  display: block;
+  max-width: 100%;
+  max-height: 180px;
+  margin-top: var(--s1);
+  border-radius: 10px;
+}
+
+.signature {
+  width: 200px;
+  margin-top: var(--s1);
+  border-radius: 8px;
+  background: var(--copy-yellow);
+  fill: none;
+  stroke: light-dark(#1c4fa8, #cfe0ff);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.page .order .actions a[data-main] {
+  display: grid;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 var(--s3);
+  border-radius: var(--r-control);
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 550;
+  text-decoration: none;
 }

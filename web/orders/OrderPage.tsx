@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import * as m from 'motion/react-m';
 import { type ReactNode, useState } from 'react';
 import { today } from '../../shared/api.ts';
@@ -8,6 +9,7 @@ import {
   type OrderDetails,
   type OrderEvent,
   type SavedOrder,
+  SHEET,
   type Stage,
   type Team,
 } from '../../shared/orders.ts';
@@ -18,6 +20,7 @@ import { Mark } from '../board/Slip.tsx';
 import { useText } from '../lang.tsx';
 import { minutesOf } from './minutes.ts';
 import css from './orders.module.css';
+import { Way } from './Way.tsx';
 
 type Props = { id: string; team?: Team; onOpen: (id?: string) => void };
 
@@ -116,7 +119,7 @@ export function OrderPage({ id, team, onOpen }: Props) {
             )}
           </dd>
         </dl>
-        {o.hold && <p className={css.why}>{o.hold}</p>}
+        {o.hold && <p className={css.why}>{text.hold(o.hold)}</p>}
         {asking ? (
           <Ask
             what={asking}
@@ -128,7 +131,13 @@ export function OrderPage({ id, team, onOpen }: Props) {
           />
         ) : (
           <div className={css.actions}>
-            {nextStages(role, o.stage).map((to, i) => (
+            {/* A driver delivers with proof, and that is asked for on their own screen. */}
+            {role === 'driver' && nextStages(role, o.stage).length > 0 && o.day === today() && (
+              <Link to="/drive/$id" params={{ id }} data-main>
+                {t.toDrive}
+              </Link>
+            )}
+            {(role === 'driver' ? [] : nextStages(role, o.stage)).map((to, i) => (
               <button
                 key={to}
                 type="button"
@@ -182,6 +191,7 @@ export function OrderPage({ id, team, onOpen }: Props) {
           {text.panel.close}
         </button>
       </header>
+      {o && <Way stage={o.stage} />}
       {content}
     </m.aside>
   );
@@ -444,7 +454,30 @@ function History({ events }: { events: OrderEvent[] }) {
         {events.map((e) => (
           <li key={e.at + e.what} data-stage={e.what}>
             <b>{t.event[e.what]}</b>
-            {e.note && <bdi>{e.note}</bdi>}
+            {e.note && (
+              <bdi>
+                {e.what === 'delivered'
+                  ? t.receivedBy(e.note)
+                  : e.what === 'held'
+                    ? text.hold(e.note)
+                    : e.note}
+              </bdi>
+            )}
+            {e.signature && (
+              <svg
+                className={css.signature}
+                viewBox={`0 0 ${SHEET.width} ${SHEET.height}`}
+                role="img"
+                aria-label={t.signature}
+              >
+                <path d={e.signature} />
+              </svg>
+            )}
+            {e.photo && (
+              <a href={e.photo} target="_blank" rel="noreferrer">
+                <img src={e.photo} alt={t.photo} loading="lazy" />
+              </a>
+            )}
             <small>
               {when.format(new Date(e.at))} <bdi>{e.who}</bdi>
             </small>

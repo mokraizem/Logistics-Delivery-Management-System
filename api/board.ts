@@ -2,19 +2,19 @@ import { and, asc, eq, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { today } from '../shared/api.ts';
-import { type BoardDay, isPlanner } from '../shared/orders.ts';
+import { type BoardDay, isPlanner, PLANNERS } from '../shared/orders.ts';
 import { canMove, clock, type Driver, judge, type Order } from '../web/board/plan.ts';
 import { insider, Refused } from './auth.ts';
 import { nowOn } from './clock.ts';
 import { inCompany, type Tx } from './db.ts';
 import { PlanChanges } from './forms.ts';
-import { order, orderEvent, user } from './schema.ts';
+import { dayOff, order, orderEvent, user, vehicle } from './schema.ts';
 
 /** One person plans at a time in a company, so two plans cannot both take the same hour. */
 export const planning = (tx: Tx, companyId: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtext(${companyId}))`);
 
-const columns = {
+export const orderColumns = {
   id: order.id,
   customer: order.customer,
   town: order.town,
@@ -27,23 +27,31 @@ const columns = {
   driver: order.driverId,
   start: order.start,
   hold: order.hold,
+  handler: order.handlerId,
 };
 
 export async function ordersOn(tx: Tx, day: string): Promise<Order[]> {
   return tx
-    .select(columns)
+    .select(orderColumns)
     .from(order)
     .where(and(eq(order.day, day), ne(order.stage, 'cancelled')))
     .orderBy(order.id);
 }
 
 /** Drivers who can work, and any who still have orders on these days. */
-export async function driversFor(tx: Tx, orders: Order[]): Promise<Driver[]> {
+export async function driversFor(tx: Tx, orders: Order[], day: string): Promise<Driver[]> {
   const busy = [...new Set(orders.flatMap((o) => o.driver ?? []))];
-  const { id, name, vehicle, capacity, shiftFrom, shiftTo } = user;
+  const { id, name, shiftFrom, shiftTo } = user;
   return tx
-    .select({ id, name, vehicle, capacity, from: shiftFrom, to: shiftTo })
+    .select({
+      ...{ id, name, from: shiftFrom, to: shiftTo },
+      vehicle: sql<string>`coalesce(${vehicle.name}, '')`,
+      capacity: sql<number>`coalesce(${vehicle.capacity}, 0)`,
+      off: sql<boolean>`${dayOff.day} is not null`,
+    })
     .from(user)
+    .leftJoin(vehicle, eq(vehicle.driverId, id))
+    .leftJoin(dayOff, and(eq(dayOff.driverId, id), eq(dayOff.day, day)))
     .where(or(and(eq(user.role, 'driver'), eq(user.active, true)), inArray(id, busy)))
     .orderBy(name);
 }
@@ -58,7 +66,7 @@ export function boardRoutes(server: FastifyInstance) {
       const overdue =
         day === today()
           ? await tx
-              .select({ ...columns, day: order.day })
+              .select({ ...orderColumns, day: order.day })
               .from(order)
               .where(
                 and(
@@ -74,7 +82,12 @@ export function boardRoutes(server: FastifyInstance) {
         day,
         now: nowOn(day),
         demo: demo && day === today(),
-        drivers: await driversFor(tx, orders),
+        drivers: await driversFor(tx, orders, day),
+        planners: await tx
+          .select({ id: user.id, name: user.name })
+          .from(user)
+          .where(and(inArray(user.role, PLANNERS), eq(user.active, true)))
+          .orderBy(user.name),
         orders,
         overdue,
       };
@@ -105,7 +118,7 @@ export function boardRoutes(server: FastifyInstance) {
       }
 
       const orders = [...after.values()];
-      const drivers = await driversFor(tx, orders);
+      const drivers = await driversFor(tx, orders, day);
       const now = nowOn(day);
       for (const driver of new Set(changes.flatMap((c) => c.to.driver ?? []))) {
         const slots = changes

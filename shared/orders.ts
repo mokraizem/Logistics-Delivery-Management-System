@@ -14,13 +14,23 @@ export const EVENTS = [
   'delivered',
   'held',
   'cancelled',
+  'handed',
 ] as const;
 export type OrderEvent = {
   at: string;
   who: string;
   what: (typeof EVENTS)[number];
   note: string | null;
+  /** The strokes of a signature, on a sheet as large as SHEET. */
+  signature: string | null;
+  /** Where to load the photo that was taken at the door. */
+  photo: string | null;
 };
+export const SHEET = { width: 320, height: 120 };
+
+/** What usually goes wrong at the door. Saved as these words, shown in the reader's language. */
+export const REASONS = ['nobody_home', 'wrong_address', 'refused', 'damaged', 'no_access'] as const;
+export type Reason = (typeof REASONS)[number];
 
 export type OrderDetails = {
   customer: string;
@@ -53,15 +63,33 @@ export type BoardDay = {
   now: number;
   demo: boolean;
   drivers: Driver[];
+  /** Everyone who can take care of a problem. */
+  planners: Member[];
   orders: Order[];
   /** Orders of earlier days that nobody finished. Only for today. */
   overdue: (Order & { day: string })[];
 };
+/** The orders a driver carries today, in the order they are planned. */
+export type MyDay = {
+  now: number;
+  vehicle: string;
+  stops: SavedOrder[];
+};
+/** Where vehicles were, oldest first. Times in milliseconds, by the server's clock. */
+export type Position = { driver: string; at: number; lon: number; lat: number; kmh: number };
+export type Positions = { now: number; simulated: boolean; points: Position[] };
 type Member = { id: string; name: string };
+/** `counts` holds how many orders match in every stage, also the ones the filter hides. */
+export type OrderList = {
+  orders: SavedOrder[];
+  more: boolean;
+  counts: Partial<Record<Stage, number>>;
+};
+
 /** `open` counts the orders a driver still has to deliver. */
 export type Team = { drivers: (Member & { open: number })[]; customers: Member[] };
 
-const PLANNERS: Role[] = ['company_admin', 'operations_manager', 'dispatcher'];
+export const PLANNERS: Role[] = ['company_admin', 'operations_manager', 'dispatcher'];
 export const isPlanner = (role: Role) => PLANNERS.includes(role);
 export const canCreate = (role: Role) => isPlanner(role) || role === 'customer';
 /** Once goods are on the road, the paper that travels with them no longer changes. */

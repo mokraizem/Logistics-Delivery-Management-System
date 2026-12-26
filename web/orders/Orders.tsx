@@ -6,18 +6,21 @@ import {
   canCreate,
   isPlanner,
   nextStages,
+  type OrderList,
   type SavedOrder,
-  STAGES,
   type Stage,
   type Team,
 } from '../../shared/orders.ts';
 import { api, problemOf, queries, useMe } from '../api.ts';
-import { Mark } from '../board/Slip.tsx';
+
 import { useText } from '../lang.tsx';
 import type { Note } from '../lists/Lists.tsx';
+import { Skyline } from '../scene/Scene.tsx';
 import { OrderPage } from './OrderPage.tsx';
 import { OrderTable } from './OrderTable.tsx';
 import css from './orders.module.css';
+import { Port } from './Port.tsx';
+import port from './port.module.css';
 
 // The table shares out its width among the columns it is given, so CSS alone cannot hide them.
 const phone = matchMedia('(max-width: 700px)');
@@ -55,7 +58,7 @@ export function Orders() {
   }).toString();
   const { data, error } = useQuery({
     queryKey: ['orders', 'list', search],
-    queryFn: () => api<{ orders: SavedOrder[]; more: boolean }>(`orders?${search}`),
+    queryFn: () => api<OrderList>(`orders?${search}`),
     placeholderData: keepPreviousData,
     refetchInterval: 30_000,
   });
@@ -97,47 +100,40 @@ export function Orders() {
   return (
     <main className={css.page}>
       <div className={css.main}>
-        <header>
-          <h1>{t.title}</h1>
-          <input
-            type="search"
-            aria-label={t.find}
-            placeholder={t.findHint}
-            value={find}
-            onChange={(e) => setFind(e.target.value)}
-          />
-          <p role="status" data-problem={error || note?.problem || undefined}>
-            {error ? text.problem[problemOf(error)] : (note?.text ?? (data?.more && t.more))}
-          </p>
-          {note?.undo && (
-            <button type="button" onClick={note.undo}>
-              {text.lists.undo}
-            </button>
-          )}
-          {canCreate(role) && (
-            <button type="button" data-main onClick={() => show('new')}>
-              {role === 'customer' ? t.request : t.add}
-            </button>
-          )}
-        </header>
-        <fieldset className={css.stages}>
-          <legend>{t.stages}</legend>
-          <button type="button" aria-pressed={stage === null} onClick={() => setStage(null)}>
-            {t.all}
-          </button>
-          {STAGES.map((s) => (
-            <button
-              key={s}
-              type="button"
-              data-stage={s}
-              aria-pressed={stage === s}
-              onClick={() => setStage(stage === s ? null : s)}
-            >
-              <Mark stage={s} />
-              {text.stage[s]}
-            </button>
-          ))}
-        </fieldset>
+        <div className={port.scene}>
+          <div className={port.back} aria-hidden="true">
+            <i className={port.sun} />
+            <Skyline />
+          </div>
+          <svg className={port.dhow} width="34" height="30" aria-hidden="true">
+            <path d="M2 22h28l3-4-4 10H5z" />
+            <path d="M5 20Q14 10 20 1l7 18z" />
+          </svg>
+          <header>
+            <h1>{t.title}</h1>
+            <input
+              type="search"
+              aria-label={t.find}
+              placeholder={t.findHint}
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+            />
+            <p role="status" data-problem={error || note?.problem || undefined}>
+              {error ? text.problem[problemOf(error)] : (note?.text ?? (data?.more && t.more))}
+            </p>
+            {note?.undo && (
+              <button type="button" onClick={note.undo}>
+                {text.lists.undo}
+              </button>
+            )}
+            {canCreate(role) && (
+              <button type="button" data-main onClick={() => show('new')}>
+                {role === 'customer' ? t.request : t.add}
+              </button>
+            )}
+          </header>
+          <Port counts={data?.counts ?? {}} stage={stage} onStage={setStage} />
+        </div>
         <hr data-stage={stage ?? undefined} />
         <OrderTable
           orders={useDeferredValue(orders)}

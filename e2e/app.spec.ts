@@ -79,6 +79,7 @@ test.describe('Company Admin', () => {
     await expect(page.getByRole('status')).toHaveText(`${name} added`);
 
     const row = page.getByRole('grid', { name: 'Driver' }).getByRole('row', { name });
+    await row.scrollIntoViewIfNeeded();
     await row.click();
     await page.getByLabel('Can sign in').uncheck();
     await page.getByRole('button', { name: 'Save' }).click();

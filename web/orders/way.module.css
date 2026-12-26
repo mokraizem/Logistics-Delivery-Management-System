@@ -1,0 +1,130 @@
+.way {
+  position: relative;
+  isolation: isolate;
+  height: 100px;
+  overflow: hidden;
+  background: linear-gradient(
+    var(--sky-mid),
+    var(--sky-low) 74px,
+    var(--sand) 0,
+    var(--sand) 80px,
+    var(--asphalt) 0
+  );
+}
+
+.way > * {
+  position: absolute;
+}
+
+.city {
+  z-index: -1;
+  bottom: 26px;
+  left: -430px;
+  width: 1200px;
+  opacity: 0.85;
+}
+
+/* The van drives behind the depot's wall and comes out of its last door. */
+.depot {
+  left: -46px;
+  bottom: 22px;
+  z-index: 2;
+}
+
+.depot path {
+  fill: light-dark(#f4f5f3, #7f8894);
+}
+
+.depot path:nth-child(2) {
+  fill: #1c4fa8;
+}
+
+.depot path:nth-child(3) {
+  fill: light-dark(#8d959d, #3a4150);
+}
+
+.home {
+  right: 8px;
+  bottom: 22px;
+}
+
+.home path {
+  fill: light-dark(#ebe5d9, #56627a);
+}
+
+.home path:nth-child(2) {
+  fill: light-dark(#b9714c, #7b4e3a);
+}
+
+.home path:nth-child(3) {
+  fill: light-dark(#5b6b78, #2a374b);
+}
+
+.home path:nth-child(4) {
+  fill: light-dark(#a9bac6, #2a374b);
+  transition: fill 600ms 1.4s;
+}
+
+.way path.lines {
+  fill: none;
+  stroke: rgb(20 40 66 / 0.24);
+}
+
+.way path.trim {
+  fill: light-dark(#7d8b97, #aab4c2);
+}
+
+.way path.plant {
+  fill: light-dark(#5d8c56, #3a5a4a);
+}
+
+/* Somebody is home when it arrives. */
+.way[data-at="delivered"] .home path:nth-child(4) {
+  fill: light-dark(#f6d94a, #ffd48a);
+}
+
+.barrier {
+  left: calc(44% + 62px);
+  bottom: 12px;
+  stroke: light-dark(#33404d, #11151b);
+  stroke-width: 3;
+}
+
+.barrier path:nth-child(2) {
+  fill: #fff;
+  stroke: none;
+}
+
+.barrier path:nth-child(3) {
+  fill: var(--problem);
+  stroke: none;
+}
+
+.way > div {
+  left: 50px;
+  right: 26px;
+  bottom: 8px;
+  height: 30px;
+}
+
+.way > div::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto -60px -4px;
+  height: 2px;
+  background: repeating-linear-gradient(90deg, #fff 0 14px, transparent 0 28px);
+}
+
+.way.way.way button {
+  position: absolute;
+  bottom: 0;
+  height: 30px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.way[data-at="cancelled"] button {
+  opacity: 0.45;
+}

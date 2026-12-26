@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { drivers, NOW, orders } from './demo.ts';
-import { type Driver, firstFree, judge, needs, place, slotsFor, whereAt } from './plan.ts';
+import { bestFix, type Driver, firstFree, judge, needs, place, slotsFor, whereAt } from './plan.ts';
 
 const driver = (id: string) => drivers.find((d) => d.id === id) as Driver;
 const problem = (id: number, start: number, d: string) =>
@@ -56,7 +56,7 @@ test('the first free slot is one the board accepts', () => {
 
 test('follows a driver through the day', () => {
   const at = (time: number) => whereAt(orders, driver('d6'), time);
-  assert.deepEqual(at(10 * 60), { kind: 'here', place: 'Al Quoz', until: 11 * 60 });
+  assert.deepEqual(at(10 * 60), { kind: 'here', place: 'Al Quoz', until: 11 * 60 + 10 });
   const road = at(11 * 60 + 20);
   assert.ok(road.kind === 'driving' && road.to === 'Bur Dubai' && road.share > 0 && road.share < 1);
   const door = at(11 * 60 + 30);
@@ -82,4 +82,16 @@ test('lists what needs a person, worst first', () => {
   const later = at(13 * 60 + 30);
   assert.equal(later[0], '48203 late');
   assert.ok(later.includes('48216 late') && later.includes('48217 not_left'));
+});
+
+test('the suggested driver is the first who fits without a warning', () => {
+  const best = bestFix(orders, 48221, drivers, NOW);
+  assert.ok(best?.clean);
+  assert.equal(judge(orders, [{ id: 48221, start: best.start }], best.driver, NOW).problem, null);
+  for (const d of drivers) {
+    const start = firstFree(orders, 48221, d, NOW);
+    if (start === null || start >= best.start) continue;
+    assert.ok(judge(orders, [{ id: 48221, start }], d, NOW).warnings.length);
+  }
+  assert.equal(bestFix(orders, 48221, [], NOW), null);
 });

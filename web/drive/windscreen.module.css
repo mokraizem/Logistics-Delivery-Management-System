@@ -1,0 +1,312 @@
+.cab {
+  --horizon: 47%;
+  position: relative;
+  isolation: isolate;
+  height: clamp(270px, 42dvh, 400px);
+  overflow: hidden;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+
+.cab:active {
+  cursor: grabbing;
+}
+
+/* Outside: sky down to the horizon, then sand, with the road laid over it in depth. */
+.outside {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  perspective: 260px;
+  perspective-origin: 50% var(--horizon);
+  background: linear-gradient(
+    var(--sky-high),
+    var(--sky-low) var(--horizon),
+    var(--sand) 0,
+    color-mix(in srgb, var(--sand), var(--ink) 10%)
+  );
+}
+
+.sun {
+  position: absolute;
+  top: 14%;
+  right: 16%;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow:
+    0 0 0 8px color-mix(in srgb, var(--sun) 28%, transparent),
+    0 0 60px 16px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+
+.city {
+  position: absolute;
+  bottom: calc(100% - var(--horizon));
+  left: -120px;
+  right: -120px;
+}
+
+.world {
+  position: absolute;
+  top: var(--horizon);
+  left: 50%;
+  transform-style: preserve-3d;
+}
+
+.world > * {
+  position: absolute;
+}
+
+/* Lies flat, 84 pixels below the eye, from far away to under the van. */
+.road {
+  top: 0;
+  left: -230px;
+  width: 460px;
+  height: 1850px;
+  overflow: hidden;
+  background: linear-gradient(90deg, #fff 6px, var(--asphalt) 0 calc(100% - 6px), #fff 0);
+  transform: translate3d(0, 84px, -1700px) rotateX(90deg);
+  transform-origin: 50% 0;
+}
+
+/* The road goes on to the horizon; too far away to see its lanes. */
+.distance {
+  top: 0;
+  left: -230px;
+  width: 460px;
+  height: 100px;
+  background: var(--asphalt);
+  transform: translate3d(0, 84px, -21600px) rotateX(90deg) scaleY(200);
+  transform-origin: 50% 0;
+}
+
+.road i {
+  position: absolute;
+  inset: -100px 0 0;
+  background:
+    repeating-linear-gradient(#fff 0 44px, transparent 0 100px) 33.300% 0 / 6px 100% no-repeat,
+    repeating-linear-gradient(#fff 0 44px, transparent 0 100px) 66.700% 0 / 6px 100% no-repeat;
+  animation: lanes 530ms linear infinite;
+}
+
+.world svg {
+  --x: 285px;
+  top: -86px;
+  left: -45px;
+  width: 90px;
+  height: 170px;
+  fill: light-dark(#5b6b62, #101a2b);
+  animation: pass 9s linear infinite;
+}
+
+.world svg[data-side="left"] {
+  --x: -285px;
+  --flip: -1;
+}
+
+.world svg:has(path[d^="M43"]) {
+  fill: light-dark(#87929c, #3c4a63);
+}
+
+/* The lamps themselves. */
+.world svg:has(path[d^="M43"]) path + path {
+  fill: light-dark(#dfe5e8, #ffe2a6);
+}
+
+.cab:not([data-moving]) :is(.road i, .world svg) {
+  animation-play-state: paused;
+}
+
+@keyframes lanes {
+  to {
+    transform: translateY(100px);
+  }
+}
+
+@keyframes pass {
+  from {
+    transform: translate3d(var(--x), 0, -1550px) scaleX(var(--flip, 1));
+  }
+  to {
+    transform: translate3d(var(--x), 0, 150px) scaleX(var(--flip, 1));
+  }
+}
+
+.flash {
+  position: absolute;
+  inset: var(--horizon) 0 0;
+  background: radial-gradient(60% 90% at 50% 100%, #fff6cf, transparent);
+  animation: flash 700ms both;
+}
+
+@keyframes flash {
+  0%,
+  45%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  65% {
+    opacity: 0.85;
+  }
+}
+
+/* The sign over the road. */
+.sign.sign {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 0 var(--s4);
+  width: fit-content;
+  min-width: 230px;
+  max-width: calc(100% - 32px);
+  margin: 0 auto;
+  padding: 10px var(--s5) 9px;
+  border: 2px solid #fff;
+  border-radius: 12px;
+  outline-offset: 3px;
+  background: light-dark(#1c4fa8, #17376f);
+  box-shadow: 0 0 0 3px light-dark(#1c4fa8, #17376f);
+  color: #fff;
+  text-align: left;
+}
+
+.sign svg {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sign b {
+  display: block;
+  font-size: 20px;
+  line-height: 25px;
+  font-weight: 650;
+}
+
+.sign small {
+  grid-column: 1 / -1;
+  margin-top: var(--s1);
+  padding-top: var(--s1);
+  border-top: 1px solid rgb(255 255 255 / 0.5);
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.dash {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 4vw, 56px);
+  height: 104px;
+}
+
+.hood {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: light-dark(#39424c, #14181f);
+}
+
+.dial {
+  flex: none;
+  width: 84px;
+  height: 84px;
+  margin-top: 17px;
+  fill: light-dark(#222931, #0b0e13);
+  color: #fff;
+}
+
+.dial > circle:first-of-type {
+  stroke: light-dark(#66717d, #3a4350);
+  stroke-width: 2;
+}
+
+.dial > path {
+  stroke: #c9d2da;
+  stroke-width: 2;
+}
+
+.dial g circle {
+  fill: none;
+}
+
+.dial g path,
+.dial > circle:last-of-type {
+  fill: #f6d94a;
+}
+
+.dial text {
+  fill: #fff;
+  font-size: 17px;
+  font-weight: 650;
+  text-anchor: middle;
+}
+
+.dial text + text {
+  fill: #c9d2da;
+  font-size: 10px;
+  font-weight: 400;
+}
+
+.wheel.wheel {
+  flex: none;
+  width: 164px;
+  height: 164px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: inherit;
+}
+
+.wheel svg {
+  display: block;
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.wheel circle {
+  stroke: light-dark(#14181d, #2b3441);
+  stroke-width: 14;
+}
+
+.wheel path {
+  fill: light-dark(#14181d, #2b3441);
+}
+
+.wheel rect {
+  fill: light-dark(#1f262e, #35404f);
+}
+
+.wheel path:last-child {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .road i,
+  .world svg {
+    animation-play-state: paused;
+  }
+
+  .flash {
+    animation: none;
+    opacity: 0;
+  }
+}

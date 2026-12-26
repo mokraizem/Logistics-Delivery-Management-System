@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Next:** the live map with simulated vehicles, then the exceptions screen.
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Next:** Phase 4, step 4, the 3D load planner.
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -76,7 +76,7 @@ The dispatch board is designed for the dispatcher first. Drivers mostly use a ph
 | Operations Manager | Dispatch board, orders. The first screen is **Today** (A1, section 8.4) with what needs someone now, so it does not match the Dispatcher's |
 | Dispatcher | Dispatch board, orders |
 | Warehouse Manager | Orders, to read only, until the warehouse screens in Phase 4b |
-| Driver | Orders they carry: start the drive, deliver, put on hold with a reason |
+| Driver | **My day** (A13, section 8.9): start the drive, deliver with proof, report a problem, share their location. Orders they carry, to read |
 | Customer | Orders linked to their account: request, change or cancel while waiting |
 
 ### What many companies means for the build
@@ -90,7 +90,7 @@ The dispatch board is designed for the dispatcher first. Drivers mostly use a ph
 `Draft > Confirmed > Assigned > Picked up > In transit > Out for delivery > Delivered`
 Side states: `On hold`, `Failed attempt`, `Returned`, `Cancelled`.
 
-**Built in Phase 2:** `Waiting > Assigned > On the road > Delivered`, with `On hold` and `Cancelled`. The other states arrive with the screens that need them (warehouse, proof of delivery). Which role may take which step is one table in `shared/orders.ts`; the API enforces it and the page draws its buttons from it. If two people change an order at once, the second is told and nothing is overwritten.
+**Built in Phase 2:** `Waiting > Assigned > On the road > Delivered`, with `On hold` and `Cancelled`. A failed attempt is an order on hold with the driver's reason. The other states arrive with the warehouse screens. Which role may take which step is one table in `shared/orders.ts`; the API enforces it and the page draws its buttons from it. If two people change an order at once, the second is told and nothing is overwritten.
 
 ### First version
 Companies, sign-in and the seven roles, orders, dispatch board, live map with simulated vehicles, route planning, load planner, drivers and vehicles, exceptions, public tracking, small public site.
@@ -128,14 +128,14 @@ Versions are the current stable releases, checked on the npm registry and contai
 | Drizzle ORM | 0.45.4 | Close to SQL, which spatial queries need. Database changes are plain SQL files in `api/migrations/`, run once each at start |
 | PostgreSQL + PostGIS | 18 + 3.6 | Orders and map geometry in one database |
 | Better Auth | 1.7.32 | Self-hosted sign-in and roles; its supported range includes this Drizzle version |
-| Server-Sent Events | built in | Vehicle positions flow one way, so WebSockets are not needed |
+| Asking every 5 seconds | built in | Vehicle positions need no open connection yet: each request brings only what is new. Server-Sent Events when many people watch at once |
 
 ### Maps and routing, all in containers
 | Choice | Version | Why this one |
 |---|---|---|
-| Protomaps PMTiles | pmtiles 4.5.0 | The whole regional map is one file we serve ourselves |
-| OSRM | 26.11.0 | Road distances and travel times |
-| VROOM | 1.15.0 | Assigns stops to vehicles in the best order |
+| Overture Maps data | release 2026-12-16 | OpenStreetMap roads, coast, parks and metro of Dubai as two files we serve ourselves (0.5 MB and 1 MB zipped), so no map server and no outside service. PMTiles only if we add a larger region |
+| OSRM (later) | 26.11.0 | Road distances and travel times, once orders have an exact address. Until then `shared/drive.json` holds them for the 18 areas (section 8.11) |
+| VROOM (later) | 1.15.0 | Spreads many stops over many vehicles. The order for one driver is found by the app itself (section 8.11) |
 
 ### Quality
 Node's built-in test runner for logic, Playwright 1.66.1 for mouse and keyboard flows, Biome 2.6.12 for lint and formatting, pnpm 12.31.0.
@@ -169,7 +169,6 @@ Node's built-in test runner for logic, Playwright 1.66.1 for mouse and keyboard 
 | `caddy` | `caddy:2-alpine`, serves the built site, map file and API proxy | production, from Phase 6 |
 | `osrm` | `ghcr.io/project-osrm/osrm-backend:26.11.0-debian` | from Phase 4 |
 | `vroom` | `ghcr.io/vroom-project/vroom-docker:v1.15.0` | from Phase 4 |
-| `sim` | same image as `api`, runs one script that generates vehicle positions | from Phase 3, development and demo |
 | `tools` | same image as `web`, for installing packages, lint, tests, migrations | on demand |
 | `e2e` | `mcr.microsoft.com/playwright:v1.66.1-noble`, real browser tests of the mouse and keyboard | on demand |
 
@@ -344,7 +343,7 @@ Measured on 26 December 2026 by bundling each published package with esbuild, mi
 | Lenis | 7 KB | scrolling pages only |
 | Three.js, WebGL renderer | 137 KB | when a 3D scene is about to be visible |
 | Three.js, WebGPU renderer | 230 KB | not used in version one |
-| MapLibre | 263 KB | map pages only |
+| MapLibre | 263 KB, plus 0.5 MB of map data | live map only |
 
 We start with the WebGL renderer: it is about 93 KB smaller, and our scenes are simple.
 
@@ -382,19 +381,18 @@ P1 loads as a still image first, then becomes interactive, so the page is fast.
 |---|---|---|---|---|---|---|
 | A0 Sign in (the main page until the public site exists) | Get in, and see what the product does | Sign in; press the van to drive to night or day; click a building to send it a delivery | A building lights up in the color of an assigned order | Turn the city back to the front | Drag the van to choose the hour; drag the city to look around | Three.js for the city, Motion for the van, sun and moon |
 | A1 Today | "What needs me now?" A ranked list of problems, then today's timeline | Open the problem beside the list | Show affected orders on the timeline | Open the full order | Drag a problem to a person; drag the time cursor | Motion, anime.js |
-| A2 Orders (built) | Find and open any order | Open beside the list; sort; filter by stage | Row lights up; later, preview route and last event | Later: edit the cell in place | Resize columns; drag a row to a driver or to nobody, with undo | React Aria for the drag, Motion for the panel |
+| A2 Orders (built) | Find and open any order | Open beside the list; sort; filter by stage at the port | Row lights up; later, preview route and last event | Later: edit the cell in place | Resize columns; drag a row to a driver or to nobody, with undo | React Aria for the drag, Motion for the panel |
 | A3 Order detail (built, map and documents later) | Whole story of one order | Take the next step, edit, call the customer; later, expand an event | Later: event highlights its point on the map | Later: edit a field | Later: reorder stops; drop files as documents | Motion now; anime.js and Lenis later |
 | A4 Dispatch board | Drivers as rows, hours as columns, map below | Select a job; pick a driver or an hour | Show travel time, conflicts and the driver's route | Open the job; fit a driver's shift to the screen | Move a job between drivers or times, or onto a van; stretch its end; drag the time; resize the map | Motion, anime.js |
 | A5 Live map | Where everything is | Follow a vehicle | Speed, next stop, arrival time | Zoom to the vehicle | Draw an area to select; drop an order on a vehicle; scrub back in time | MapLibre, anime.js, Motion |
-| A6 Route planner | Better stop order | Select a stop | Show the detour cost | Lock a stop in place | Reorder stops; pull the route line through another point | MapLibre, anime.js, Motion |
+| A6 Route planner | Better stop order | Select a stop | Show the detour cost | Lock a stop in place | Reorder stops, bring in a waiting order, hand a stop to another driver. (Pulling the route line through another point needs OSRM, later) | MapLibre, anime.js, Motion |
 | A7 Load planner | Fit goods in the vehicle, last out first in | Select a box | Order, weight, stop number | Rotate the box | Place boxes in 3D; turn the view | Three.js, Motion |
-| A8 Fleet | Vehicle condition and availability | Open a vehicle | Next service and current load | Edit details | Drag a vehicle to a maintenance day | Motion |
-| A9 Drivers | Shifts, hours, documents | Open a driver | Hours left today | Edit the shift | Stretch or move a shift; swap two drivers | Motion |
-| A10 Exceptions | Late, damaged, failed, on hold | Open with suggested fix | Show the cause chain | Assign to me | Drag between "New, Working, Solved" | Motion, anime.js |
+| A8 and A9 Fleet and drivers (built, one page) | Who drives what, when, and what is in the workshop | Open a vehicle or a driver; click a day to give it off | The van moves; a shift shows its hours | On a shift: open the driver | Drag a vehicle to a driver, the yard or the workshop, or swap two, with undo; stretch or move a shift, with undo | React Aria for the drag |
+| A10 Problems (built) | Who takes care of what goes wrong today | Open the order; take the suggested fix; take the problem | Lights the card and its van | Same as click | Drag a problem to a colleague or back to New, with undo | React Aria for the drag, Motion for the vans |
 | A14 Reports | Service level, cost, delay causes | Filter by a mark | Exact values | Open the underlying orders | Select a time range on the chart | anime.js, Lenis, GSAP for the pinned summary |
 | A11 Warehouse | What comes in, what goes out, what is in stock | Open a package | Show its shipment and dock time | Edit the count | Move packages between shelves, docks and warehouses | Motion, Three.js for the shelf view |
 | A12 My shipments (Customer) | Request, track, look back | Open a shipment | Show the last event | Repeat a past shipment | Drag an address onto pickup or drop-off | Motion, anime.js, Lenis |
-| A13 My day (Driver) | Next stop first | Open a stop | Show the note for the stop | Open directions | Reorder stops where allowed; drop a photo as proof | Motion |
+| A13 My day (Driver) (built) | Next stop first | Open a stop; flash the lights with the wheel | Show the goods of a stop | Open directions | Turn the wheel; sign; drop a photo as proof | Motion |
 | A16 Companies (Super Admin) | Companies and their subscriptions | Open a company to edit it | Row lights up | Same as click | Drag a company to another plan, with undo | React Aria for the drag, Motion for the panel |
 | A17 People (Company Admin) | Who works here, and as what | Open a person to edit them | Row lights up | Same as click | Drag a person to another role, with undo | React Aria for the drag, Motion for the panel |
 | A15 Settings | Zones, roles, working hours | Change a setting | Show who is affected | Rename in place | Reorder rules by priority; edit zone corners | Motion, MapLibre |
@@ -423,7 +421,7 @@ Orders are drawn as waybill slips with a tear-off stub, in the color of their st
 
 Each driver has a drawing of the vehicle, filled with that day's goods in stage colors and drawn to its weight limit. While a slip is dragged, every driver shows the first free time or "Does not fit", and the vehicle under the pointer shows how full it would be. A newly assigned slip gets its stage stamped on the stub.
 
-The map is a sketch from real coordinates of 18 Dubai areas with a rough coastline, not a road map. MapLibre replaces it in Phase 3. On phones the map is hidden.
+The map is a sketch from real coordinates of 18 Dubai areas with a rough coastline, not a road map. The live map (8.5) has the real roads. On phones the map is hidden.
 
 
 By keyboard: Enter opens, Space selects, Shift and arrows move, Ctrl+Z undoes, Escape cancels.
@@ -431,7 +429,7 @@ By keyboard: Enter opens, Space selects, Shift and arrows move, Ctrl+Z undoes, E
 
 **Saved plan (Phase 3).** The board shows the saved orders of one day, chosen by date. A change shows at once, is saved for everyone, and is written in the order's history. If someone else changed the same order first, nothing is overwritten and the board says so. Colleagues see a change within 15 seconds. The server repeats every check, so a plan that breaks a "refused" rule can never be saved. A driver needs a vehicle, set in People with its weight limit and working hours. Assigning from the orders list picks the first free time.
 
-Limits for now: Undo covers your own changes since you opened the page, and drive times are estimates until OSRM arrives in Phase 4.
+Limits for now: Undo covers your own changes since you opened the page, and drive times count from area to area (section 8.11).
 
 ### 8.4 Today as built (Phase 3)
 Left: orders that need someone, worst first: late, not started on time, on hold, left over from earlier days, without a driver, and planned with a conflict. Right: every driver, what they are doing, and their day as a line of stops.
@@ -447,16 +445,133 @@ Left: orders that need someone, worst first: late, not started on time, on hold,
 
 By keyboard: arrows move in the list, Enter opens, and the drag button of an order starts a move that the arrows and Enter finish. The time marker moves with the arrow keys.
 
-Later: handing a problem to a colleague comes with the exceptions screen, warehouse status with Phase 4b.
+An order that someone takes care of says who (see 8.8). Later: warehouse status with Phase 4b.
 
-**App style, 26 December 2026:** the top bar is the same blue motorway sign as the sign-in page; order stages are colored index tabs; an opened order is a waybill with a tear-off edge, a stamped stage and its number as a Code 39 barcode (read back correctly by a barcode reader); companies and people are slips in trays; pages drive in from the right.
+### 8.5 The live map as built (Phase 3)
+Real streets of Dubai, light and dark, with every vehicle where it was a few seconds ago, every order at its area in the color of its stage, and the waiting orders beside it.
 
-### 8.4 Signature moments
+| Mouse | Result |
+|---|---|
+| Hover a vehicle, in the list or on the map | Shows driver, next stop, minutes to arrival and speed; draws the road to that stop and the way already driven |
+| Click it | The map follows it |
+| Double click it | Follows from close by in 3D, with the road ahead pointing up |
+| Drag the map | Stops following |
+| Drag one or more waiting orders onto a vehicle, on the map or in the list | Plans them at the first free time, or says why not, with Undo |
+| Shift and drag on the map | Selects the waiting orders of that area, ready to drag together |
+| Click an order on the map; double click it | Opens it beside the map; opens its full page |
+| Drag the time bar | Looks back up to an hour; double click returns to live |
+| Wheel, plus, minus, "Whole city" | Zoom |
+
+By keyboard: the lists work with arrows and Enter, and drag and drop works with Enter on the drag button. Only the Company Admin, Operations Manager and Dispatcher see positions.
+
+**Simulated vehicles.** While the demo accounts are on, each driver with an order on the road drives real roads to it, waits three minutes at the door, and then starts the same trip again until someone marks the order delivered. The map says "Simulated vehicles". Positions are kept for two hours. Real positions come from the driver's phone (section 8.9); such a driver is not simulated while they arrive.
+
+**Limits for now:** one point per area, because orders have no exact map position yet, and turn restrictions are not in the routes. Both come with OSRM, once orders have exact addresses. The planned day on the board still uses its own sketch map. Updating the map data: three small scripts kept outside the repository, ask Claude.
+
+**App style, 26 December 2026:** the top bar is the same blue motorway sign as the sign-in page; an opened order is a waybill with a tear-off edge, a stamped stage and its number as a Code 39 barcode (read back correctly by a barcode reader); companies and people are slips in trays; pages drive in from the right. Every page is a place in the same city, see 8.7.
+
+### 8.6 Signature moments
 Only four places get a memorable animation; the rest stays quiet:
 0. **A0, built:** a 3D Dubai behind the sign-in sign. The van sets the hour: over six seconds the sun sets, windows and headlights come on, and a moon rises; back again brings the sun up. Deliveries use the real stage colors: yellow assigned, blue on the road, green delivered.
 1. **P1 / A7:** the trailer you can load yourself. The public opening uses the same 3D scene as the real tool.
 2. **P2:** the waybill travels with the parcel, and its colored copies separate at each handover.
 3. **A6:** after optimization, the old route redraws into the new one, so the saving is visible.
+
+### 8.7 One city, a different place on every page (built 26 December 2026)
+Mohammed asked for the main page's idea on every page, each in its own way. The rule: **every page is a place in the same Dubai, and what is drawn there is real data and a control.** Light is day with a sun, dark is night with a moon and lit windows.
+
+| Page | The place | What it shows | With the mouse |
+|---|---|---|---|
+| Main page | The whole city in 3D | Big wheel, dhows and a container ship on the Gulf, balloon, plane, birds, metro and its golden station, tower crane, container crane, road lamps, clouds; warning lights and headlights at night | Click a building for a delivery, the wheel to spin it, the balloon to let it rise; drag to look around; drag the van for the hour |
+| Orders | The container port | Every stage is a stack of containers, as high as it has orders; the ship carries all of them | Click a stack to filter, the ship for all; the crane drives there and lowers its hook |
+| Today | The sky over the city | The sun stands above the time shown, sets red at 17:45, and the moon follows | Pull the sun to look ahead; double click for now |
+| Dispatch board | The road from the depot | The hours are a road and the time is a van with the time on its side | Drag the van along the day |
+| Live map | The real city from above | 3,061 real buildings of 45 meters and more, as high as they are, under the same sky | Double click a vehicle to drive behind it |
+| Companies | A street with a district for every plan | A company is a tower with one lit window for each person; red when closed or ended; a building site where nobody is yet | Hover lights the tower and its slip; click opens |
+| People | A metro line with a station for every role | Everyone waits at their station | Hover or click someone and the train comes to their station |
+| Problems | A road with traffic lights | Red over what is new, amber over everyone who has a problem in hand, green over what is solved; every problem is a van in its stage color | Hand a problem over and its van drives to the next light |
+| One order | The road to the customer | The van stands as far along as the order is, a barrier when it is on hold, light in the window when delivered | Click the van to see the drive again |
+
+- Drawn with SVG and CSS; only the main page uses Three.js, and MapLibre draws the map. Parts used on several pages are in `web/scene/`, the colors in `web/tokens.css`.
+- What a drawing offers is always also in the list, table or slider under it, for keyboard and screen reader.
+- With reduced motion, everything stands where it belongs at once.
+- Building heights come from Overture Maps (release of 16 December 2026). About one Dubai building in 18 has a height there, so some towers are missing, and the Burj Khalifa is shown too low.
+
+**More detail on the buildings (26 Dec, asked for by Mohammed):**
+- **Skyline of every page** (`web/scene/houses.ts`): four kinds of fronts (windows, glass bands, tall fins, flats with balconies), shaded sides, ledges, tanks, cooling units, masts with a red lamp, shops with awnings, wind towers of the old town, mosques, a tower under construction, palms, and landmarks with their floors and ribs. It is drawn as eleven shapes, fewer than before.
+- **Sign-in city:** the same four kinds of fronts in 3D, shops on the street floor, roofs with ledges, masts, tanks and terraces, writing on the ring, shutters and skylights on the depot. After dark the rooms, shops and the writing light up.
+- **Company towers, depot and customer's house:** roofs, floors, doors, awnings, plants.
+- **Live map:** every real tower has windows, lit here and there after dark.
+
+### 8.8 Problems as built (Phase 3, step 3)
+The same problems as on Today, sorted by who takes care of them: New, one list for the signed-in person and for each colleague who plans (Company Admin, Operations Manager, Dispatcher), and Solved today.
+
+- **A problem is what the plan says is wrong**, so it moves to Solved by itself when it is fixed. Dragging it there earlier explains what is still wrong.
+- **Suggested fix**, one click: for an order without a driver or time, not started, or planned with a conflict, the first driver who can take it without a warning, with the hour; for an order on hold, release the hold. Late orders and orders left over from an earlier day have no automatic fix: click them to open the order.
+- Handing over is saved for everyone, checked against a colleague doing the same at that moment, and written in the order's history. Customers, drivers and the warehouse do not see it.
+- By keyboard: the drag button of a card, then arrows and Enter.
+- Choices made for Mohammed, easy to change: the screen is called Problems; all three planning roles see it and can hand problems to each other.
+- What a driver reports from the door, such as damaged goods, appears here at once, with the reason.
+
+### 8.9 My day as built (Phase 4, step 1)
+The driver's first screen, made for a phone. Its place in the city: the driver's seat. The road sign shows the next stop in both languages, the left dial the real speed while the location is shared, the right dial how much of the day is done.
+
+| Do this | What happens |
+|---|---|
+| Drag the view | Turns the wheel; it comes back by itself |
+| Click the wheel; click the sign | Flashes the lights; shows the next stop |
+| Click a stop; double click it | Shows it; opens the directions |
+| "Start the drive", then "Deliver" | Asks for the proof, then goes on to the next stop |
+| Draw on the yellow sheet | The signature |
+| Take a photo, or drop one | Proof, or a picture of the damage |
+| "Report a problem" | Five reasons and a remark; the order goes on hold and appears under Problems |
+
+- **Proof:** a driver needs a photo, or a signature with a name. The server refuses a delivery without it. Planners can still mark an order as delivered without proof, for corrections.
+- **Photos** are made smaller on the phone (longest side 1280 pixels), which also removes where they were taken, and are kept in the database with the order's history. Staff of the company, the driver and the customer of that order can see them. When there are thousands, move them to file storage.
+- **Location** is off until the driver turns it on, is sent about every 3 seconds only while My day is open, and is deleted after about two hours. The screen is kept awake meanwhile. A position that is off by more than 200 m is not sent.
+- **Limits of a web page:** a browser stops sending when the phone is locked or another app is in front, for example during navigation. Location and camera need HTTPS, except on `localhost`. Constant tracking would need a phone app: decide later.
+- A driver cannot change the order of the stops; the dispatcher's plan counts. Directions open in Google Maps with the address of the stop.
+- Without a connection nothing is lost from an open form, but it has to be sent again by hand.
+
+### 8.10 Fleet as built (Phase 4, step 2)
+One page for vehicles and drivers, because the question is always who drives what. Its place in the city: the depot yard in Al Quoz. Every vehicle has a door; it stands open with the driver's name while the vehicle is out, and a vehicle in the workshop stands on a lift. Each driver's hours lie under the sky of that day.
+
+- **For** the Company Admin, Operations Manager and Dispatcher. New drivers are still added under People, by the Company Admin; what they drive and when moved from there to here.
+- **A vehicle belongs to the company** and has a name, a weight limit and a next service, which shows seven days ahead and turns yellow on the day.
+- **Checked by the server:** a vehicle stays with a driver who is on the road or still has orders; a swap is refused when the orders are too heavy; hours cannot leave out a planned order; a day off needs an empty day. The message says what to do first.
+- **Days off** count on the board: that day the driver takes no orders.
+- When a driver's account is closed or gets another role, the vehicle is free again.
+- By keyboard: drag and drop with Enter on the drag button; Enter on a shift opens its time fields.
+- Not built: removing a vehicle for good (keep it in the workshop for now), driving licences and other documents, different hours for different weekdays.
+
+### 8.11 Routes as built (Phase 4, step 3)
+
+For the Company Admin, Operations Manager and Dispatcher, at `/routes`. It answers one question: in which order should this driver make the stops?
+
+**Place in the city:** the motorway. Each stop is a blue road sign over the road, in the order of the trip, with the minutes of driving between two signs. Below it is the same route on the real map, turned so that the coast runs along the top and the whole city fits a wide, low map.
+
+| Do this | What happens |
+|---|---|
+| Click a driver | Their road and map open. A driver whose route can be better says by how much, and the first one shown is the one who can save most |
+| Hover a sign or a number on the map | Both light up, and the sign says what detour the stop costs |
+| Click a sign | The map flies there |
+| Double click a sign, or click its lock | The stop keeps its time in the best order |
+| Click an order number | The order opens |
+| Drag a sign along the road | New order of stops, with new times |
+| Drag a sign onto another driver, or onto the waiting list | The other driver gets it, or it waits again |
+| Drag a waiting order onto the road or a driver, or click Add | It joins the route; Add and a drop on a driver find the cheapest place |
+| Use the best order | On time first, then least driving with the way back to the depot |
+| Click the van | It drives the route |
+
+Everything can be undone, and works with the keyboard. A move that breaks the vehicle's weight, the shift or a day off is refused with the reason, by the same rules as the board.
+
+**Decisions**
+- **No OSRM or VROOM yet.** Orders have an area, not an exact address, so there are only 18 places and 306 pairs. Their real distances and times were worked out once from the same roads as the live map and are a file of 11 KB (`shared/drive.json`). OSRM would need several GB on a PC that is low on space, for the same answer. It comes when orders get exact addresses.
+- **Traffic is an estimate:** times are the free road times multiplied by 1.4 (`TRAFFIC` in `web/board/plan.ts`), and rounded up to 5 minutes. Correct it once real trips are recorded.
+- **The board uses the same times now,** instead of straight lines.
+- **The best order** is found in the browser. Up to about eight stops it is surely the best; with more it stops searching after 60,000 steps and is very nearly the best (14 stops took about 55 ms).
+
+**Limits for now:** locks are only for the person planning and are gone after a reload. The search orders the stops of one driver; it does not spread orders over all drivers.
 
 ---
 
@@ -470,13 +585,13 @@ Only four places get a memorable animation; the rest stays quiet:
 | First JavaScript, gzipped | under 150 KB | under 220 KB |
 | Dragging and map movement | 60 frames per second on a mid-range laptop | same |
 
-- **Main page, 26 December 2026:** the 3D city is a separate 149 KB download that starts after the sign-in form is on screen. A slow computer first gets fewer pixels, then a city that redraws four times a second at most; without WebGL only the sky, sun and moon remain. Frame rate on a real graphics card is not measured yet.
+- **Main page, 26 December 2026:** the 3D city is a separate 152 KB download that starts after the sign-in form is on screen. A slow computer first gets fewer pixels, then a city that redraws four times a second at most; without WebGL only the sky, sun and moon remain. Frame rate on a real graphics card is not measured yet.
 - These are our own targets. **Phase 2, step 1**, gzipped: 149 KB for sign-in, then 75 KB for the board or 78 KB for the lists, and 24 KB of animation code after the first paint. The board page is 4 KB over the 220 KB budget; the shared libraries are the first place to look when the router and orders are in.
 - **Phase 2, step 2, orders list**, production build, processor slowed 4 times, 100 rows: about 265 KB of JavaScript, 45 KB over the budget, nearly all of it React Aria's table and drag and drop. Slowest key while searching 384 ms, opening an order 312 ms, sorting 728 ms, so it misses the 200 ms goal on a slow computer. The list draws only the rows in view and shows the first 100 results. Next thing to try if it feels slow on a real PC: a plain table.
 - Earlier measurements: **Dispatch board with the map**, measured the same way as below: first JavaScript 153 KB plus 42 KB after; largest paint 0.4 s; slowest click 72 ms; median frame 17 ms while dragging, zooming and playing the day, 95% under 31, 31 and 39 ms; layout shift 0.002.
 - **First version of the board**, production build in headless Chrome on the test machine with the processor slowed 4 times: first JavaScript 133 KB plus 42 KB of animation code loaded after; largest paint 0.4 s from a local server; slowest click 80 ms; dragging at 60 frames per second (median 16.6 ms, 95% under 22 ms); layout shift 0.003. To be repeated on Mohammed's PC.
 - Three.js and MapLibre never sit in the first download.
-- Live vehicle updates skip React and go straight to the map, at most four per second.
+- Vehicles move on the map every frame without React; the words beside them change once a second.
 - Long lists use React Aria's virtualizer.
 - No glass blur over the moving map; map controls use a near-solid surface.
 - Fonts: only the needed character sets, preloaded.
@@ -531,8 +646,8 @@ Only four places get a memorable animation; the rest stays quiet:
 | **0 Plan** (done) | This file | Mohammed approves the stack and answers what he can |
 | **1 Foundation** (done) | Docker setup, design tokens, dispatch board in light and dark with demo data | `docker compose up --watch` works on Mohammed's PC; visual direction approved |
 | **2 Core data** | **Step 1 (done):** languages, database, companies, sign-in, the seven roles, company and people lists. **Step 2 (done):** orders list and detail for every role that needs them | Each role can sign in and sees only what it should; an order can be created, edited and found |
-| **3 Dispatch** | **Step 1 (done):** dispatch board on saved orders, and Today as the Operations Manager's first screen. **Step 2:** live map and simulated vehicles. **Step 3:** exceptions | An order can be dragged to a driver and followed on the map |
-| **4 Planning** | Route planner, 3D load planner, fleet, drivers, driver phone view with GPS and proof of delivery | A route is optimized, a truck is loaded, and a driver completes a delivery |
+| **3 Dispatch** | **Step 1 (done):** dispatch board on saved orders, and Today as the Operations Manager's first screen. **Step 2 (done):** live map and simulated vehicles. **Step 3 (done):** problems | An order can be dragged to a driver and followed on the map |
+| **4 Planning** | **Step 1 (done):** driver phone view with GPS and proof of delivery. **Step 2 (done):** fleet and drivers. **Step 3 (done):** route planner on real road times. **Step 4:** 3D load planner | A route is optimized, a truck is loaded, and a driver completes a delivery |
 | **4b Warehouse** | Incoming and outgoing shipments, packages, inventory, transfers | A package is received, stored, moved and sent out |
 | **5 Customers and public site** | Customer area, notifications, P1 to P6 and tracking | A customer can request and track a real order |
 | **6 Finish** | Reports, finances, subscriptions and global analytics, settings, performance, accessibility and slop checks, production setup | All budgets and checklists pass |

@@ -15,6 +15,7 @@ import { today } from '../../shared/api.ts';
 import type { BoardDay, Stage } from '../../shared/orders.ts';
 import { problemOf } from '../api.ts';
 import { useText } from '../lang.tsx';
+import { Skyline, Van } from '../scene/Scene.tsx';
 import css from './board.module.css';
 
 import { OrderMenu } from './OrderMenu.tsx';
@@ -40,7 +41,7 @@ import { boardQuery, usePlan } from './use-plan.ts';
 
 const ZOOM = { min: 1.2, start: 168 / 60, max: 5 }; // pixels per minute
 const ROW = 72;
-const RULER = 32;
+const RULER = 48;
 const NAMES = 236;
 const EDGE = 48; // distance from the edge where dragging starts to scroll
 const HOURS = Array.from({ length: (DAY.to - DAY.from) / 60 }, (_, i) => DAY.from + i * 60);
@@ -104,6 +105,8 @@ function Day({ data, onDay }: { data: BoardDay; onDay: (day: string) => void }) 
   const ghostX = useMotionValue(0);
   const ghostY = useMotionValue(0);
 
+  /** Minutes between the front of the van and where it is held. */
+  const grip = useRef(0);
   const left = (at: number) => (at - DAY.from) * px;
   /** Pixels from the left edge. */
   const inset = (box: DOMRect, x: number) => x - box.left;
@@ -651,6 +654,7 @@ function Day({ data, onDay }: { data: BoardDay; onDay: (day: string) => void }) 
       <main className={css.work}>
         <section className={css.pane} aria-label={t.plan}>
           <header className={css.toolbar}>
+            <Skyline className={css.city} />
             <div>
               <h1>{t.title}</h1>
               <label>
@@ -747,11 +751,14 @@ function Day({ data, onDay }: { data: BoardDay; onDay: (day: string) => void }) 
                   aria-valuetext={clock(time)}
                   title={t.timeHelp}
                   style={{ insetInlineStart: NAMES + left(time) }}
-                  onPan={(_, info) => look(minuteAt(info.point.x))}
+                  onPanStart={(_, { point, offset }) => {
+                    grip.current = time - minuteAt(point.x - offset.x);
+                  }}
+                  onPan={(_, info) => look(minuteAt(info.point.x) + grip.current)}
                   onDoubleClick={() => look(present)}
                   onKeyDown={onTimeKey}
                 >
-                  {clock(time)}
+                  <Van width={84} text={clock(time)} />
                 </m.b>
               </div>
 
@@ -780,7 +787,9 @@ function Day({ data, onDay }: { data: BoardDay; onDay: (day: string) => void }) 
                       onMouseLeave={() => setLooked(null)}
                     >
                       <b>{d.name}</b>
-                      <span>{d.vehicle ? t.free(d.vehicle, free) : t.noVehicle}</span>
+                      <span>
+                        {d.off ? t.off : d.vehicle ? t.free(d.vehicle, free) : t.noVehicle}
+                      </span>
                       {first && (
                         <span className={css.first}>
                           {Array.isArray(first) ? t.freeAt(first[0]?.start ?? 0) : t.noFit}
@@ -1041,7 +1050,7 @@ function Hint({
       </span>
       <span>{text.board.expected(o.from, o.to)}</span>
       {leg && <span>{text.board.drive(leg.drive, leg.from)}</span>}
-      {o.hold && <span className={css.warning}>{o.hold}</span>}
+      {o.hold && <span className={css.warning}>{text.hold(o.hold)}</span>}
       {warnings.map((w) => (
         <span key={w} className={css.warning}>
           {w}

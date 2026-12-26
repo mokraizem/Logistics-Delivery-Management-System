@@ -18,6 +18,19 @@
   --copy-green: light-dark(#c3e0c4, #2c4b34);
   --copy-pink: light-dark(#f3bfcb, #63323f);
 
+  /* The city behind every page: day in light, night in dark. The sign-in page has its own sky. */
+  --sky-high: light-dark(#8fc0e4, #0d1528);
+  --sky-mid: light-dark(#bfdbeb, #17253f);
+  --sky-low: light-dark(#e2ecf0, #2c3c58);
+  --sun: light-dark(#fff3c4, #eef2fb);
+  --sea: light-dark(#6fafc7, #1b3a52);
+  --sand: light-dark(#e2d6bd, #3a3f4b);
+  --city: light-dark(#a3bccb, #2c3d5c);
+  --city-far: light-dark(#b7ccd8, #35486a);
+  --window: light-dark(#c9dae3, #ffd48a);
+  --asphalt: light-dark(#62676d, #26282c);
+  --steel: light-dark(#e0b13a, #b98f2b);
+
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;

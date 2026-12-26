@@ -1,0 +1,490 @@
+/* Read at arm's length in a moving van: larger type and controls than the office screens. */
+.page {
+  overflow: auto;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.page > h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.under {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 420px);
+  justify-content: center;
+  gap: var(--s6);
+  padding: var(--s6);
+}
+
+.main {
+  display: grid;
+  align-content: start;
+}
+
+.main > [role="status"]:not(:empty),
+.main > [role="alert"] {
+  padding: 0 var(--s2) var(--s3);
+  font-weight: 550;
+}
+
+.page [role="alert"] {
+  color: var(--problem);
+}
+
+.calm {
+  padding: var(--s8) var(--s6);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  font-size: 17px;
+  line-height: 24px;
+  text-align: center;
+}
+
+/* ---- The stop ---- */
+
+.stop {
+  scroll-margin: var(--s4);
+  overflow: hidden;
+  border-radius: var(--r-card);
+  background: var(--surface);
+}
+
+.stop > header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s1) var(--s3);
+  padding: var(--s4) var(--s5) var(--s5);
+  background: var(--paper);
+  border-bottom: 1px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+}
+
+.stop > header span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 550;
+}
+
+.stop h2 {
+  grid-column: 1 / -1;
+  padding-top: var(--s2);
+  font-size: 26px;
+  line-height: 31px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.stop header p {
+  grid-column: 1 / -1;
+  font-size: 17px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.stop dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s3) var(--s6);
+  padding: var(--s4) var(--s5) 0;
+}
+
+.stop dl div:last-child {
+  grid-column: 1 / -1;
+}
+
+.stop dt {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.stop dl b {
+  font-weight: 650;
+}
+
+.hold {
+  margin: var(--s4) var(--s5) 0;
+  padding: var(--s3) var(--s4);
+  border-radius: 12px;
+  background: var(--copy-pink);
+}
+
+.steps,
+.report {
+  display: grid;
+  gap: var(--s2);
+  padding: var(--s5);
+}
+
+.steps {
+  grid-template-columns: 1fr 1fr;
+}
+
+.steps > :is([data-main], [role="alert"], button) {
+  grid-column: 1 / -1;
+}
+
+.steps > :is(a, button),
+.report > button {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 var(--s4);
+  border: 0;
+  border-radius: 14px;
+  background: var(--ground);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.steps > :is(a, button):hover,
+.report > button:hover {
+  background: color-mix(in srgb, var(--ground), var(--ink) 8%);
+}
+
+.steps > [data-main],
+.report > [data-main] {
+  min-height: 60px;
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 19px;
+}
+
+.steps > [data-main]:hover,
+.report > [data-main]:hover {
+  background: color-mix(in srgb, var(--action), var(--ink) 16%);
+}
+
+.page button:disabled {
+  opacity: 0.5;
+}
+
+/* ---- Proof and problems ---- */
+
+.report {
+  scroll-margin: var(--s4);
+  gap: var(--s4);
+}
+
+.report > button + button {
+  margin-top: calc(-1 * var(--s2));
+}
+
+.report > label:not(.photo) {
+  display: grid;
+  gap: var(--s1);
+  font-weight: 550;
+}
+
+.report :is(input[name="receiver"], textarea) {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--s3) var(--s4);
+  border: 0;
+  border-radius: 12px;
+  background: var(--ground);
+  color: var(--ink);
+  /* Smaller than 16 pixels makes an iPhone zoom in. */
+  font: inherit;
+  font-size: 17px;
+}
+
+.report textarea {
+  resize: vertical;
+}
+
+.sheet {
+  position: relative;
+  border-radius: 12px;
+  background: var(--copy-yellow);
+}
+
+.sheet svg {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: light-dark(#1c4fa8, #cfe0ff);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.sheet svg path:first-child {
+  stroke: color-mix(in srgb, var(--ink) 40%, transparent);
+  stroke-width: 1;
+}
+
+.sheet > p {
+  position: absolute;
+  inset: auto 0 var(--s2);
+  color: var(--ink-2);
+  text-align: center;
+  pointer-events: none;
+}
+
+.sheet > button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 44px;
+  padding: 0 var(--s4);
+  border: 0;
+  background: none;
+  font-weight: 550;
+}
+
+.report fieldset {
+  display: grid;
+  gap: var(--s2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.report legend {
+  padding: 0 0 var(--s2);
+  font-weight: 550;
+}
+
+.report fieldset label {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 48px;
+  padding: 0 var(--s4);
+  border-radius: 12px;
+  background: var(--ground);
+}
+
+.report fieldset label:hover {
+  background: color-mix(in srgb, var(--ground), var(--ink) 8%);
+}
+
+.report fieldset label:has(:checked) {
+  background: var(--copy-pink);
+}
+
+.report [type="radio"] {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--action);
+}
+
+.photo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 72px;
+  padding: var(--s3) var(--s4);
+  border: 1.5px dashed color-mix(in srgb, var(--ink) 35%, transparent);
+  border-radius: 12px;
+}
+
+.photo:is(:hover, [data-over]) {
+  border-color: var(--action);
+  background: color-mix(in srgb, transparent, var(--action) 8%);
+}
+
+.photo:focus-within {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.photo input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.photo img {
+  width: 96px;
+  height: 72px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.photo svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.photo b {
+  font-weight: 600;
+}
+
+.photo small {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+/* ---- Beside it: location and the stops ---- */
+
+.page aside {
+  display: grid;
+  align-content: start;
+  gap: var(--s6);
+}
+
+.share {
+  display: flex;
+  align-items: center;
+  gap: var(--s4);
+  min-height: 64px;
+  padding: var(--s3) var(--s5);
+  border-radius: var(--r-card);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.share b {
+  display: block;
+  font-weight: 600;
+}
+
+.share small {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.share:is([data-state="blocked"], [data-state="failed"], [data-state="weak"]) small {
+  color: var(--problem);
+}
+
+.share input {
+  flex: none;
+  appearance: none;
+  position: relative;
+  width: 64px;
+  height: 28px;
+  margin: 0;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 34%, transparent);
+  transition: background-color 200ms;
+  cursor: inherit;
+}
+
+.share input::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 38px;
+  height: 24px;
+  border-radius: 12px;
+  background: #fff;
+  transition: translate 200ms;
+}
+
+.share input:checked {
+  background: light-dark(#2c7a3c, #4d9d5e);
+}
+
+.share input:checked::after {
+  translate: 22px 0;
+}
+
+.stops h2 {
+  padding: 0 var(--s2) var(--s2);
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 650;
+}
+
+/* The day as a road, one stop after the other. */
+.stops ol {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stops ol::before {
+  content: "";
+  position: absolute;
+  inset: 24px auto 24px 14px;
+  width: 20px;
+  border-radius: 10px;
+  background:
+    repeating-linear-gradient(#fff 0 10px, transparent 0 20px) 50% 0 / 2px 100% no-repeat,
+    var(--asphalt);
+}
+
+.stops button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px 48px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s2);
+  width: 100%;
+  min-height: 60px;
+  padding: var(--s2) var(--s4) var(--s2) 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  text-align: left;
+}
+
+.stops button:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.stops button[aria-current] {
+  background: color-mix(in srgb, var(--action) 16%, transparent);
+}
+
+.stops i {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--ground);
+}
+
+.stops time {
+  font-weight: 550;
+}
+
+.stops :is(b, bdi) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stops b {
+  font-weight: 600;
+}
+
+.stops bdi {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.stops li:is([data-stage="delivered"], [data-stage="held"]) b {
+  font-weight: 400;
+}
+
+@media (max-width: 900px) {
+  .under {
+    grid-template-columns: minmax(0, 560px);
+    gap: var(--s5);
+    padding: var(--s4) var(--s3) var(--s8);
+  }
+}

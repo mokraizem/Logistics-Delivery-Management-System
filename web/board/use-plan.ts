@@ -1,4 +1,4 @@
-import { queryOptions, useMutation } from '@tanstack/react-query';
+import { notifyManager, queryOptions, useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { BoardDay } from '../../shared/orders.ts';
 import { api, problemOf, queries } from '../api.ts';
@@ -39,7 +39,11 @@ export function usePlan(data: BoardDay) {
     onSettled: async () => {
       if (queries.isMutating({ mutationKey: KEY }) > 1) return;
       await queries.invalidateQueries({ queryKey: ['orders'] });
-      if (queries.isMutating({ mutationKey: KEY }) <= 1) setDraft(null);
+      // The fresh orders reach the screen a moment after this; drop the draft only behind them,
+      // or the old plan shows for one frame and an undo in that frame is lost.
+      notifyManager.schedule(() => {
+        if (!queries.isMutating({ mutationKey: KEY })) setDraft(null);
+      });
     },
   });
 

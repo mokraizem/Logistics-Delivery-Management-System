@@ -109,14 +109,10 @@
 
 .day > header {
   display: flex;
-  align-items: center;
+  align-items: start;
   gap: var(--s3);
-  min-height: 84px;
+  height: 148px;
   padding: var(--s4) var(--s6);
-}
-
-.day > header div p {
-  color: var(--ink-2);
 }
 
 .day [role="status"] {
@@ -139,6 +135,7 @@
 
 .ruler {
   height: 32px;
+  margin-top: var(--s2);
   padding-left: var(--names);
 }
 

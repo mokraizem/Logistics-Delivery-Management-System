@@ -17,15 +17,25 @@ import css from './app.module.css';
 import { LanguageButton, useText } from './lang.tsx';
 import { SignIn } from './SignIn.tsx';
 
-type Page = 'today' | 'orders' | 'board' | 'companies' | 'people';
+type Page =
+  | 'today'
+  | 'drive'
+  | 'fleet'
+  | 'routes'
+  | 'problems'
+  | 'map'
+  | 'orders'
+  | 'board'
+  | 'companies'
+  | 'people';
 
 const PAGES: Record<Role, [Page, ...Page[]]> = {
   super_admin: ['companies'],
-  company_admin: ['orders', 'board', 'people'],
-  operations_manager: ['today', 'board', 'orders'],
-  dispatcher: ['board', 'orders'],
+  company_admin: ['orders', 'problems', 'board', 'routes', 'map', 'fleet', 'people'],
+  operations_manager: ['today', 'problems', 'map', 'board', 'routes', 'fleet', 'orders'],
+  dispatcher: ['board', 'routes', 'problems', 'map', 'fleet', 'orders'],
   warehouse_manager: ['orders'],
-  driver: ['orders'],
+  driver: ['drive', 'orders'],
   customer: ['orders'],
 };
 
@@ -105,16 +115,42 @@ const orders = createRoute({
 });
 // Orders reads the id itself, so the list stays as it was when an order opens beside it.
 const oneOrder = createRoute({ getParentRoute: () => orders, path: '$id' });
+const drive = createRoute({
+  getParentRoute: () => root,
+  path: '/drive',
+  component: only(
+    'drive',
+    lazyRouteComponent(() => import('./drive/Drive.tsx'), 'Drive'),
+  ),
+});
+const oneStop = createRoute({ getParentRoute: () => drive, path: '$id' });
 const router = createRouter({
   routeTree: root.addChildren([
     createRoute({ getParentRoute: () => root, path: '/', component: Home }),
     orders.addChildren([oneOrder]),
+    drive.addChildren([oneStop]),
     createRoute({
       getParentRoute: () => root,
       path: '/today',
       component: only(
         'today',
         lazyRouteComponent(() => import('./today/Today.tsx'), 'Today'),
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/problems',
+      component: only(
+        'problems',
+        lazyRouteComponent(() => import('./problems/Problems.tsx'), 'Problems'),
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/map',
+      component: only(
+        'map',
+        lazyRouteComponent(() => import('./map/LiveMap.tsx'), 'LiveMap'),
       ),
     }),
     createRoute({
@@ -131,6 +167,22 @@ const router = createRouter({
       component: only(
         'companies',
         lazyRouteComponent(() => import('./lists/Companies.tsx'), 'Companies'),
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/routes',
+      component: only(
+        'routes',
+        lazyRouteComponent(() => import('./routes/Routes.tsx'), 'Routes'),
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/fleet',
+      component: only(
+        'fleet',
+        lazyRouteComponent(() => import('./fleet/Fleet.tsx'), 'Fleet'),
       ),
     }),
     createRoute({

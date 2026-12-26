@@ -11,6 +11,7 @@ import { meQuery, queries } from './api.ts';
 import { isDark, setDark } from './appearance.ts';
 import type { City } from './city.ts';
 import { LanguageButton, useText } from './lang.tsx';
+import { useWheels, Van } from './scene/Scene.tsx';
 import css from './sign-in.module.css';
 
 export function SignIn({ closed }: { closed: boolean }) {
@@ -88,6 +89,7 @@ function Sky({ time }: { time: MotionValue<number> }) {
   const moonLight = useTransform(time, [0.46, 0.56], [0, 1]);
   const moonY = useTransform(time, [0.5, 1], ['37vh', '0vh']);
   const moonX = useTransform(time, [0.5, 1], ['-8vw', '0vw']);
+  const clouds = useTransform(time, [0, 0.4, 0.8], ['#ffffff', '#ffd9c2', '#3b4c70']);
   return (
     <div className={css.sky} aria-hidden="true">
       <m.div className={css.dusk} style={{ opacity: dusk }} />
@@ -101,6 +103,20 @@ function Sky({ time }: { time: MotionValue<number> }) {
       <m.div className={css.sun} style={{ x: sunX, y: sunY, opacity: sunLight }}>
         <m.div style={{ opacity: dusk }} />
       </m.div>
+      <m.svg className={css.clouds} width="100%" height="40%" style={{ color: clouds }}>
+        {CLOUDS.map(([y, seconds, at, size]) => (
+          <g
+            key={y}
+            style={{ animationDuration: `${seconds}s`, animationDelay: `${-seconds * at}s` }}
+          >
+            <path
+              transform={`translate(0 ${y}) scale(${size})`}
+              d="M12 40h150M44 24h96M66 8h38"
+              strokeWidth="17"
+            />
+          </g>
+        ))}
+      </m.svg>
       <m.svg
         className={css.moon}
         viewBox="0 0 100 100"
@@ -112,6 +128,14 @@ function Sky({ time }: { time: MotionValue<number> }) {
     </div>
   );
 }
+
+/** Height, seconds to cross the sky, where on the way it starts, size. */
+const CLOUDS: [number, number, number, number][] = [
+  [26, 260, 0.2, 0.9],
+  [92, 190, 0.66, 1.25],
+  [150, 330, 0.45, 0.75],
+  [58, 230, 0.92, 0.7],
+];
 
 const STARS = Array.from({ length: 90 }, (_, i) => [
   Math.round(((i * 61.803) % 100) * 100) / 100,
@@ -154,7 +178,7 @@ function Road({ time }: { time: MotionValue<number> }) {
   const road = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const x = useMotionValue(0);
-  const wheels = useTransform(x, (at) => at * 7);
+  const wheels = useWheels(x, VAN);
   const end = () => (road.current?.clientWidth ?? VAN) - VAN;
 
   function drive(to: boolean) {
@@ -207,19 +231,7 @@ function Road({ time }: { time: MotionValue<number> }) {
           onDragEnd={() => drive(time.get() > 0.5)}
           onClick={() => !moved.current && drive(!night)}
         >
-          <svg viewBox="0 0 116 56" width={VAN} height="56" aria-hidden="true">
-            <path className={css.beam} d="M104 34l70-11v24z" />
-            <path className={css.body} d="M4 6h66v38H4z" />
-            <path className={css.arrow} d="M27 16l9 9-9 9M40 16l9 9-9 9" />
-            <path className={css.cab} d="M72 12h17l15 18v14H72z" />
-            <path className={css.glass} d="M77 17h10l10 13H77z" />
-            {[22, 86].map((cx) => (
-              <m.g key={cx} className={css.wheel} style={{ rotate: wheels }}>
-                <circle cx={cx} cy="46" r="8" />
-                <path d={`M${cx - 5} 46h10M${cx} 41v10`} />
-              </m.g>
-            ))}
-          </svg>
+          <Van turn={wheels} width={VAN} />
         </m.button>
       </div>
       <span>{t.night}</span>

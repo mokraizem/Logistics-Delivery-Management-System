@@ -1,13 +1,30 @@
-import { and, asc, count, desc, eq, getTableColumns, ilike, inArray, or, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  getTableColumns,
+  ilike,
+  inArray,
+  lt,
+  ne,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import { type Role, today } from '../shared/api.ts';
 import {
   canCreate,
   canEdit,
   isPlanner,
+  type MyDay,
   nextStages,
   type OrderDetails,
   type OrderEvent,
+  type OrderList,
+  PLANNERS,
   type SavedOrder,
   type Team,
 } from '../shared/orders.ts';
@@ -17,13 +34,14 @@ import { insider, Refused } from './auth.ts';
 import { driversFor, ordersOn, planning } from './board.ts';
 import { nowOn } from './clock.ts';
 import { inCompany, type Tx } from './db.ts';
-import { NewOrder, NewStage, OrderSearch } from './forms.ts';
-import { order, orderEvent, user } from './schema.ts';
+import { NewHandler, NewOrder, NewStage, OrderSearch, PHOTO_LIMIT } from './forms.ts';
+import { order, orderEvent, user, vehicle } from './schema.ts';
 
 const Id = z.object({ id: z.coerce.number().int().min(1).max(2_147_483_647) });
+const Photo = Id.extend({ event: z.coerce.number().int().min(1) });
 const idOf = (req: FastifyRequest) => Id.parse(req.params).id;
 
-const { companyId: _c, createdAt: _d, ...columns } = getTableColumns(order);
+const { companyId: _c, createdAt: _d, handlerId: _h, ...columns } = getTableColumns(order);
 const select = (tx: Tx) =>
   tx
     .select({ ...columns, driver: user.name })
@@ -39,11 +57,11 @@ async function take(tx: Tx, id: number): Promise<SavedOrder> {
 }
 
 /** An account named in a form must belong to this company, be open, and have the right role. */
-async function check(tx: Tx, id: string, role: 'driver' | 'customer') {
+async function check(tx: Tx, id: string, ...roles: Role[]) {
   const [found] = await tx
     .select({ name: user.name })
     .from(user)
-    .where(and(eq(user.id, id), eq(user.role, role), eq(user.active, true)));
+    .where(and(eq(user.id, id), inArray(user.role, roles), eq(user.active, true)));
   if (!found) throw new Refused(400, 'invalid');
   return found.name;
 }
@@ -59,7 +77,7 @@ async function details(tx: Tx, me: Insider, body: unknown): Promise<OrderDetails
 }
 
 export function orderRoutes(server: FastifyInstance) {
-  server.get('/api/orders', async (req): Promise<{ orders: SavedOrder[]; more: boolean }> => {
+  server.get('/api/orders', async (req): Promise<OrderList> => {
     const me = await insider(req);
     const { find, stage, sort, down } = OrderSearch.parse(req.query);
     const by = sort === 'driver' ? user.name : sort === 'stage' ? order.stage : order[sort];
@@ -69,26 +87,32 @@ export function orderRoutes(server: FastifyInstance) {
     const towns = Object.keys(PLACES).filter((t) => find && PLACES[t]?.ar.includes(find));
     return inCompany(me, async (tx) => {
       const LIMIT = 100; // shortcut: no pages yet, add them when a company searches past this
+      const found = find
+        ? or(
+            sql`${order.id}::text like ${like}`,
+            ilike(order.customer, like),
+            ilike(order.town, like),
+            ilike(order.address, like),
+            ilike(order.goods, like),
+            ilike(user.name, like),
+            inArray(order.town, towns),
+          )
+        : undefined;
       const orders = await select(tx)
-        .where(
-          and(
-            stage && eq(order.stage, stage),
-            find
-              ? or(
-                  sql`${order.id}::text like ${like}`,
-                  ilike(order.customer, like),
-                  ilike(order.town, like),
-                  ilike(order.address, like),
-                  ilike(order.goods, like),
-                  ilike(user.name, like),
-                  inArray(order.town, towns),
-                )
-              : undefined,
-          ),
-        )
+        .where(and(stage && eq(order.stage, stage), found))
         .orderBy(way(by), asc(order.day), asc(order.from), asc(order.id))
         .limit(LIMIT + 1);
-      return { orders: orders.slice(0, LIMIT), more: orders.length > LIMIT };
+      const stages = await tx
+        .select({ stage: order.stage, orders: count() })
+        .from(order)
+        .leftJoin(user, eq(user.id, order.driverId))
+        .where(found)
+        .groupBy(order.stage);
+      return {
+        orders: orders.slice(0, LIMIT),
+        more: orders.length > LIMIT,
+        counts: Object.fromEntries(stages.map((s) => [s.stage, s.orders])),
+      };
     });
   });
 
@@ -98,14 +122,65 @@ export function orderRoutes(server: FastifyInstance) {
     return inCompany(me, async (tx) => {
       const [found] = await select(tx).where(eq(order.id, id));
       if (!found) throw new Refused(404, 'not_found');
-      const { at, who, what, note } = orderEvent;
+      const { id: event, at, who, what, note, signature } = orderEvent;
+      const photo = sql<boolean>`${orderEvent.photo} is not null`;
       const events = await tx
-        .select({ at, who, what, note })
+        .select({ event, at, who, what, note, signature, photo })
         .from(orderEvent)
-        .where(eq(orderEvent.orderId, id))
+        .where(
+          // Who works on a problem is between colleagues.
+          and(eq(orderEvent.orderId, id), isPlanner(me.role) ? undefined : ne(what, 'handed')),
+        )
         .orderBy(orderEvent.id);
-      return { ...found, events: events.map((e) => ({ ...e, at: e.at.toISOString() })) };
+      return {
+        ...found,
+        events: events.map(({ event, ...e }) => ({
+          ...e,
+          at: e.at.toISOString(),
+          photo: e.photo ? `/api/orders/${id}/photo/${event}` : null,
+        })),
+      };
     });
+  });
+
+  server.get('/api/orders/:id/photo/:event', async (req, reply) => {
+    const me = await insider(req);
+    const { id, event } = Photo.parse(req.params);
+    const [found] = await inCompany(me, (tx) =>
+      tx
+        .select({ photo: orderEvent.photo })
+        .from(orderEvent)
+        .where(and(eq(orderEvent.id, event), eq(orderEvent.orderId, id))),
+    );
+    if (!found?.photo) throw new Refused(404, 'not_found');
+    return reply
+      .type('image/jpeg')
+      .header('cache-control', 'private, max-age=86400')
+      .header('x-content-type-options', 'nosniff')
+      .send(found.photo);
+  });
+
+  server.get('/api/my-day', async (req): Promise<MyDay> => {
+    const me = await insider(req);
+    if (me.role !== 'driver') throw new Refused(403, 'forbidden');
+    const [drives] = await inCompany(me, (tx) =>
+      tx.select({ name: vehicle.name }).from(vehicle).where(eq(vehicle.driverId, me.id)),
+    );
+    const stops = await inCompany(me, (tx) =>
+      select(tx)
+        .where(
+          and(
+            eq(order.driverId, me.id),
+            or(
+              and(eq(order.day, today()), ne(order.stage, 'cancelled')),
+              // Still in the van from an earlier day.
+              and(lt(order.day, today()), eq(order.stage, 'moving')),
+            ),
+          ),
+        )
+        .orderBy(asc(order.day), sql`${order.start} nulls last`, asc(order.id)),
+    );
+    return { now: nowOn(today()), vehicle: drives?.name ?? '', stops };
   });
 
   server.post('/api/orders', async (req, reply) => {
@@ -134,7 +209,7 @@ export function orderRoutes(server: FastifyInstance) {
       // A heavier order, a longer stop or another day may no longer fit where it was planned.
       if (was.stage === 'assigned' && was.start !== null) {
         const orders = await ordersOn(tx, now.day);
-        const driver = (await driversFor(tx, orders)).find((d) => d.id === was.driverId);
+        const driver = (await driversFor(tx, orders, now.day)).find((d) => d.id === was.driverId);
         const slot = { id, start: was.start };
         if (
           !driver ||
@@ -151,21 +226,24 @@ export function orderRoutes(server: FastifyInstance) {
     });
   });
 
-  server.post('/api/orders/:id/stage', async (req) => {
+  server.post('/api/orders/:id/stage', { bodyLimit: PHOTO_LIMIT + 100_000 }, async (req) => {
     const me = await insider(req);
     const id = idOf(req);
-    const { from, to, driverId, note } = NewStage.parse(req.body);
+    const { from, to, driverId, note, signature, photo } = NewStage.parse(req.body);
     return inCompany(me, async (tx) => {
       await planning(tx, me.companyId);
       const was = await take(tx, id);
       if (was.stage !== from) throw new Refused(409, 'changed');
       if (!nextStages(me.role, from).includes(to)) throw new Refused(403, 'forbidden');
+      // A signature needs a name to it; a photo speaks for itself.
+      if (me.role === 'driver' && to === 'delivered' && !photo && !(signature && note))
+        throw new Refused(400, 'no_proof');
       let start = to === 'moving' || to === 'delivered' ? was.start : null;
       let said = note;
       if (to === 'assigned' && driverId) {
         const name = await check(tx, driverId, 'driver');
         const orders = await ordersOn(tx, was.day);
-        const driver = (await driversFor(tx, orders)).find((d) => d.id === driverId);
+        const driver = (await driversFor(tx, orders, was.day)).find((d) => d.id === driverId);
         start = driver ? firstFree(orders, id, driver, nowOn(was.day)) : null;
         if (start === null) throw new Refused(409, 'no_time');
         said = `${name}, ${clock(start)}`;
@@ -179,7 +257,33 @@ export function orderRoutes(server: FastifyInstance) {
           driverId: to === 'assigned' ? driverId : to === 'waiting' ? null : was.driverId,
         })
         .where(eq(order.id, id));
-      await tx.insert(orderEvent).values({ orderId: id, who: me.name, what: to, note: said });
+      await tx.insert(orderEvent).values({
+        orderId: id,
+        who: me.name,
+        what: to,
+        note: said,
+        ...(to === 'delivered' || to === 'held' ? { signature, photo } : {}),
+      });
+      return { id };
+    });
+  });
+
+  server.post('/api/orders/:id/handler', async (req) => {
+    const me = await insider(req);
+    if (!isPlanner(me.role)) throw new Refused(403, 'forbidden');
+    const id = idOf(req);
+    const { from, to } = NewHandler.parse(req.body);
+    return inCompany(me, async (tx) => {
+      const [was] = await tx
+        .select({ handler: order.handlerId })
+        .from(order)
+        .where(eq(order.id, id))
+        .for('update');
+      if (!was) throw new Refused(404, 'not_found');
+      if (was.handler !== from) throw new Refused(409, 'changed');
+      const note = to && (await check(tx, to, ...PLANNERS));
+      await tx.update(order).set({ handlerId: to }).where(eq(order.id, id));
+      await tx.insert(orderEvent).values({ orderId: id, who: me.name, what: 'handed', note });
       return { id };
     });
   });

@@ -48,7 +48,11 @@ async function dragToLane(page: Page, l: Locator, driver: string, time: string) 
   await drag(page, l, { x: hour.x + Math.min(from.x - box.x, 120) - from.x, y: row.y - from.y });
 }
 
-const saved = async (page: Page) => (await (await page.request.get('/api/board')).json()).orders;
+// Only the demo orders: other tests make their own at the same time.
+const saved = async (page: Page) =>
+  (await (await page.request.get('/api/board')).json()).orders.filter(
+    (o: { id: number }) => o.id <= 48226,
+  );
 let before: unknown;
 
 test.beforeEach(async ({ page }) => {
@@ -244,6 +248,16 @@ test.describe('Arabic', () => {
   });
 });
 
+test('drop an order on a vehicle of the live map', async ({ page }) => {
+  await page.goto('/map');
+  const van = page
+    .getByRole('region', { name: 'Live map' })
+    .getByRole('button', { name: 'Van 09, Ines Duarte' });
+  await page.getByRole('row', { name: /48221/ }).dragTo(van, { force: true });
+  await expect(status(page)).toContainText('Order 48221 assigned to Ines Duarte');
+  await expect(page.getByRole('row', { name: /48221/ })).toBeHidden();
+});
+
 test.describe('Operations Manager', () => {
   test.use({ storageState: stateOf('operations') });
 
@@ -287,5 +301,55 @@ test.describe('Operations Manager', () => {
     await expect(ines).toContainText('Unloading in Bur Dubai');
     await time.dblclick();
     await expect(time).toHaveAttribute('aria-valuetext', '10:40');
+  });
+});
+
+// ---- Problems: here, because these tests change the same plan ----
+
+const column = (page: Page, name: string) => page.getByRole('grid', { name, exact: true });
+
+test.describe('Operations Manager', () => {
+  test.use({ storageState: stateOf('operations') });
+
+  test('hands a problem to a colleague, takes one, and cannot call it solved', async ({ page }) => {
+    await page.goto('/problems');
+    const deira = page.getByRole('row', { name: /48226/ });
+    await deira.dragTo(column(page, 'Priya Nair'));
+    await expect(status(page)).toHaveText('Priya Nair takes care of order 48226');
+    await expect(column(page, 'Priya Nair').getByText('Deira, 48226')).toBeVisible();
+    await deira.dragTo(column(page, 'Solved today'));
+    await expect(status(page)).toHaveText(/^Not solved yet. Nobody drives it yet/);
+    await page.goto('/today');
+    await expect(page.getByRole('row', { name: /48226/ })).toContainText('Priya Nair takes care');
+    await page.goto('/problems');
+    await deira.dragTo(column(page, 'New'));
+    await expect(status(page)).toHaveText('Nobody takes care of order 48226 now');
+
+    const quoz = page.getByRole('row', { name: /48222/ });
+    await quoz.getByRole('button', { name: 'I take it' }).click();
+    await expect(column(page, 'You').getByText('Al Quoz, 48222')).toBeVisible();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(column(page, 'New').getByText('Al Quoz, 48222')).toBeVisible();
+  });
+});
+
+test.describe('Dispatcher', () => {
+  test.use({ storageState: stateOf('dispatcher') });
+
+  test('one click on the suggestion solves it, and the solver is named', async ({ page }) => {
+    await page.goto('/problems');
+    const bay = page.getByRole('row', { name: /48225/ });
+    // The list notices a scroll one frame later; a person never clicks sooner than that.
+    await bay.scrollIntoViewIfNeeded();
+    await bay.getByRole('button', { name: 'I take it' }).click();
+    await expect(column(page, 'You').getByText(/48225/)).toBeVisible();
+    await bay.getByRole('button', { name: /^Give to / }).click();
+    await expect(column(page, 'Solved today').getByText(/48225/)).toBeVisible();
+    await expect(bay).toContainText('Priya Nair took care of it');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(column(page, 'You').getByText(/48225/)).toBeVisible();
+    await bay.dragTo(column(page, 'New'));
+    await expect(column(page, 'New').getByText(/48225/)).toBeVisible();
+    await page.reload(); // so the clean-up below does not take this back
   });
 });

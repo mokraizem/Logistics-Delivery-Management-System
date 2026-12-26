@@ -49,7 +49,7 @@ export function OrderPanel({
       <p className={css.stage}>
         <Mark stage={o.stage} /> {text.stage[o.stage]}
       </p>
-      {o.hold && <p>{o.hold}</p>}
+      {o.hold && <p>{text.hold(o.hold)}</p>}
       <dl>
         <dt>{t.order}</dt>
         <dd>{o.id}</dd>

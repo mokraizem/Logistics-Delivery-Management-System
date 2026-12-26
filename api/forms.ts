@@ -12,25 +12,24 @@ export const NewCompany = z.object({ name, adminName: name, adminEmail: email, p
 export const CompanyChange = z
   .object({ name, plan: z.enum(PLANS), paidUntil: z.iso.date(), active: z.boolean() })
   .partial();
-const minute = z.int().min(0).max(1440);
-/** What a driver drives and when. Only the form for drivers sends it. */
-const work = z.object({
-  vehicle: z.string().trim().max(40),
-  capacity: z.int().min(0).max(40_000),
-  shiftFrom: minute,
-  shiftTo: minute,
-});
-const shift = (p: { shiftFrom?: number; shiftTo?: number }) =>
-  p.shiftFrom === undefined || p.shiftTo === undefined
-    ? p.shiftFrom === p.shiftTo
-    : p.shiftFrom < p.shiftTo;
-export const NewPerson = z
-  .object({ name, email, role: z.enum(COMPANY_ROLES), password, ...work.partial().shape })
-  .refine(shift);
+export const NewPerson = z.object({ name, email, role: z.enum(COMPANY_ROLES), password });
 export const PersonChange = z
-  .object({ name, role: z.enum(COMPANY_ROLES), active: z.boolean(), ...work.shape })
-  .partial()
-  .refine(shift);
+  .object({ name, role: z.enum(COMPANY_ROLES), active: z.boolean() })
+  .partial();
+
+export const NewVehicle = z.object({
+  name: z.string().trim().min(2).max(40),
+  capacity: z.int().min(1).max(40_000),
+  service: z.iso.date().nullable(),
+});
+export const VehicleChange = NewVehicle.partial().refine((c) => Object.keys(c).length > 0);
+const post = z
+  .object({ driver: z.string().max(64).nullable(), workshop: z.boolean() })
+  .refine((p) => !(p.driver && p.workshop));
+export const VehicleMove = z.object({ from: post, to: post });
+const minute = z.int().min(0).max(1440);
+export const Shift = z.object({ from: minute, to: minute }).refine((s) => s.from < s.to);
+export const DayOff = z.object({ day: z.iso.date(), off: z.boolean() });
 
 export const NewOrder = z
   .object({
@@ -53,14 +52,42 @@ export const NewOrder = z
   })
   .refine((o) => o.from < o.to);
 
+/** Characters of a photo in a request: about 1 MB of picture. The page sends about a quarter of that. */
+export const PHOTO_LIMIT = 1_400_000;
+
 export const NewStage = z
   .object({
     from: z.enum(STAGES),
     to: z.enum(STAGES),
     driverId: z.string().max(64).optional(),
-    note: z.string().trim().min(3).max(300).optional(),
+    /** Why it is on hold, or who received it. */
+    note: z.string().trim().min(2).max(300).optional(),
+    signature: z
+      .string()
+      .max(30_000)
+      .regex(/^(M\d{1,3} \d{1,3}(L\d{1,3} \d{1,3})+)+$/)
+      .optional(),
+    photo: z
+      .string()
+      .max(PHOTO_LIMIT)
+      .regex(/^data:image\/jpeg;base64,\/9j\/[\w+/]+=*$/)
+      .transform((url) => Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'))
+      .optional(),
   })
   .refine((c) => (c.to !== 'assigned' || c.driverId) && (c.to !== 'held' || c.note));
+
+/** Where a driver's phone says it is. */
+export const NewPosition = z.object({
+  lon: z.number().min(-180).max(180),
+  lat: z.number().min(-90).max(90),
+  kmh: z.int().min(0).max(300),
+});
+
+/** Who took care of a problem, as the sender saw it, and who does from now on. */
+export const NewHandler = z.object({
+  from: z.string().max(64).nullable(),
+  to: z.string().max(64).nullable(),
+});
 
 const slot = {
   driver: z.string().max(64).nullable(),

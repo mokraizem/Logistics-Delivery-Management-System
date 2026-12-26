@@ -1,0 +1,283 @@
+/* Sky down to the horizon, then the Gulf, then the quay the containers stand on. */
+.scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(
+    var(--sky-high),
+    var(--sky-mid) 40%,
+    var(--sky-low) calc(100% - 82px),
+    var(--sea) 0,
+    var(--sea) calc(100% - 40px),
+    var(--quay) 0
+  );
+  --quay: light-dark(#b9bcbd, #33363c);
+}
+
+.back {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 82px;
+}
+
+.back > svg {
+  position: absolute;
+  bottom: 0;
+  opacity: 0.7;
+}
+
+.sun {
+  position: absolute;
+  top: 26px;
+  right: 22%;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow:
+    0 0 0 8px color-mix(in srgb, var(--sun) 28%, transparent),
+    0 0 60px 16px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+
+/* A dhow far out crosses once every few minutes. */
+.dhow {
+  position: absolute;
+  z-index: -1;
+  bottom: 60px;
+  left: 0;
+  animation: sail 170s linear infinite;
+  animation-delay: -60s;
+}
+
+.dhow path {
+  fill: light-dark(#7a5230, #46372c);
+}
+
+.dhow path + path {
+  fill: light-dark(#fbf6ea, #8b93a6);
+}
+
+@keyframes sail {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dhow {
+    animation-play-state: paused;
+  }
+}
+
+/* ---- The quay ---- */
+
+.quay {
+  position: relative;
+  display: flex;
+  align-items: end;
+  gap: var(--s2);
+  height: 124px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--s6);
+  border: 0;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.quay legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.scene.scene .quay button {
+  position: relative;
+  flex: 0 1 148px;
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: 7px;
+  min-width: 116px;
+  height: 116px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  scale: 1;
+}
+
+.scene.scene .quay .ship {
+  flex: none;
+  width: 184px;
+  gap: 0;
+}
+
+.quay button > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+.quay button > span b {
+  font-weight: 400;
+}
+
+.quay button:hover > span {
+  background: color-mix(in srgb, var(--quay), var(--ink) 12%);
+}
+
+/* The chosen one gets the plate of a road sign, as in the bar at the top. */
+.quay button[aria-pressed="true"] > span {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.quay button:focus-visible {
+  outline: none;
+}
+
+.quay button:focus-visible > span {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+.scene.scene .quay button:hover {
+  background: none;
+}
+
+/* ---- Containers ---- */
+
+.quay button > i {
+  display: grid;
+  grid-template-columns: repeat(3, 31px);
+  gap: 1px 2px;
+  /* Built from the ground up. */
+  transform: scaleY(-1);
+}
+
+.quay i i {
+  height: 14px;
+  border-radius: 1px;
+  background:
+    repeating-linear-gradient(90deg, rgb(0 0 0 / 0.1) 0 1px, transparent 0 4px), var(--box);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14);
+  transition: translate 220ms cubic-bezier(0.3, 1.4, 0.5, 1);
+  animation: land 420ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    translate: 0 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quay i i {
+    animation: none;
+    transition: none;
+  }
+}
+
+.quay button:hover i i {
+  translate: 0 3px;
+}
+
+/* Painted steel: the stage colors, a shade stronger than on paper. */
+.scene [data-stage="waiting"] {
+  --box: light-dark(#fbfbfa, #7d828b);
+}
+.scene [data-stage="assigned"] {
+  --box: light-dark(#f2d548, #a48c2c);
+}
+.scene [data-stage="moving"] {
+  --box: light-dark(#6ea9db, #3c6f9c);
+}
+.scene [data-stage="delivered"] {
+  --box: light-dark(#83c78b, #477c54);
+}
+.scene [data-stage="held"] {
+  --box: light-dark(#e58aa0, #98506a);
+}
+.scene [data-stage="cancelled"] {
+  --box: light-dark(#a3a8ac, #50545c);
+}
+
+/* ---- The ship ---- */
+
+.ship svg {
+  transition: translate 600ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.ship:hover svg {
+  translate: 6px -1px;
+}
+
+.ship rect {
+  fill: var(--box);
+  stroke: rgb(0 0 0 / 0.16);
+}
+
+.bridge {
+  fill: light-dark(#fff, #a9b1bf);
+}
+
+.windows {
+  fill: light-dark(#33404d, #ffd48a);
+}
+
+.funnel {
+  fill: #1c4fa8;
+}
+
+.hull {
+  fill: light-dark(#24425f, #14273b);
+}
+
+.keel {
+  fill: light-dark(#a8443a, #6d3029);
+}
+
+/* ---- The crane ---- */
+
+.crane {
+  position: absolute;
+  left: 0;
+  bottom: 34px;
+  height: 90px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.steel {
+  fill: none;
+  stroke: var(--steel);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+.feet {
+  stroke: light-dark(#33404d, #11151b);
+  stroke-width: 6;
+}
+
+.rope {
+  stroke: light-dark(#33404d, #8a93a3);
+}
+
+.cabin {
+  fill: light-dark(#f4f5f3, #aeb5c0);
+}
+
+@media (max-width: 700px) {
+  .quay {
+    padding: 0 var(--s4);
+  }
+}

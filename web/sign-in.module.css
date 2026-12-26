@@ -76,6 +76,34 @@
   fill: #cdd6e8;
 }
 
+.clouds {
+  position: absolute;
+  inset: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+}
+
+.clouds g {
+  opacity: 0.72;
+  animation: drift linear infinite;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(-240px);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clouds g {
+    animation-play-state: paused;
+  }
+}
+
 .city {
   z-index: -1;
   width: 100%;
@@ -273,7 +301,7 @@
   align-items: center;
   gap: var(--s8);
   padding: var(--s3) var(--s6) var(--s5);
-  background: light-dark(#62676d, #26282c);
+  background: var(--asphalt);
   color: #fff;
   font-size: 15px;
   transition: background-color 320ms;
@@ -296,46 +324,6 @@
 
 .van:active {
   cursor: grabbing;
-}
-
-.van svg {
-  display: block;
-  overflow: visible;
-}
-
-.van .body {
-  fill: #fff;
-}
-
-.van .cab {
-  fill: #f6e27a;
-}
-
-.van .glass {
-  fill: #33404d;
-}
-
-.van .arrow {
-  fill: none;
-  stroke: #1c4fa8;
-  stroke-width: 4;
-}
-
-.van .wheel {
-  transform-box: fill-box;
-  transform-origin: center;
-  fill: #1c1d1f;
-  stroke: #a9acb2;
-  stroke-width: 3;
-}
-
-.van .wheel path {
-  stroke-width: 2;
-}
-
-.van .beam {
-  fill: light-dark(transparent, rgb(251 239 171 / 0.5));
-  transition: fill 320ms;
 }
 
 @media (max-width: 600px) {

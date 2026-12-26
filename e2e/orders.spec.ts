@@ -112,12 +112,14 @@ test.describe('Driver', () => {
   test.use({ storageState: stateOf('driver'), viewport: { width: 390, height: 844 } });
 
   test('sees only what they carry, on a phone', async ({ page }) => {
-    await page.goto('/board'); // not for drivers, so it leads to their orders
+    await page.goto('/board'); // not for drivers, so it leads to their day
+    await expect(page).toHaveURL(/drive$/);
+    await page.getByRole('link', { name: 'Orders' }).click();
     await expect(page.getByRole('row', { name: /Jebel Ali/ })).toBeVisible();
     await expect(page.getByRole('row', { name: /Business Bay/ })).toBeHidden(); // Arif's
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
     await page.getByRole('row', { name: /Jebel Ali/ }).click();
-    await expect(page.getByRole('button', { name: 'Start the drive' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open in My day' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Edit' })).toBeHidden();
     await page.goto('/orders/48208');
     await expect(page.getByRole('alert')).not.toBeEmpty();
