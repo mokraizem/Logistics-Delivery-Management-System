@@ -12,7 +12,10 @@ import {
   type Team,
 } from '../shared/orders.ts';
 import { PLACES } from '../shared/places.ts';
+import { clock, firstFree, judge } from '../web/board/plan.ts';
 import { insider, Refused } from './auth.ts';
+import { driversFor, ordersOn, planning } from './board.ts';
+import { nowOn } from './clock.ts';
 import { inCompany, type Tx } from './db.ts';
 import { NewOrder, NewStage, OrderSearch } from './forms.ts';
 import { order, orderEvent, user } from './schema.ts';
@@ -122,13 +125,28 @@ export function orderRoutes(server: FastifyInstance) {
     const me = await insider(req);
     const id = idOf(req);
     return inCompany(me, async (tx) => {
+      await planning(tx, me.companyId);
       const was = await take(tx, id);
       if (!canEdit(me.role, was.stage)) throw new Refused(403, 'forbidden');
-      await tx
-        .update(order)
-        .set(await details(tx, me, req.body))
-        .where(eq(order.id, id));
+      const now = await details(tx, me, req.body);
+      await tx.update(order).set(now).where(eq(order.id, id));
       await tx.insert(orderEvent).values({ orderId: id, who: me.name, what: 'edited' });
+      // A heavier order, a longer stop or another day may no longer fit where it was planned.
+      if (was.stage === 'assigned' && was.start !== null) {
+        const orders = await ordersOn(tx, now.day);
+        const driver = (await driversFor(tx, orders)).find((d) => d.id === was.driverId);
+        const slot = { id, start: was.start };
+        if (
+          !driver ||
+          judge(orders, [slot], driver, was.day === now.day ? 0 : nowOn(now.day)).problem
+        ) {
+          await tx
+            .update(order)
+            .set({ stage: 'waiting', driverId: null, start: null })
+            .where(eq(order.id, id));
+          await tx.insert(orderEvent).values({ orderId: id, who: me.name, what: 'waiting' });
+        }
+      }
       return { id };
     });
   });
@@ -138,21 +156,30 @@ export function orderRoutes(server: FastifyInstance) {
     const id = idOf(req);
     const { from, to, driverId, note } = NewStage.parse(req.body);
     return inCompany(me, async (tx) => {
+      await planning(tx, me.companyId);
       const was = await take(tx, id);
       if (was.stage !== from) throw new Refused(409, 'changed');
       if (!nextStages(me.role, from).includes(to)) throw new Refused(403, 'forbidden');
-      const name = to === 'assigned' && driverId ? await check(tx, driverId, 'driver') : null;
+      let start = to === 'moving' || to === 'delivered' ? was.start : null;
+      let said = note;
+      if (to === 'assigned' && driverId) {
+        const name = await check(tx, driverId, 'driver');
+        const orders = await ordersOn(tx, was.day);
+        const driver = (await driversFor(tx, orders)).find((d) => d.id === driverId);
+        start = driver ? firstFree(orders, id, driver, nowOn(was.day)) : null;
+        if (start === null) throw new Refused(409, 'no_time');
+        said = `${name}, ${clock(start)}`;
+      }
       await tx
         .update(order)
         .set({
           stage: to,
+          start,
           hold: to === 'held' ? note : null,
           driverId: to === 'assigned' ? driverId : to === 'waiting' ? null : was.driverId,
         })
         .where(eq(order.id, id));
-      await tx
-        .insert(orderEvent)
-        .values({ orderId: id, who: me.name, what: to, note: name ?? note });
+      await tx.insert(orderEvent).values({ orderId: id, who: me.name, what: to, note: said });
       return { id };
     });
   });

@@ -1,6 +1,7 @@
 export const people = [
   'super',
   'company',
+  'operations',
   'dispatcher',
   'warehouse',
   'driver',

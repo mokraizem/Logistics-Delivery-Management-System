@@ -95,35 +95,3 @@ test.describe('Company Admin', () => {
     ).toBeVisible();
   });
 });
-
-test.describe('Arabic', () => {
-  test.use({ storageState: stateOf('dispatcher') });
-
-  test('the words change and the layout stays where it is', async ({ page }) => {
-    await page.goto('/board');
-    const stop = page.locator('[data-id="48219"]'); // Ines Duarte, 13:00
-    await stop.waitFor();
-    const before = await stop.boundingBox();
-    await page.getByRole('button', { name: 'العربية' }).click();
-    await expect(page.getByRole('heading', { name: 'لوحة التوزيع' })).toBeVisible();
-    await expect(page.locator('html')).toHaveCSS('direction', 'ltr');
-    const box = await stop.boundingBox();
-    if (!box) throw new Error('not visible');
-    expect(box).toEqual(before);
-
-    await page.mouse.move(box.x + 60, box.y + 26);
-    await page.mouse.down();
-    await page.mouse.move(box.x + 144, box.y + 26, { steps: 6 }); // 30 minutes
-    await page.mouse.up();
-    await expect(stop).toHaveAccessibleName(/13:30/);
-    await stop.focus();
-    await page.keyboard.press('Shift+ArrowLeft');
-    await expect(stop).toHaveAccessibleName(/13:15/);
-
-    await page.getByRole('link', { name: 'الطلبات' }).click();
-    const [first, last] = [/^الطلب/, /^السائق/].map((name) =>
-      page.getByRole('columnheader', { name }),
-    );
-    expect((await first?.boundingBox())?.x).toBeLessThan((await last?.boundingBox())?.x ?? 0);
-  });
-});

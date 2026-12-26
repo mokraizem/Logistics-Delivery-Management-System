@@ -15,12 +15,13 @@ export type Order = {
   stage: Stage;
   driver: string | null;
   start: number | null;
-  hold?: string;
+  hold: string | null;
 };
 
 export type Driver = {
   id: string;
   name: string;
+  /** Empty until a Company Admin says what they drive. */
   vehicle: string;
   capacity: number;
   from: number;
@@ -36,11 +37,13 @@ export type Issue =
   | { is: 'held'; id: number; hold: string }
   | { is: 'started'; id: number; stage: Stage }
   | { is: 'past'; start: number }
+  | { is: 'no_vehicle'; driver: string }
   | { is: 'hours'; driver: string; from: number; to: number }
   | { is: 'heavy'; vehicle: string; kg: number }
   | { is: 'overlap'; driver: string }
   | { is: 'drive'; drive: number; from: string; to: string; free: number }
   | { is: 'window'; customer: string; from: number; to: number }
+  | { is: 'other_day'; id: number }
   | { is: 'full' }
   | { is: 'mixed' };
 
@@ -111,6 +114,7 @@ export function place(orders: Order[], slots: Slot[], driver: string): Order[] {
 
 export function judge(orders: Order[], slots: Slot[], driver: Driver, now: number): Verdict {
   const stop = (problem: Issue): Verdict => ({ problem, warnings: [] });
+  if (!driver.vehicle) return stop({ is: 'no_vehicle', driver: driver.name });
   for (const { id, start } of slots) {
     const o = orders.find((x) => x.id === id);
     if (!o) return stop({ is: 'gone', id });
@@ -185,4 +189,44 @@ export function whereAt(orders: Order[], driver: Driver, time: number): Whereabo
     place = o.town;
   }
   return { kind: 'here', place, until: null };
+}
+
+/** Why an order needs a person, worst first. */
+export type Need = { id: number } & (
+  | { why: 'late'; due: number }
+  | { why: 'not_left'; driver: string; start: number }
+  | { why: 'held'; hold: string }
+  | { why: 'overdue'; day: string }
+  | { why: 'nobody'; to: number }
+  | { why: 'no_time'; driver: string }
+  | { why: 'tight'; issue: Issue }
+);
+const RANK: Need['why'][] = ['late', 'not_left', 'held', 'overdue', 'nobody', 'no_time', 'tight'];
+
+export function needs(
+  orders: Order[],
+  overdue: (Order & { day: string })[],
+  drivers: Driver[],
+  now: number,
+): Need[] {
+  const found = orders.flatMap((o): Need[] => {
+    const { id, start } = o;
+    const driver = drivers.find((d) => d.id === o.driver);
+    if (o.stage === 'held') return [{ id, why: 'held', hold: o.hold ?? '' }];
+    if (o.stage === 'waiting') return [{ id, why: 'nobody', to: o.to }];
+    const due = Math.max(o.to, (start ?? 0) + o.minutes);
+    if (o.stage === 'moving' && due < now) return [{ id, why: 'late', due }];
+    if (o.stage !== 'assigned' || !driver) return [];
+    // Assigned before orders had a planned time.
+    if (start === null) return [{ id, why: 'no_time', driver: driver.name }];
+    if (start < now) return [{ id, why: 'not_left', driver: driver.name, start }];
+    const { problem, warnings } = judge(orders, [{ id, start }], driver, now);
+    const issue = problem ?? warnings[0];
+    return issue ? [{ id, why: 'tight', issue }] : [];
+  });
+  const old = overdue.map((o): Need => ({ id: o.id, why: 'overdue', day: o.day }));
+  const by = (n: Need) => (n.why === 'nobody' ? n.to : 0);
+  return [...found, ...old].sort(
+    (a, b) => RANK.indexOf(a.why) - RANK.indexOf(b.why) || by(a) - by(b) || a.id - b.id,
+  );
 }

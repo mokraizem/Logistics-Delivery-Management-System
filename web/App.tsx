@@ -17,12 +17,12 @@ import css from './app.module.css';
 import { LanguageButton, useText } from './lang.tsx';
 import { SignIn } from './SignIn.tsx';
 
-type Page = 'orders' | 'board' | 'companies' | 'people';
+type Page = 'today' | 'orders' | 'board' | 'companies' | 'people';
 
 const PAGES: Record<Role, [Page, ...Page[]]> = {
   super_admin: ['companies'],
   company_admin: ['orders', 'board', 'people'],
-  operations_manager: ['board', 'orders'],
+  operations_manager: ['today', 'board', 'orders'],
   dispatcher: ['board', 'orders'],
   warehouse_manager: ['orders'],
   driver: ['orders'],
@@ -109,6 +109,14 @@ const router = createRouter({
   routeTree: root.addChildren([
     createRoute({ getParentRoute: () => root, path: '/', component: Home }),
     orders.addChildren([oneOrder]),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/today',
+      component: only(
+        'today',
+        lazyRouteComponent(() => import('./today/Today.tsx'), 'Today'),
+      ),
+    }),
     createRoute({
       getParentRoute: () => root,
       path: '/board',

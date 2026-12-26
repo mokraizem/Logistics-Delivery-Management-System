@@ -16,6 +16,7 @@ import { api, problemOf, queries, useMe } from '../api.ts';
 import { clock } from '../board/plan.ts';
 import { Mark } from '../board/Slip.tsx';
 import { useText } from '../lang.tsx';
+import { minutesOf } from './minutes.ts';
 import css from './orders.module.css';
 
 type Props = { id: string; team?: Team; onOpen: (id?: string) => void };
@@ -107,6 +108,12 @@ export function OrderPage({ id, team, onOpen }: Props) {
           <dt>{t.columns.driver}</dt>
           <dd>
             <bdi>{o.driver ?? t.nobody}</bdi>
+            {o.start !== null && (
+              <>
+                <br />
+                {t.planned(o.start)}
+              </>
+            )}
           </dd>
         </dl>
         {o.hold && <p className={css.why}>{o.hold}</p>}
@@ -279,11 +286,6 @@ function Ask({
     </form>
   );
 }
-
-const minutesOf = (time: FormDataEntryValue | null) => {
-  const [h, min] = String(time).split(':').map(Number);
-  return (h ?? 0) * 60 + (min ?? 0);
-};
 
 function Details({
   order: o,

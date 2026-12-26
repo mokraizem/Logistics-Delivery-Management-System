@@ -1,5 +1,5 @@
 // Demo companies and one account for each role. Runs only when DEMO_PASSWORD is set.
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, lt, sql } from 'drizzle-orm';
 import { COMPANY_ROLES, today } from '../shared/api.ts';
 import { orders as board, drivers } from '../web/board/demo.ts';
 import { addUser } from './auth.ts';
@@ -108,4 +108,31 @@ export async function seedOrders(password: string) {
     }
   });
   console.log('Demo orders added');
+}
+
+/** Gives the demo company its vehicles and times, also in older databases, and brings its day up to today. */
+export async function refreshDemo() {
+  const [admin] = await platform.select().from(user).where(eq(user.email, 'company@quoz.test'));
+  if (!admin?.companyId) return;
+  const ours = eq(order.companyId, admin.companyId);
+  for (const { name, vehicle, capacity, from, to } of drivers) {
+    const at = and(eq(user.companyId, admin.companyId), eq(user.name, name));
+    const [known] = await platform
+      .update(user)
+      .set({ vehicle, capacity, shiftFrom: from, shiftTo: to })
+      .where(and(at, eq(user.vehicle, '')))
+      .returning();
+    if (!known) continue;
+    for (const o of board)
+      if (o.driver === drivers.find((d) => d.name === name)?.id)
+        await platform
+          .update(order)
+          .set({ start: o.start })
+          .where(and(ours, eq(order.id, o.id), eq(order.driverId, known.id), isNull(order.start)));
+  }
+  for (const o of board)
+    await platform
+      .update(order)
+      .set({ day: today() })
+      .where(and(ours, eq(order.id, o.id), eq(order.customer, o.customer), lt(order.day, today())));
 }

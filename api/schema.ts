@@ -39,6 +39,10 @@ export const user = pgTable('user', {
   companyId: uuid('company_id'),
   role: text({ enum: ROLES }).notNull(),
   active: boolean().notNull().default(true),
+  vehicle: text().notNull().default(''),
+  capacity: integer().notNull().default(0),
+  shiftFrom: integer('shift_from').notNull().default(480),
+  shiftTo: integer('shift_to').notNull().default(1020),
   ...made,
 });
 
@@ -91,6 +95,7 @@ export const order = pgTable('order', {
   to: integer().notNull(),
   stage: text({ enum: STAGES }).notNull().default('waiting'),
   driverId: text('driver_id'),
+  start: integer(),
   hold: text(),
   createdAt: at('created_at').notNull().defaultNow(),
 });

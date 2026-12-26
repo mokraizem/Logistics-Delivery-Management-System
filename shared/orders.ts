@@ -1,3 +1,4 @@
+import type { Driver, Order } from '../web/board/plan.ts';
 import type { Role } from './api.ts';
 
 export const STAGES = ['waiting', 'assigned', 'moving', 'delivered', 'held', 'cancelled'] as const;
@@ -7,6 +8,7 @@ export const EVENTS = [
   'created',
   'edited',
   'assigned',
+  'planned',
   'waiting',
   'moving',
   'delivered',
@@ -40,7 +42,20 @@ export type SavedOrder = OrderDetails & {
   stage: Stage;
   driverId: string | null;
   driver: string | null;
+  /** Planned arrival, in minutes after midnight. */
+  start: number | null;
   hold: string | null;
+};
+/** Everything the board and Today show about one day. */
+export type BoardDay = {
+  day: string;
+  /** The minute it is now: 0 on a day to come, 1440 on a day gone by. */
+  now: number;
+  demo: boolean;
+  drivers: Driver[];
+  orders: Order[];
+  /** Orders of earlier days that nobody finished. Only for today. */
+  overdue: (Order & { day: string })[];
 };
 type Member = { id: string; name: string };
 /** `open` counts the orders a driver still has to deliver. */

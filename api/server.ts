@@ -3,6 +3,7 @@ import Fastify, { type FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Company, CompanyRole, Me, Person } from '../shared/api.ts';
 import { addUser, auth, insider, need, Refused, whoIs } from './auth.ts';
+import { boardRoutes } from './board.ts';
 import { inCompany, platform } from './db.ts';
 import { CompanyChange, NewCompany, NewPerson, PersonChange } from './forms.ts';
 import { orderRoutes } from './orders.ts';
@@ -109,8 +110,11 @@ async function companyAdmin(req: FastifyRequest) {
 server.get('/api/people', async (req): Promise<Person[]> => {
   const me = await companyAdmin(req);
   return inCompany(me, async (tx) => {
-    const { id, name, email, role, active } = user;
-    const people = await tx.select({ id, name, email, role, active }).from(user).orderBy(name);
+    const { id, name, email, role, active, vehicle, capacity, shiftFrom, shiftTo } = user;
+    const people = await tx
+      .select({ id, name, email, role, active, vehicle, capacity, shiftFrom, shiftTo })
+      .from(user)
+      .orderBy(name);
     return people.map((p) => ({ ...p, role: p.role as CompanyRole }));
   });
 });
@@ -142,3 +146,4 @@ server.patch('/api/people/:id', async (req) => {
 });
 
 orderRoutes(server);
+boardRoutes(server);

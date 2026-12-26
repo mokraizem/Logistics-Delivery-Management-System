@@ -22,6 +22,11 @@ async function drag(page: Page, l: Locator, to: { x: number; y: number }) {
   await page.mouse.up();
 }
 
+const showDriver = (page: Page, name: string) =>
+  page
+    .getByRole('region', { name })
+    .evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+
 async function showHour(page: Page, time: string) {
   const label = page.getByText(time, { exact: true }).first();
   await label.evaluate((el) => {
@@ -33,9 +38,7 @@ async function showHour(page: Page, time: string) {
 
 async function dragToLane(page: Page, l: Locator, driver: string, time: string) {
   await showHour(page, time);
-  await page
-    .getByRole('region', { name: driver })
-    .evaluate((el) => el.scrollIntoView({ block: 'center', inline: 'nearest' }));
+  await showDriver(page, driver);
   const from = await center(l);
   const box = await l.boundingBox();
   const row = await center(page.getByRole('region', { name: driver }));
@@ -45,16 +48,34 @@ async function dragToLane(page: Page, l: Locator, driver: string, time: string) 
   await drag(page, l, { x: hour.x + Math.min(from.x - box.x, 120) - from.x, y: row.y - from.y });
 }
 
+const saved = async (page: Page) => (await (await page.request.get('/api/board')).json()).orders;
+let before: unknown;
+
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  before = await saved(page);
+  await page.goto('/board');
   await page.getByRole('region', { name: 'Plan' }).waitFor();
   await page.waitForLoadState('networkidle');
 });
 
+// The plan is saved, so every test puts it back for the next one.
+test.afterEach(async ({ page }) => {
+  const undo = page.getByRole('button', { name: /^(Undo|تراجع)$/ });
+  while ((await undo.isVisible()) && (await undo.isEnabled())) await undo.click();
+  await expect.poll(() => saved(page)).toEqual(before);
+});
+
 test('drag a waiting order to a driver, then undo', async ({ page }) => {
-  await dragToLane(page, slip(page, 48221), 'Ines Duarte', '14:00');
+  await Promise.all([
+    page.waitForResponse('**/api/board/plan'),
+    dragToLane(page, slip(page, 48221), 'Ines Duarte', '14:00'),
+  ]);
   await expect(status(page)).toContainText('Order 48221 assigned to Ines Duarte, 14:00');
   await expect(slip(page, 48221)).toHaveAccessibleName(/Assigned, 14:00/);
+  // A colleague sees it too.
+  const colleague = await page.context().newPage();
+  await colleague.goto('/board');
+  await expect(slip(colleague, 48221)).toHaveAccessibleName(/Assigned, 14:00/);
   await page.keyboard.press('Control+z');
   await expect(slip(page, 48221)).toHaveAccessibleName(/Waiting/);
 });
@@ -66,6 +87,7 @@ test('a refused drop says why and changes nothing', async ({ page }) => {
 });
 
 test('drag between times and back to waiting', async ({ page }) => {
+  await showDriver(page, 'Suresh Pillai');
   await showHour(page, '12:00');
   await drag(page, slip(page, 48217), { x: 168, y: 0 });
   await expect(slip(page, 48217)).toHaveAccessibleName(/13:00/);
@@ -76,6 +98,7 @@ test('drag between times and back to waiting', async ({ page }) => {
 });
 
 test('stretch the end of a stop', async ({ page }) => {
+  await showDriver(page, 'Suresh Pillai');
   await showHour(page, '12:00');
   const s = slip(page, 48217);
   const before = (await s.boundingBox())?.width ?? 0;
@@ -118,6 +141,7 @@ test('everything works by keyboard', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await page.getByRole('menuitem', { name: /Joy Adeyemi/ }).press('Enter');
   await expect(status(page)).toContainText('assigned to Joy Adeyemi');
+  await expect(page.getByRole('menu')).toHaveCount(0);
 });
 
 const clockPlate = (page: Page) => page.getByRole('slider', { name: 'Time shown on the map' });
@@ -182,4 +206,86 @@ test('resize and fold the map', async ({ page }) => {
   await expect.poll(height).toBeGreaterThan(before + 60);
   await splitter.dblclick();
   await expect.poll(height).toBe(44);
+});
+
+test.describe('Arabic', () => {
+  test.use({ storageState: stateOf('dispatcher') });
+
+  test('the words change and the layout stays where it is', async ({ page }) => {
+    await page.goto('/board');
+    const stop = page.locator('[data-id="48219"]'); // Ines Duarte, 13:00
+    await stop.waitFor();
+    const english = await stop.boundingBox();
+    await page.getByRole('button', { name: 'العربية' }).click();
+    await expect(page.getByRole('heading', { name: 'لوحة التوزيع' })).toBeVisible();
+    await expect(page.locator('html')).toHaveCSS('direction', 'ltr');
+    const box = await stop.boundingBox();
+    if (!box) throw new Error('not visible');
+    expect(box).toEqual(english);
+
+    await page.mouse.move(box.x + 60, box.y + 26);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 144, box.y + 26, { steps: 6 }); // 30 minutes
+    await page.mouse.up();
+    await expect(stop).toHaveAccessibleName(/13:30/);
+    await stop.focus();
+    await page.keyboard.press('Shift+ArrowLeft');
+    await expect(stop).toHaveAccessibleName(/13:15/);
+    await page.keyboard.press('Control+z');
+    await page.keyboard.press('Control+z');
+    await expect(stop).toHaveAccessibleName(/13:00/);
+    await expect.poll(() => saved(page)).toEqual(before);
+
+    await page.getByRole('link', { name: 'الطلبات' }).click();
+    const [first, last] = [/^الطلب/, /^السائق/].map((name) =>
+      page.getByRole('columnheader', { name }),
+    );
+    expect((await first?.boundingBox())?.x).toBeLessThan((await last?.boundingBox())?.x ?? 0);
+  });
+});
+
+test.describe('Operations Manager', () => {
+  test.use({ storageState: stateOf('operations') });
+
+  test('sees what needs someone, and gives it to a driver', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: '7 orders need you' })).toBeVisible();
+    const list = page.getByRole('grid', { name: 'Orders that need you' });
+    await expect(list.getByRole('row').first()).toContainText('no loading access');
+    const drivers = page.getByRole('grid', { name: 'Drivers today' });
+    const bay = list.getByRole('row', { name: /48225/ });
+
+    await bay.dragTo(drivers.getByRole('row', { name: 'Joy Adeyemi' }));
+    await expect(page.getByRole('status')).toContainText('Order 48225 assigned to Joy Adeyemi');
+    await expect(bay).toBeHidden();
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(bay).toBeVisible();
+
+    // The same by keyboard.
+    await bay.click();
+    await page.keyboard.press('ArrowRight'); // onto the drag button
+    await page.keyboard.press('Enter');
+    await expect(page.locator(':focus')).toHaveAccessibleName(/^Drop on/);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('status')).toContainText('Order 48225 assigned to');
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(bay).toBeVisible();
+
+    await list.getByRole('row', { name: /48224/ }).click();
+    await expect(page.getByRole('complementary', { name: 'Order 48224' })).toBeVisible();
+    await drivers.getByRole('button', { name: /Assign to Khalid Mansoor/ }).click();
+    await expect(page.getByRole('status')).toContainText('assigned to Khalid Mansoor');
+    await expect(page.getByRole('heading', { name: '6 orders need you' })).toBeVisible();
+  });
+
+  test('looks ahead in time', async ({ page }) => {
+    await page.goto('/today');
+    const ines = page.getByRole('row', { name: 'Ines Duarte' });
+    await expect(ines).toContainText('At the depot');
+    const time = page.getByRole('slider', { name: 'Time shown' });
+    await time.press('PageUp');
+    await expect(ines).toContainText('Unloading in Bur Dubai');
+    await time.dblclick();
+    await expect(time).toHaveAttribute('aria-valuetext', '10:40');
+  });
 });

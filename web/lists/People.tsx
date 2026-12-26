@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { COMPANY_ROLES, type Person } from '../../shared/api.ts';
 import { useMe } from '../api.ts';
+import { clock } from '../board/plan.ts';
 import { useText } from '../lang.tsx';
+import { minutesOf } from '../orders/minutes.ts';
 import { FirstPassword } from './Companies.tsx';
 import { Lists, Panel } from './Lists.tsx';
 import { useList } from './use-list.ts';
@@ -38,7 +41,15 @@ export function People() {
           problem={list.problem}
           onClose={() => list.show(null)}
           onSave={(form) => {
-            const body = Object.fromEntries(form) as { name: string };
+            const { from, to, ...rest } = Object.fromEntries(form) as Record<string, string>;
+            const body = {
+              ...(rest as { name: string }),
+              ...(from !== undefined && {
+                capacity: Number(rest.capacity),
+                shiftFrom: minutesOf(from),
+                shiftTo: minutesOf(to),
+              }),
+            };
             list.submit(
               person && person.id !== me ? { ...body, active: form.has('active') } : body,
             );
@@ -54,18 +65,7 @@ export function People() {
               <input name="email" type="email" dir="ltr" required />
             </label>
           )}
-          {person?.id !== me && (
-            <label>
-              {t.role}
-              <select name="role" defaultValue={person?.role ?? 'dispatcher'}>
-                {COMPANY_ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {text.role[r]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
+          {person?.id !== me && <Role person={person} />}
           {!person && <FirstPassword />}
           {person && person.id !== me && (
             <label data-check>
@@ -76,5 +76,58 @@ export function People() {
         </Panel>
       )}
     </Lists>
+  );
+}
+
+/** The role, and for a driver what they drive and when. */
+function Role({ person }: { person?: Person }) {
+  const text = useText();
+  const t = text.people;
+  const [role, setRole] = useState<string>(person?.role ?? 'dispatcher');
+  return (
+    <>
+      <label>
+        {t.role}
+        <select name="role" value={role} onChange={(e) => setRole(e.target.value)}>
+          {COMPANY_ROLES.map((r) => (
+            <option key={r} value={r}>
+              {text.role[r]}
+            </option>
+          ))}
+        </select>
+      </label>
+      {role === 'driver' && (
+        <>
+          <label>
+            {t.vehicle}
+            <input name="vehicle" dir="auto" defaultValue={person?.vehicle} maxLength={40} />
+          </label>
+          <label>
+            {t.capacity}
+            <input
+              name="capacity"
+              type="number"
+              min={0}
+              max={40000}
+              defaultValue={person?.capacity ?? 1200}
+              required
+            />
+          </label>
+          <label>
+            {t.from}
+            <input
+              name="from"
+              type="time"
+              defaultValue={clock(person?.shiftFrom ?? 480)}
+              required
+            />
+          </label>
+          <label>
+            {t.to}
+            <input name="to" type="time" defaultValue={clock(person?.shiftTo ?? 1020)} required />
+          </label>
+        </>
+      )}
+    </>
   );
 }

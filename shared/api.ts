@@ -33,6 +33,11 @@ export type Person = {
   email: string;
   role: CompanyRole;
   active: boolean;
+  /** What a driver drives and when they work, in minutes after midnight. */
+  vehicle: string;
+  capacity: number;
+  shiftFrom: number;
+  shiftTo: number;
 };
 export type Me = { id: string; name: string; role: Role; company: string | null };
 
@@ -45,4 +50,5 @@ export type Problem =
   | 'email_taken'
   | 'yourself'
   | 'changed'
+  | 'no_time'
   | 'failed';

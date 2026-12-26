@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Next is Phase 3:** the dispatch board on the saved orders, the live map, and the Today screen.
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Next:** the live map with simulated vehicles, then the exceptions screen.
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -73,7 +73,7 @@ The dispatch board is designed for the dispatcher first. Drivers mostly use a ph
 |---|---|
 | Super Admin | Companies |
 | Company Admin | Orders, dispatch board, people |
-| Operations Manager | Dispatch board, orders. **From Phase 3 the first screen is Today** (A1) with the problems of the day, so it no longer matches the Dispatcher's |
+| Operations Manager | Dispatch board, orders. The first screen is **Today** (A1, section 8.4) with what needs someone now, so it does not match the Dispatcher's |
 | Dispatcher | Dispatch board, orders |
 | Warehouse Manager | Orders, to read only, until the warehouse screens in Phase 4b |
 | Driver | Orders they carry: start the drive, deliver, put on hold with a reason |
@@ -208,6 +208,8 @@ Added to an empty database when `DEMO_PASSWORD` is set. They all use that passwo
 | Company Admin whose subscription ended | company@mina.test |
 
 The browser tests use this same database and leave one closed test person and a few test orders behind each time.
+
+**Demo clock.** `DEMO_TIME` (10:40 when it is not set) fixes the time of day while the demo accounts are on, so the board always has something to show. Set it to nothing in `.env` (`DEMO_TIME=`) for the real Dubai time. The demo orders move to today each time the API starts.
 
 ### Rules
 Multi-stage builds, non-root user, health checks on every service, exact image versions, secrets only in `.env` (ignored by git, with a committed `.env.example`), database in a named volume.
@@ -399,7 +401,7 @@ P1 loads as a still image first, then becomes interactive, so the page is fast.
 
 A11 to A13 and A16 come from the seven roles and are a first proposal, refined when their phase starts. The driver phone view uses large buttons and no required gestures, with controls of at least 44 px.
 
-### 8.3 The dispatch board as built (Phase 1)
+### 8.3 The dispatch board as built
 Orders are drawn as waybill slips with a tear-off stub, in the color of their stage. The line before a slip is the drive to it.
 
 | Mouse | Result |
@@ -427,7 +429,25 @@ The map is a sketch from real coordinates of 18 Dubai areas with a rough coastli
 By keyboard: Enter opens, Space selects, Shift and arrows move, Ctrl+Z undoes, Escape cancels.
 **Refused:** overlap, overweight, outside working hours, time already passed, order on hold, on the road or delivered. **Allowed with a warning:** too little driving time, outside the time the customer expects.
 
-Limits for now: demo data, a fixed clock at 10:40, nothing is saved after a page reload, and drive times are estimates until OSRM arrives in Phase 4.
+**Saved plan (Phase 3).** The board shows the saved orders of one day, chosen by date. A change shows at once, is saved for everyone, and is written in the order's history. If someone else changed the same order first, nothing is overwritten and the board says so. Colleagues see a change within 15 seconds. The server repeats every check, so a plan that breaks a "refused" rule can never be saved. A driver needs a vehicle, set in People with its weight limit and working hours. Assigning from the orders list picks the first free time.
+
+Limits for now: Undo covers your own changes since you opened the page, and drive times are estimates until OSRM arrives in Phase 4.
+
+### 8.4 Today as built (Phase 3)
+Left: orders that need someone, worst first: late, not started on time, on hold, left over from earlier days, without a driver, and planned with a conflict. Right: every driver, what they are doing, and their day as a line of stops.
+
+| Mouse | Result |
+|---|---|
+| Hover an order or a stop | Lights the same order on both sides; for an order without a driver, every driver who can take it shows the first free time |
+| Click | Opens the order beside the day |
+| Double click | Opens the full page of the order |
+| Drag an order to a driver | Plans it at the first free time, or says why it does not fit; Undo takes it back |
+| Click a dashed free time | Assigns the order there |
+| Drag the time marker, or click an hour | Shows what each driver will be doing then; double click returns to now |
+
+By keyboard: arrows move in the list, Enter opens, and the drag button of an order starts a move that the arrows and Enter finish. The time marker moves with the arrow keys.
+
+Later: handing a problem to a colleague comes with the exceptions screen, warehouse status with Phase 4b.
 
 **App style, 26 December 2026:** the top bar is the same blue motorway sign as the sign-in page; order stages are colored index tabs; an opened order is a waybill with a tear-off edge, a stamped stage and its number as a Code 39 barcode (read back correctly by a barcode reader); companies and people are slips in trays; pages drive in from the right.
 
@@ -511,7 +531,7 @@ Only four places get a memorable animation; the rest stays quiet:
 | **0 Plan** (done) | This file | Mohammed approves the stack and answers what he can |
 | **1 Foundation** (done) | Docker setup, design tokens, dispatch board in light and dark with demo data | `docker compose up --watch` works on Mohammed's PC; visual direction approved |
 | **2 Core data** | **Step 1 (done):** languages, database, companies, sign-in, the seven roles, company and people lists. **Step 2 (done):** orders list and detail for every role that needs them | Each role can sign in and sees only what it should; an order can be created, edited and found |
-| **3 Dispatch** | Dispatch board on real data, live map, simulator, exceptions, and Today as the Operations Manager's first screen | An order can be dragged to a driver and followed on the map |
+| **3 Dispatch** | **Step 1 (done):** dispatch board on saved orders, and Today as the Operations Manager's first screen. **Step 2:** live map and simulated vehicles. **Step 3:** exceptions | An order can be dragged to a driver and followed on the map |
 | **4 Planning** | Route planner, 3D load planner, fleet, drivers, driver phone view with GPS and proof of delivery | A route is optimized, a truck is loaded, and a driver completes a delivery |
 | **4b Warehouse** | Incoming and outgoing shipments, packages, inventory, transfers | A package is received, stored, moved and sent out |
 | **5 Customers and public site** | Customer area, notifications, P1 to P6 and tracking | A customer can request and track a real order |

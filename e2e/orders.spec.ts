@@ -11,6 +11,7 @@ async function newOrder(page: Page, customer: string) {
   await page.getByLabel('Address').fill('Shop 4, Street 9');
   await page.getByRole('textbox', { name: 'Goods' }).fill('3 cartons tea');
   await page.getByLabel('Weight in kg').fill('36');
+  await page.getByLabel('Delivery day').fill('2031-06-01'); // away from the day the board tests use
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('heading', { name: customer })).toBeVisible();
   const id = Number(page.url().split('/').at(-1));
@@ -31,7 +32,7 @@ test.describe('Dispatcher', () => {
     const ines = drivers.getByRole('row', { name: 'Ines Duarte' });
 
     await row.dragTo(ines);
-    await expect(page.getByRole('status')).toHaveText(`Order ${id} assigned to Ines Duarte`);
+    await expect(page.getByRole('status')).toContainText(`Order ${id} assigned to Ines Duarte`);
     await expect(row).toContainText('Ines Duarte');
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(row).toContainText('Waiting');

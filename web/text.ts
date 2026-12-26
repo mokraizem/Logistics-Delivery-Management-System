@@ -1,7 +1,7 @@
 import type { Plan, Problem, Role } from '../shared/api.ts';
 import type { Stage } from '../shared/orders.ts';
 import { PLACES } from '../shared/places.ts';
-import { clock, type Issue } from './board/plan.ts';
+import { clock, type Issue, type Need } from './board/plan.ts';
 
 export const kg = (n: number) => n.toLocaleString('en-GB');
 
@@ -29,6 +29,8 @@ const en = {
         return `Order ${i.id} is already ${i.stage === 'moving' ? 'on the road' : 'delivered'}`;
       case 'past':
         return `${clock(i.start)} has already passed`;
+      case 'no_vehicle':
+        return `${i.driver} has no vehicle yet. A Company Admin adds it under People`;
       case 'hours':
         return `${i.driver} works ${clock(i.from)} to ${clock(i.to)}`;
       case 'heavy':
@@ -39,6 +41,8 @@ const en = {
         return `${i.drive} min drive from ${i.from} to ${i.to}, only ${i.free} min free`;
       case 'window':
         return `${i.customer} expects delivery ${clock(i.from)} to ${clock(i.to)}`;
+      case 'other_day':
+        return `Order ${i.id} is from an earlier day. Open it and choose a new day first`;
       case 'full':
         return 'No free time left';
       case 'mixed':
@@ -49,7 +53,9 @@ const en = {
   board: {
     title: 'Dispatch board',
     plan: 'Plan',
-    date: 'Saturday 26 December, demo data',
+    day: 'Day shown',
+    demo: (t: number) => `Demo clock, ${clock(t)}`,
+    noVehicle: 'No vehicle yet',
     waiting: 'Waiting for a driver',
     waitingList: 'Waiting orders',
     noneWaiting: 'Every order has a driver. New orders appear here as they are confirmed.',
@@ -126,6 +132,7 @@ const en = {
     driverFirst: 'Choose a driver first',
     door: 'Time at the door',
     minutes: (n: number) => `${n} minutes`,
+    whole: 'Address, phone and history',
   },
 
   role: {
@@ -149,11 +156,46 @@ const en = {
     email_taken: 'Another account already uses this email.',
     yourself: 'You cannot change your own role or close your own account.',
     changed: 'Someone else changed this order just now. Look at it again before you go on.',
+    no_time: 'This does not fit into the driver’s day. The dispatch board shows why.',
     failed: 'The server did not answer. Check your connection and try again.',
   } as Record<Problem, string>,
 
+  today: {
+    title: 'Today',
+    list: 'Orders that need you',
+    needs: (n: number) =>
+      n === 0 ? 'Nothing needs you now' : n === 1 ? '1 order needs you' : `${n} orders need you`,
+    help: 'Drag an order to a driver, or click it to see what to do.',
+    calm: 'Every order has a driver and a time that works. New problems appear here.',
+    done: (delivered: number, all: number, moving: number) =>
+      `${delivered} of ${all} delivered, ${moving} on the road`,
+    drivers: 'Drivers today',
+    why(n: Need): string {
+      switch (n.why) {
+        case 'late':
+          return `Should have been delivered by ${clock(n.due)}`;
+        case 'not_left':
+          return `${n.driver} has not started, planned for ${clock(n.start)}`;
+        case 'held':
+          return `On hold. ${n.hold}`;
+        case 'overdue':
+          return `Left over from ${n.day}`;
+        case 'nobody':
+          return `Nobody drives it yet, expected by ${clock(n.to)}`;
+        case 'no_time':
+          return `${n.driver} has it, but at no planned time`;
+        case 'tight':
+          return en.issue(n.issue);
+      }
+    },
+    give: (driver: string, t: number) => `Assign to ${driver}, ${clock(t)}`,
+    time: 'Time shown',
+    timeHelp: 'Drag to look ahead, double click for now',
+  },
+
   nav: {
     label: 'Main',
+    today: 'Today',
     board: 'Dispatch board',
     orders: 'Orders',
     companies: 'Companies',
@@ -232,6 +274,7 @@ const en = {
     weight: 'Weight in kg',
     edit: 'Edit',
     history: 'History',
+    planned: (t: number) => `Planned for ${clock(t)}`,
     why: 'Why is it on hold?',
     hold: 'Put on hold',
     choose: 'Choose a driver',
@@ -250,6 +293,7 @@ const en = {
       created: 'Order created',
       edited: 'Details changed',
       assigned: 'Assigned',
+      planned: 'New time',
       waiting: 'Back to waiting',
       moving: 'On the road',
       delivered: 'Delivered',
@@ -285,6 +329,10 @@ const en = {
     role: 'Role',
     email: 'Email',
     open: 'Can sign in',
+    vehicle: 'Vehicle, such as Van 12',
+    capacity: 'It can carry, in kg',
+    from: 'Starts work at',
+    to: 'Ends work at',
   },
 };
 
@@ -331,6 +379,8 @@ const ar: Text = {
         return `الطلب ${i.id} ${i.stage === 'moving' ? 'في الطريق بالفعل' : 'تم تسليمه بالفعل'}`;
       case 'past':
         return `الساعة ${clock(i.start)} قد مضت`;
+      case 'no_vehicle':
+        return `لا توجد مركبة لدى ${q(i.driver)} بعد. يضيفها مدير الشركة في صفحة الأشخاص`;
       case 'hours':
         return `دوام ${q(i.driver)} من ${clock(i.from)} إلى ${clock(i.to)}`;
       case 'heavy':
@@ -341,6 +391,8 @@ const ar: Text = {
         return `الطريق من ${ar.place(i.from)} إلى ${ar.place(i.to)} يستغرق ${minutes(i.drive)}، والمتاح ${minutes(i.free)} فقط`;
       case 'window':
         return `يتوقع ${q(i.customer)} التسليم بين ${clock(i.from)} و${clock(i.to)}`;
+      case 'other_day':
+        return `الطلب ${i.id} من يوم سابق. افتحه واختر يومًا جديدًا أولًا`;
       case 'full':
         return 'لا يوجد وقت متاح';
       case 'mixed':
@@ -351,7 +403,9 @@ const ar: Text = {
   board: {
     title: 'لوحة التوزيع',
     plan: 'الخطة',
-    date: 'السبت 26 ديسمبر، بيانات تجريبية',
+    day: 'اليوم المعروض',
+    demo: (t) => `ساعة تجريبية، ${clock(t)}`,
+    noVehicle: 'لا توجد مركبة بعد',
     waiting: 'بانتظار سائق',
     waitingList: 'الطلبات المنتظرة',
     noneWaiting: 'لكل طلب سائق. تظهر الطلبات الجديدة هنا عند تأكيدها.',
@@ -427,6 +481,7 @@ const ar: Text = {
     driverFirst: 'اختر سائقًا أولًا',
     door: 'مدة التوقف',
     minutes,
+    whole: 'العنوان والهاتف والسجل',
   },
 
   role: {
@@ -450,11 +505,54 @@ const ar: Text = {
     email_taken: 'هذا البريد مستخدم في حساب آخر.',
     yourself: 'لا يمكنك تغيير دورك أو إغلاق حسابك بنفسك.',
     changed: 'غيّر شخص آخر هذا الطلب للتو. راجعه مجددًا قبل المتابعة.',
+    no_time: 'لا يتسع يوم السائق لهذا الطلب. لوحة التوزيع توضح السبب.',
     failed: 'لم يستجب الخادم. تحقق من الاتصال وحاول مجددًا.',
+  },
+
+  today: {
+    title: 'اليوم',
+    list: 'طلبات تحتاج إليك',
+    needs: (n) =>
+      n === 0
+        ? 'لا شيء يحتاج إليك الآن'
+        : count(
+            n,
+            'طلب واحد يحتاج إليك',
+            'طلبان يحتاجان إليك',
+            'طلبات تحتاج إليك',
+            'طلبًا يحتاج إليك',
+            'طلب يحتاج إليك',
+          ),
+    help: 'اسحب الطلب إلى سائق، أو انقر عليه لترى ما يمكن فعله.',
+    calm: 'لكل طلب سائق ووقت مناسب. تظهر المشكلات الجديدة هنا.',
+    done: (delivered, all, moving) => `سُلّم ${delivered} من ${all}، وفي الطريق ${moving}`,
+    drivers: 'سائقو اليوم',
+    why(n) {
+      switch (n.why) {
+        case 'late':
+          return `كان يجب تسليمه قبل ${clock(n.due)}`;
+        case 'not_left':
+          return `لم يبدأ ${q(n.driver)} بعد، والموعد المخطط ${clock(n.start)}`;
+        case 'held':
+          return `موقوف:\n${q(n.hold)}`;
+        case 'overdue':
+          return `متبقٍ من ${n.day}`;
+        case 'nobody':
+          return `لا سائق له بعد، والمتوقع قبل ${clock(n.to)}`;
+        case 'no_time':
+          return `مُسند إلى ${q(n.driver)} دون وقت مخطط`;
+        case 'tight':
+          return ar.issue(n.issue);
+      }
+    },
+    give: (driver, t) => `إسناد إلى ${q(driver)}، ${clock(t)}`,
+    time: 'الوقت المعروض',
+    timeHelp: 'اسحب لرؤية ما سيأتي، وانقر مرتين للعودة إلى الآن',
   },
 
   nav: {
     label: 'الرئيسية',
+    today: 'اليوم',
     board: 'لوحة التوزيع',
     orders: 'الطلبات',
     companies: 'الشركات',
@@ -536,6 +634,7 @@ const ar: Text = {
     weight: 'الوزن بالكيلوغرام',
     edit: 'تعديل',
     history: 'السجل',
+    planned: (t) => `مخطط الساعة ${clock(t)}`,
     why: 'ما سبب الإيقاف؟',
     hold: 'إيقاف الطلب',
     choose: 'اختر سائقًا',
@@ -554,6 +653,7 @@ const ar: Text = {
       created: 'أُنشئ الطلب',
       edited: 'تغيّرت التفاصيل',
       assigned: 'أُسند',
+      planned: 'وقت جديد',
       waiting: 'عاد إلى الانتظار',
       moving: 'في الطريق',
       delivered: 'تم التسليم',
@@ -589,6 +689,10 @@ const ar: Text = {
     role: 'الدور',
     email: 'البريد الإلكتروني',
     open: 'يمكنه تسجيل الدخول',
+    vehicle: 'المركبة، مثل Van 12',
+    capacity: 'الحمولة القصوى بالكيلوغرام',
+    from: 'يبدأ العمل',
+    to: 'ينتهي العمل',
   },
 };
 

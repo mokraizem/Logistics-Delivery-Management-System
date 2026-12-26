@@ -44,7 +44,10 @@ export function OrderMenu({ anchor, choices, disabled, onCommand, onAssign, onCl
             <Menu
               aria-label={t.drivers}
               disabledKeys={choices.filter((c) => !c.possible).map((c) => c.id)}
-              onAction={(key) => onAssign(String(key))}
+              onAction={(key) => {
+                onAssign(String(key));
+                onClose(); // the submenu closes only itself
+              }}
             >
               {choices.map((c) => (
                 <MenuItem key={c.id} id={c.id} textValue={c.name}>

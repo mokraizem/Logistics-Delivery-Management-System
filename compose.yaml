@@ -8,6 +8,7 @@ x-api-settings: &api-settings
   AUTH_SECRET: ${AUTH_SECRET:?Copy .env.example to .env first}
   APP_URL: ${APP_URL:?Copy .env.example to .env first}
   DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+  DEMO_TIME: ${DEMO_TIME-10:40}
 
 services:
   web:
@@ -73,6 +74,10 @@ services:
         - action: sync
           path: ./shared
           target: /app/shared
+        # The rules of the plan are the same on both sides.
+        - action: sync
+          path: ./web/board
+          target: /app/web/board
         - action: rebuild
           path: ./pnpm-lock.yaml
 

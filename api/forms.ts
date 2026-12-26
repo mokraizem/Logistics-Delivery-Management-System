@@ -12,10 +12,25 @@ export const NewCompany = z.object({ name, adminName: name, adminEmail: email, p
 export const CompanyChange = z
   .object({ name, plan: z.enum(PLANS), paidUntil: z.iso.date(), active: z.boolean() })
   .partial();
-export const NewPerson = z.object({ name, email, role: z.enum(COMPANY_ROLES), password });
+const minute = z.int().min(0).max(1440);
+/** What a driver drives and when. Only the form for drivers sends it. */
+const work = z.object({
+  vehicle: z.string().trim().max(40),
+  capacity: z.int().min(0).max(40_000),
+  shiftFrom: minute,
+  shiftTo: minute,
+});
+const shift = (p: { shiftFrom?: number; shiftTo?: number }) =>
+  p.shiftFrom === undefined || p.shiftTo === undefined
+    ? p.shiftFrom === p.shiftTo
+    : p.shiftFrom < p.shiftTo;
+export const NewPerson = z
+  .object({ name, email, role: z.enum(COMPANY_ROLES), password, ...work.partial().shape })
+  .refine(shift);
 export const PersonChange = z
-  .object({ name, role: z.enum(COMPANY_ROLES), active: z.boolean() })
-  .partial();
+  .object({ name, role: z.enum(COMPANY_ROLES), active: z.boolean(), ...work.shape })
+  .partial()
+  .refine(shift);
 
 export const NewOrder = z
   .object({
@@ -46,6 +61,29 @@ export const NewStage = z
     note: z.string().trim().min(3).max(300).optional(),
   })
   .refine((c) => (c.to !== 'assigned' || c.driverId) && (c.to !== 'held' || c.note));
+
+const slot = {
+  driver: z.string().max(64).nullable(),
+  start: z.int().min(0).max(1439).nullable(),
+  minutes: z.int().min(5).max(480),
+};
+export const PlanChanges = z.object({
+  day: z.iso.date(),
+  changes: z
+    .array(
+      z.object({
+        id: z.int().min(1).max(2_147_483_647),
+        /** The order as the sender saw it. */
+        was: z.object({ ...slot, stage: z.enum(STAGES) }),
+        to: z
+          .object({ ...slot, hold: z.string().trim().min(3).max(300).nullable() })
+          .refine((t) => (t.hold ? t.start === null : (t.start === null) === (t.driver === null))),
+      }),
+    )
+    .min(1)
+    .max(50)
+    .refine((all) => new Set(all.map((c) => c.id)).size === all.length),
+});
 
 export const SORTS = ['id', 'customer', 'town', 'kg', 'day', 'stage', 'driver'] as const;
 export const OrderSearch = z.object({

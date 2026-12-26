@@ -1,0 +1,352 @@
+.page {
+  --names: 232px;
+  grid-template-columns: 340px minmax(0, 1fr) auto;
+}
+
+.page h1,
+.page h2 {
+  font-size: 22px;
+  line-height: 26px;
+  font-weight: 650;
+}
+
+/* ---- What needs someone ---- */
+
+.needs {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+  padding: var(--s5) 0 0;
+  background: var(--surface);
+}
+
+.needs > :is(h1, p) {
+  padding: 0 var(--s5);
+}
+
+.needs > p {
+  padding-top: var(--s1);
+  color: var(--ink-2);
+}
+
+.needs [role="grid"] {
+  display: grid;
+  align-content: start;
+  gap: var(--s2);
+  padding: var(--s4);
+  overflow: auto;
+  outline: none;
+}
+
+/* React Aria's own cell inside a row takes no part in the layout. */
+.need {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  border-radius: 12px;
+  background: var(--paper);
+  mask:
+    radial-gradient(circle 4px at 36px 0, transparent 96%, #000) top / 100% 51% no-repeat,
+    radial-gradient(circle 4px at 36px 100%, transparent 96%, #000) bottom / 100% 51% no-repeat;
+  cursor: grab;
+  outline: none;
+  transition: translate 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.need[data-stage="waiting"] {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 22%, transparent);
+}
+
+.need[data-lit] {
+  translate: 6px 0;
+}
+
+.need[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+
+.need[data-dragging] {
+  opacity: 0.4;
+}
+
+.need div > div {
+  display: grid;
+  padding: var(--s3);
+}
+
+.need b {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 650;
+}
+
+.need bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.need span {
+  white-space: pre-line;
+  padding-top: var(--s1);
+}
+
+.need button[slot] {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-right: 1px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+  background: none;
+  cursor: grab;
+}
+
+/* ---- What everyone is doing ---- */
+
+.day {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+
+.day > header {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 84px;
+  padding: var(--s4) var(--s6);
+}
+
+.day > header div p {
+  color: var(--ink-2);
+}
+
+.day [role="status"] {
+  flex: 1;
+  text-align: right;
+}
+
+.day [role="status"][data-problem] {
+  color: var(--problem);
+}
+
+.lanes {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto;
+  align-content: start;
+  overflow: auto;
+  padding: 0 var(--s6) var(--s6);
+}
+
+.ruler {
+  height: 32px;
+  padding-left: var(--names);
+}
+
+.ruler > div {
+  position: relative;
+  height: 100%;
+}
+
+.page .ruler button {
+  position: absolute;
+  height: 24px;
+  padding: 0 0 0 var(--s1);
+  border-left: 1px solid var(--separator);
+  border-radius: 0;
+  background: none;
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.page .ruler button:hover {
+  color: var(--ink);
+}
+
+.ruler b {
+  position: absolute;
+  z-index: 3;
+  translate: -50%;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--action);
+  color: var(--on-action);
+  font-weight: 650;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.line {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  width: 2px;
+  height: 100vh;
+  margin-left: -1px;
+  background: var(--action);
+  pointer-events: none;
+}
+
+.lanes [role="grid"] {
+  display: grid;
+  gap: 2px;
+  outline: none;
+}
+
+.driver {
+  display: grid;
+  grid-template-columns: var(--names) minmax(0, 1fr);
+  height: 64px;
+  border-radius: 12px;
+  background: var(--surface);
+  outline: none;
+}
+
+.driver[data-drop-target] {
+  background: color-mix(in srgb, var(--surface), var(--action) 16%);
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+
+.driver[data-focus-visible] {
+  box-shadow: inset 0 0 0 2px var(--action);
+}
+
+.driver div > div:first-child {
+  display: grid;
+  align-content: center;
+  padding: 0 var(--s3) 0 var(--s4);
+}
+
+.driver b {
+  font-weight: 650;
+}
+
+.driver span {
+  color: var(--ink-2);
+}
+
+/* Bars get narrow, so a name stands under its bar, or appears on hover when there is no room. */
+.lane {
+  position: relative;
+  container-type: inline-size;
+}
+
+.lane > * {
+  position: absolute;
+  top: 12px;
+}
+
+/* The road a driver works on that day: from the first hour of the shift to the last. */
+.lane i {
+  top: 22px;
+  height: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--ink) 30%, transparent) 0 10px,
+    transparent 0 18px
+  );
+}
+
+.page .lane button {
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  background: var(--paper);
+  transform-origin: 0 50%;
+  animation: unroll 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.lane small {
+  position: absolute;
+  top: 24px;
+  left: 0;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@container (width < 720px) {
+  .lane button:not(:hover, [data-lit], [data-first]) small {
+    display: none;
+  }
+
+  .lane button:is(:hover, [data-lit]) small {
+    z-index: 1;
+    padding: 0 var(--s1);
+    border-radius: 4px;
+    background: var(--ink);
+    color: var(--surface);
+  }
+}
+
+@keyframes unroll {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page .lane button {
+    animation: none;
+  }
+}
+
+.page .lane button:is(:hover, [data-lit]) {
+  z-index: 1;
+  background: var(--paper);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+/* Where an order that nobody drives yet would fit first. */
+.page .lane button[data-first] {
+  z-index: 1;
+  border: 2px dashed var(--action);
+  background: var(--surface);
+  color: var(--action);
+}
+
+.lane button[data-first] small {
+  background: var(--surface);
+}
+
+.page .lane button[data-first]:hover {
+  background: var(--action);
+  box-shadow: none;
+}
+
+@media (max-width: 1200px) {
+  .page[data-open] {
+    grid-template-columns: 300px minmax(0, 1fr);
+  }
+
+  .page[data-open] .day {
+    display: none;
+  }
+
+  .page[data-open] > aside {
+    width: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .page.page {
+    --names: 0px;
+    display: block;
+    overflow: auto;
+  }
+
+  .driver {
+    grid-template: auto 64px / minmax(0, 1fr);
+    height: auto;
+  }
+
+  .driver div > div:first-child {
+    padding-top: var(--s3);
+  }
+
+  .lanes {
+    padding: 0 var(--s4) var(--s6);
+    overflow: hidden;
+  }
+}

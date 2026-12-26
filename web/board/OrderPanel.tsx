@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import * as m from 'motion/react-m';
 import { useText } from '../lang.tsx';
 import css from './board.module.css';
@@ -97,6 +98,9 @@ export function OrderPanel({
           </select>
         </label>
       </fieldset>
+      <Link to="/orders/$id" params={{ id: String(o.id) }} viewTransition>
+        {t.whole}
+      </Link>
       {warnings.map((w) => (
         <p key={w} className={css.warning}>
           {w}

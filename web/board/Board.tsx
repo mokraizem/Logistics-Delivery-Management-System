@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { animate, type JSAnimation } from 'animejs';
 import { AnimatePresence, type PanInfo, useMotionValue } from 'motion/react';
 import * as m from 'motion/react-m';
@@ -10,10 +11,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { Stage } from '../../shared/orders.ts';
+import { today } from '../../shared/api.ts';
+import type { BoardDay, Stage } from '../../shared/orders.ts';
+import { problemOf } from '../api.ts';
 import { useText } from '../lang.tsx';
 import css from './board.module.css';
-import { orders as demoOrders, drivers, NOW } from './demo.ts';
+
 import { OrderMenu } from './OrderMenu.tsx';
 import { OrderPanel } from './OrderPanel.tsx';
 import {
@@ -22,12 +25,9 @@ import {
   DAY,
   type Driver,
   dayOf,
-  firstFree,
-  type Issue,
   judge,
   legs,
   type Order,
-  place,
   type Slot,
   STEP,
   slotsFor,
@@ -36,6 +36,7 @@ import {
 import { RouteMap } from './RouteMap.tsx';
 import { Mark, Slip } from './Slip.tsx';
 import { Truck } from './Truck.tsx';
+import { boardQuery, usePlan } from './use-plan.ts';
 
 const ZOOM = { min: 1.2, start: 168 / 60, max: 5 }; // pixels per minute
 const ROW = 72;
@@ -53,25 +54,38 @@ type Target =
   | { kind: 'driver'; driver: Driver; slots: Slot[]; minutes?: number; verdict: Verdict }
   | { kind: 'waiting' }
   | null;
-type Note = { text: string; problem?: boolean };
 
 export function Board() {
   const text = useText();
+  const [day, setDay] = useState(today);
+  const { data, error } = useQuery(boardQuery(day));
+  if (data) return <Day key={data.day} data={data} onDay={setDay} />;
+  return error && <p role="alert">{text.problem[problemOf(error)]}</p>;
+}
+
+function Day({ data, onDay }: { data: BoardDay; onDay: (day: string) => void }) {
+  const text = useText();
   const t = text.board;
-  const [orders, setOrders] = useState(demoOrders);
-  const [past, setPast] = useState<Order[][]>([]);
-  const [note, setNote] = useState<Note>({ text: '' });
-  const [selected, setSelected] = useState<number[]>([]);
+  const plan = usePlan(data);
+  const { orders, drivers, now, past, note, setNote, refuse, fit } = plan;
+  /** The minute the screen opens on, also for a day that is not today. */
+  const present = within(now, DAY.from, DAY.to);
+  const [marked, setSelected] = useState<number[]>([]);
+  const selected = marked.filter((id) => orders.some((o) => o.id === id));
   const [hovered, setHovered] = useState<number | null>(null);
   const [opened, setOpened] = useState<number | null>(null);
-  const [drag, setDrag] = useState<Drag | null>(null);
+  const [lifted, setDrag] = useState<Drag | null>(null);
+  // Someone else may cancel an order while it hangs on this pointer.
+  const drag = lifted?.ids.every((id) => orders.some((o) => o.id === id)) ? lifted : null;
   const [target, setTarget] = useState<Target>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; ids: number[] } | null>(null);
   const [query, setQuery] = useState('');
   const [stage, setStage] = useState<Stage | null>(null);
 
   const [px, setPx] = useState(ZOOM.start);
-  const [time, setTime] = useState(NOW);
+  /** Another time than now, when someone looks ahead. */
+  const [ahead, setTime] = useState<number | null>(null);
+  const time = ahead ?? present;
   const [picked, setPicked] = useState<string | null>(null);
   const [looked, setLooked] = useState<string | null>(null);
   const [mapHeight, setMapHeight] = useState(() => within(innerHeight / 3, 160, 300));
@@ -99,16 +113,19 @@ export function Board() {
 
   // ---- Changing the plan -------------------------------------------------
 
-  function commit(next: Order[], text: string, dropped?: DOMRect) {
+  /** Remembers where each changed slip is, so that it can travel to its new place. */
+  function leave(next: Order[], dropped?: DOMRect) {
     for (const o of next) {
       if (o === get(o.id)) continue;
       const rect =
         (dropped && drag?.id === o.id && dropped) || element(o.id)?.getBoundingClientRect();
       if (rect) from.current.set(o.id, rect);
     }
-    setPast([...past, orders]);
-    setOrders(next);
-    setNote({ text });
+  }
+
+  function commit(next: Order[], text: string, dropped?: DOMRect) {
+    leave(next, dropped);
+    plan.commit(next, text);
   }
 
   // Every changed slip travels from where it was, or from where it was dropped, to its new place.
@@ -129,8 +146,8 @@ export function Board() {
       );
       // A newly assigned order gets its stage stamped on the stub.
       if (
-        get(id).stage === 'assigned' &&
-        past.at(-1)?.find((o) => o.id === id)?.stage === 'waiting'
+        orders.find((o) => o.id === id)?.stage === 'assigned' &&
+        plan.before?.find((o) => o.id === id)?.stage === 'waiting'
       )
         el.querySelector('svg')?.animate(
           [
@@ -149,45 +166,20 @@ export function Board() {
   }, [orders]);
 
   function undo() {
-    const last = past.at(-1);
-    if (!last) return;
-    for (const o of last) {
-      const rect = o !== get(o.id) && element(o.id)?.getBoundingClientRect();
-      if (rect) from.current.set(o.id, rect);
-    }
-    setOrders(last);
-    setPast(past.slice(0, -1));
-    setNote({ text: t.undone });
+    const last = plan.before;
+    if (last) leave(orders.map((o) => last.find((was) => was.id === o.id) ?? o));
+    plan.undo();
   }
 
-  const refuse = (problem: Issue) =>
-    setNote({ text: t.notMoved(text.issue(problem)), problem: true });
-
-  function move(slots: Slot[], driver: Driver, dropped?: DOMRect) {
-    const { problem, warnings } = judge(orders, slots, driver, NOW);
-    if (problem) return refuse(problem);
-    const same = slots.every((s) => get(s.id).driver === driver.id && get(s.id).start === s.start);
-    if (same) return;
-
-    const first = Math.min(...slots.map((s) => s.start));
-    commit(
-      place(orders, slots, driver.id),
-      t.assigned(
-        slots.map((s) => s.id),
-        driver.name,
-        first,
-        warnings.map(text.issue),
-      ),
-      dropped,
-    );
-  }
+  const move = (slots: Slot[], driver: Driver, dropped?: DOMRect) =>
+    plan.move(slots, driver, (next, text) => commit(next, text, dropped));
 
   function stretch(id: number, minutes: number) {
     const o = get(id);
     const next = orders.map((x) => (x.id === id ? { ...x, minutes } : x));
     const driver = driverOf(o.driver);
     if (driver && o.start !== null) {
-      const { problem } = judge(next, [{ id, start: o.start }], driver, NOW);
+      const { problem } = judge(next, [{ id, start: o.start }], driver, now);
       if (problem) return setNote({ text: t.notChanged(text.issue(problem)), problem: true });
     }
     if (minutes !== o.minutes) commit(next, t.takes(id, minutes));
@@ -203,29 +195,6 @@ export function Board() {
       t.toWaiting(going),
       dropped,
     );
-  }
-
-  /** Plans each order into the driver's first free time, or says why it cannot. */
-  function fit(ids: number[], driver: Driver): Slot[] | Issue {
-    let plan = orders;
-    const slots: Slot[] = [];
-    for (const id of ids) {
-      const start = firstFree(plan, id, driver, NOW);
-      if (start === null) {
-        const verdict = judge(
-          plan,
-          [{ id, start: Math.max(snap(NOW + STEP), driver.from) }],
-          driver,
-          NOW,
-        );
-        return verdict.problem && verdict.problem.is !== 'overlap'
-          ? verdict.problem
-          : { is: 'full' };
-      }
-      slots.push({ id, start });
-      plan = place(plan, [{ id, start }], driver.id);
-    }
-    return slots;
   }
 
   function assign(ids: number[], driver: Driver) {
@@ -251,7 +220,7 @@ export function Board() {
     const pane = scroller.current;
     return pane
       ? DAY.from + (inset(pane.getBoundingClientRect(), x) - NAMES + pane.scrollLeft) / px
-      : NOW;
+      : present;
   }
 
   function aim(d: Drag): Target {
@@ -278,14 +247,14 @@ export function Board() {
         driver,
         slots,
         minutes,
-        verdict: judge(changed, slots, driver, NOW),
+        verdict: judge(changed, slots, driver, now),
       };
     } else if (tray.current?.contains(under)) {
       next = { kind: 'waiting' };
     } else if (van) {
       const slots = fit(d.ids, van);
       next = Array.isArray(slots)
-        ? { kind: 'driver', driver: van, slots, verdict: judge(orders, slots, van, NOW) }
+        ? { kind: 'driver', driver: van, slots, verdict: judge(orders, slots, van, now) }
         : { kind: 'driver', driver: van, slots: [], verdict: { problem: slots, warnings: [] } };
     } else if (
       inset(box, x) > NAMES &&
@@ -297,7 +266,7 @@ export function Board() {
       const driver = drivers[Math.floor((y - box.top - top + pane.scrollTop) / ROW)];
       if (driver) {
         const slots = slotsFor(orders, d.ids, d.id, minute(x - dx));
-        next = { kind: 'driver', driver, slots, verdict: judge(orders, slots, driver, NOW) };
+        next = { kind: 'driver', driver, slots, verdict: judge(orders, slots, driver, now) };
       }
     }
     return next;
@@ -411,7 +380,7 @@ export function Board() {
 
   // Open at the present, with the last hour and a half in view.
   useLayoutEffect(() => {
-    scroller.current?.scrollTo((NOW - 90 - DAY.from) * px, 0);
+    scroller.current?.scrollTo((present - 90 - DAY.from) * px, 0);
   }, []);
 
   // ---- Time: zooming, looking ahead, playing the day ---------------------
@@ -455,12 +424,13 @@ export function Board() {
   function look(t: number) {
     day.current?.pause();
     setPlaying(false);
-    setTime(within(Math.round(t / 5) * 5, DAY.from, DAY.to));
+    const to = within(Math.round(t / 5) * 5, DAY.from, DAY.to);
+    setTime(to === present ? null : to);
   }
 
   function play() {
     if (playing) return look(time);
-    const at = { t: time >= DAY.to ? NOW : time };
+    const at = { t: time >= DAY.to ? present : time };
     setPlaying(true);
     day.current = animate(at, {
       t: DAY.to,
@@ -476,7 +446,7 @@ export function Board() {
   function onTimeKey(e: React.KeyboardEvent) {
     const by = { ArrowLeft: -15, ArrowRight: 15, PageUp: 60, PageDown: -60 }[e.key];
     if (by) look(time + by);
-    else if (e.key === 'Home') look(NOW);
+    else if (e.key === 'Home') look(present);
     else return;
     e.preventDefault();
   }
@@ -544,14 +514,14 @@ export function Board() {
       commit(
         orders.map((o) =>
           ids.includes(o.id) && o.stage === 'held'
-            ? { ...o, stage: 'waiting', hold: undefined }
+            ? { ...o, stage: 'waiting', hold: null, driver: null }
             : o,
         ),
         t.released(first),
       );
   }
 
-  const chosen = menu?.ids.map(get) ?? [];
+  const chosen = menu?.ids.flatMap((id) => get(id) ?? []) ?? [];
   const disabled = [
     ...(chosen.length === 1 ? [] : ['open']),
     ...(chosen.every(canMove) ? [] : ['assign']),
@@ -611,7 +581,7 @@ export function Board() {
     },
   });
 
-  const looking = drag ? get(drag.id) : hovered === null ? undefined : get(hovered);
+  const looking = orders.find((o) => o.id === (drag?.id ?? hovered));
   const adding = drag?.mode === 'move' ? drag.ids.map(get) : [];
   const firstTimes = new Map(
     adding.length
@@ -626,14 +596,14 @@ export function Board() {
   );
   const shown =
     target?.kind === 'driver' ? target.driver.id : (looked ?? looking?.driver ?? picked);
-  const openOrder = opened === null ? undefined : get(opened);
+  const openOrder = orders.find((o) => o.id === opened);
   const waiting = orders
-    .filter((o) => o.driver === null)
+    .filter((o) => o.start === null)
     .sort((a, b) => Number(a.stage === 'held') - Number(b.stage === 'held') || a.to - b.to);
   const warningsFor = (o: Order) => {
     const driver = driverOf(o.driver);
     return driver && o.start !== null && canMove(o)
-      ? judge(orders, [{ id: o.id, start: o.start }], driver, NOW).warnings.map(text.issue)
+      ? judge(orders, [{ id: o.id, start: o.start }], driver, now).warnings.map(text.issue)
       : [];
   };
 
@@ -644,7 +614,7 @@ export function Board() {
         ref={tray}
         aria-label={t.waitingList}
         data-over={
-          (target?.kind === 'waiting' && drag?.ids.some((id) => get(id).driver)) || undefined
+          (target?.kind === 'waiting' && drag?.ids.some((id) => get(id)?.driver)) || undefined
         }
       >
         <h2>{t.waiting}</h2>
@@ -683,10 +653,18 @@ export function Board() {
           <header className={css.toolbar}>
             <div>
               <h1>{t.title}</h1>
-              <p>{t.date}</p>
+              <label>
+                <input
+                  type="date"
+                  aria-label={t.day}
+                  value={data.day}
+                  onChange={(e) => e.target.value && onDay(e.target.value)}
+                />
+                {data.demo && t.demo(now)}
+              </label>
             </div>
-            <p role="status" className={css.note} data-problem={note.problem || undefined}>
-              {note.text}
+            <p role="status" className={css.note} data-problem={note?.problem || undefined}>
+              {note?.text}
             </p>
             <button type="button" onClick={undo} disabled={past.length === 0}>
               {t.undo}{' '}
@@ -770,7 +748,7 @@ export function Board() {
                   title={t.timeHelp}
                   style={{ insetInlineStart: NAMES + left(time) }}
                   onPan={(_, info) => look(minuteAt(info.point.x))}
-                  onDoubleClick={() => look(NOW)}
+                  onDoubleClick={() => look(present)}
                   onKeyDown={onTimeKey}
                 >
                   {clock(time)}
@@ -802,24 +780,26 @@ export function Board() {
                       onMouseLeave={() => setLooked(null)}
                     >
                       <b>{d.name}</b>
-                      <span>{t.free(d.vehicle, free)}</span>
+                      <span>{d.vehicle ? t.free(d.vehicle, free) : t.noVehicle}</span>
                       {first && (
                         <span className={css.first}>
                           {Array.isArray(first) ? t.freeAt(first[0]?.start ?? 0) : t.noFit}
                         </span>
                       )}
-                      <Truck
-                        driver={d}
-                        load={load}
-                        lit={looking?.id}
-                        extra={
-                          here
-                            ? adding
-                                .filter((o) => o.driver !== d.id)
-                                .reduce((sum, o) => sum + o.kg, 0)
-                            : 0
-                        }
-                      />
+                      {d.vehicle && (
+                        <Truck
+                          driver={d}
+                          load={load}
+                          lit={looking?.id}
+                          extra={
+                            here
+                              ? adding
+                                  .filter((o) => o.driver !== d.id)
+                                  .reduce((sum, o) => sum + o.kg, 0)
+                              : 0
+                          }
+                        />
+                      )}
                     </button>
                     <div className={css.lane} style={{ backgroundSize: `${60 * px}px 100%` }}>
                       <i className={css.off} style={{ insetInlineStart: 0, width: left(d.from) }} />
@@ -875,11 +855,11 @@ export function Board() {
                   }}
                 />
               )}
-              {time !== NOW && (
+              {ahead !== null && (
                 <i
                   className={css.now}
                   data-real
-                  style={{ insetInlineStart: NAMES + left(NOW), top: RULER }}
+                  style={{ insetInlineStart: NAMES + left(now), top: RULER }}
                 />
               )}
               <i className={css.now} style={{ insetInlineStart: NAMES + left(time), top: RULER }} />
@@ -888,6 +868,7 @@ export function Board() {
 
           {hovered !== null && !menu && looking && (
             <Hint
+              drivers={drivers}
               order={looking}
               el={onMap.current ?? element(looking.id)}
               warnings={warningsFor(looking)}
@@ -920,8 +901,8 @@ export function Board() {
             <button type="button" onClick={play}>
               {playing ? text.map.pause : text.map.play}
             </button>
-            {time !== NOW && (
-              <button type="button" onClick={() => look(NOW)}>
+            {ahead !== null && (
+              <button type="button" onClick={() => look(present)}>
                 {text.map.now}
               </button>
             )}
@@ -1030,7 +1011,9 @@ function Hint({
   el,
   warnings,
   orders,
+  drivers,
 }: {
+  drivers: Driver[];
   order: Order;
   el?: Element | null;
   warnings: string[];

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { drivers, NOW, orders } from './demo.ts';
-import { type Driver, firstFree, judge, place, slotsFor, whereAt } from './plan.ts';
+import { type Driver, firstFree, judge, needs, place, slotsFor, whereAt } from './plan.ts';
 
 const driver = (id: string) => drivers.find((d) => d.id === id) as Driver;
 const problem = (id: number, start: number, d: string) =>
@@ -62,4 +62,24 @@ test('follows a driver through the day', () => {
   const door = at(11 * 60 + 30);
   assert.ok(door.kind === 'here' && door.place === 'Bur Dubai' && door.order?.id === 48218);
   assert.deepEqual(at(19 * 60), { kind: 'here', place: 'Al Mamzar', until: null });
+});
+
+test('lists what needs a person, worst first', () => {
+  const at = (now: number) => needs(orders, [], drivers, now).map((n) => `${n.id} ${n.why}`);
+  const morning = at(NOW);
+  assert.equal(morning[0], '48205 held');
+  assert.deepEqual(morning.slice(1, 7), [
+    '48221 nobody',
+    '48226 nobody',
+    '48222 nobody',
+    '48223 nobody',
+    '48224 nobody',
+    '48225 nobody',
+  ]);
+  const old = orders.map((o) => (o.id === 48217 ? { ...o, start: null } : o));
+  assert.ok(needs(old, [], drivers, NOW).some((n) => n.id === 48217 && n.why === 'no_time'));
+  // By 13:30 the glass is overdue, and orders that nobody started have gone past their time.
+  const later = at(13 * 60 + 30);
+  assert.equal(later[0], '48203 late');
+  assert.ok(later.includes('48216 late') && later.includes('48217 not_left'));
 });

@@ -2,12 +2,15 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
+import type { BoardDay } from '../shared/orders.ts';
 
 process.env.DB_NAME = 'test';
 process.env.NODE_ENV = 'test';
+process.env.DEMO_TIME = '10:40';
+process.env.DEMO_PASSWORD = 'on';
 const { ownerPool, closeDb, env, inCompany, platform } = await import('./db.ts');
 const { migrate } = await import('./migrate.ts');
-const { seed, seedOrders } = await import('./seed.ts');
+const { refreshDemo, seed, seedOrders } = await import('./seed.ts');
 const { server } = await import('./server.ts');
 const { company, user } = await import('./schema.ts');
 
@@ -27,6 +30,7 @@ before(async () => {
   await migrate();
   await seed(PASSWORD);
   await seedOrders(PASSWORD);
+  await refreshDemo();
 });
 after(async () => {
   await server.close();
@@ -257,4 +261,71 @@ test('refuses orders that make no sense', async () => {
     const { status } = await staff.call('POST', '/api/orders', { ...fresh, ...part });
     assert.equal(status, 400, JSON.stringify(part));
   }
+});
+
+test('the plan is judged and saved as one, by planners only', async () => {
+  const staff = await signIn('dispatcher@quoz.test');
+  const other = await signIn('company@jebelali.test');
+  const board = async (who = staff) => (await who.call('GET', '/api/board')).body as BoardDay;
+  assert.equal((await (await signIn('driver@quoz.test')).call('GET', '/api/board')).status, 403);
+  assert.equal((await board(other)).orders.length, 0);
+
+  const { day, now, drivers, orders } = await board();
+  assert.deepEqual([now, drivers.length, orders.length], [640, 7, 26]);
+  const ines = drivers.find((d) => d.name === 'Ines Duarte')?.id ?? '';
+  const change = (id: number, to: object) => {
+    const o = orders.find((x) => x.id === id);
+    assert.ok(o);
+    const was = { stage: o.stage, driver: o.driver, start: o.start, minutes: o.minutes };
+    const { stage: _, ...same } = was;
+    return { id, was, to: { ...same, hold: null, ...to } };
+  };
+  const plan = async (changes: object[], who = staff) => {
+    const r = await who.call('POST', '/api/board/plan', { day, changes });
+    return r.body.problem ?? r.status;
+  };
+  const good = change(48221, { driver: ines, start: 14 * 60 });
+  // 48224 is too heavy for her van, so neither is saved.
+  assert.equal(await plan([good, change(48224, { driver: ines, start: 960 })]), 'no_time');
+  assert.equal(await plan([good], other), 'changed');
+  assert.equal(await plan([change(48203, { start: 900 })]), 'changed'); // on the road
+  assert.equal(await plan([change(48221, { driver: ines })]), 'invalid');
+  assert.equal(await plan([good]), 200);
+  assert.equal(await plan([good]), 'changed');
+  const { body } = await staff.call('GET', '/api/orders/48221');
+  assert.deepEqual([body.stage, body.driver, body.start], ['assigned', 'Ines Duarte', 840]);
+  assert.equal(body.events.at(-1).note, 'Ines Duarte, 14:00');
+
+  // Someone makes the order far heavier: it no longer fits the van, so it waits again.
+  const { events: _e, id: _i, stage: _s, driver: _d, ...details } = body;
+  await staff.call('PUT', '/api/orders/48221', { ...details, kg: 5000 });
+  const after = (await staff.call('GET', '/api/orders/48221')).body;
+  assert.deepEqual([after.stage, after.driver, after.start], ['waiting', null, null]);
+});
+
+test('a driver needs a vehicle before they get orders', async () => {
+  const boss = await signIn('company@quoz.test');
+  const person = {
+    name: 'Musa Bello',
+    email: 'musa@quoz.test',
+    role: 'driver',
+    password: PASSWORD,
+  };
+  const { id } = (await boss.call('POST', '/api/people', person)).body;
+  const order = (await boss.call('POST', '/api/orders', fresh)).body.id;
+  const give = async () =>
+    (
+      await boss.call('POST', `/api/orders/${order}/stage`, {
+        from: 'waiting',
+        to: 'assigned',
+        driverId: id,
+      })
+    ).status;
+  assert.equal(await give(), 409);
+  const work = { vehicle: 'Van 21', capacity: 1200, shiftFrom: 480, shiftTo: 1020 };
+  const url = `/api/people/${id}`;
+  assert.equal((await boss.call('PATCH', url, { ...work, shiftTo: 60 })).status, 400);
+  assert.equal((await boss.call('PATCH', url, work)).status, 200);
+  assert.equal(await give(), 200);
+  assert.equal((await boss.call('GET', `/api/orders/${order}`)).body.start, 540);
 });

@@ -59,7 +59,7 @@ function vanAt(w: Whereabouts): Point {
   return { x: mix(a.x, c.x, b.x), y: mix(a.y, c.y, b.y) };
 }
 
-function doing(t: Text['map'], w: Whereabouts, driver: Driver, time: number): string {
+export function doing(t: Text['map'], w: Whereabouts, driver: Driver, time: number): string {
   if (time < driver.from) return t.starts(driver.from);
   if (w.kind === 'driving') return t.driving(w.to, w.until);
   if (w.order) return t.unloading(w.place, w.until ?? 0);
@@ -95,7 +95,7 @@ type Props = {
 export function RouteMap({
   time,
   orders,
-  drivers,
+  drivers: all,
   shown,
   lit,
   target,
@@ -106,6 +106,7 @@ export function RouteMap({
   const text = useText();
   const t = text.map;
   const route = useRef<SVGGElement>(null);
+  const drivers = all.filter((d) => d.vehicle);
   const driver = drivers.find((d) => d.id === shown);
 
   // Draws the route stop by stop, in the order it is driven.

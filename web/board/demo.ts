@@ -1,4 +1,4 @@
-// Demo data for Phase 1. Replaced by the database in Phase 2.
+// The demo company's day. `api/seed.ts` saves it, and the tests plan with it.
 import type { Driver, Order } from './plan.ts';
 
 const at = (h: number, m = 0) => h * 60 + m;
@@ -350,7 +350,7 @@ const rows: Row[] = [
 ];
 
 export const orders: Order[] = rows.map(
-  ([id, customer, town, goods, kg, minutes, from, to, stage, driver, start, hold]) => ({
+  ([id, customer, town, goods, kg, minutes, from, to, stage, driver, start, hold = null]) => ({
     id,
     customer,
     town,
