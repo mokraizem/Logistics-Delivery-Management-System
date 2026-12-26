@@ -1,0 +1,47 @@
+// What the browser and the API agree on.
+/** The six roles inside a company. Mohammed decides which roles exist. */
+export const COMPANY_ROLES = [
+  'company_admin',
+  'operations_manager',
+  'dispatcher',
+  'warehouse_manager',
+  'driver',
+  'customer',
+] as const;
+export const ROLES = ['super_admin', ...COMPANY_ROLES] as const;
+export type Role = (typeof ROLES)[number];
+export type CompanyRole = (typeof COMPANY_ROLES)[number];
+
+export const PLANS = ['trial', 'standard', 'premium'] as const;
+export type Plan = (typeof PLANS)[number];
+
+/** The date in Dubai, as 2026-12-31. */
+export const today = () =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Dubai' }).format(new Date());
+
+export type Company = {
+  id: string;
+  name: string;
+  plan: Plan;
+  paidUntil: string;
+  active: boolean;
+  people: number;
+};
+export type Person = {
+  id: string;
+  name: string;
+  email: string;
+  role: CompanyRole;
+  active: boolean;
+};
+export type Me = { id: string; name: string; role: Role; company: string | null };
+
+export type Problem =
+  | 'signed_out'
+  | 'closed'
+  | 'forbidden'
+  | 'invalid'
+  | 'not_found'
+  | 'email_taken'
+  | 'yourself'
+  | 'failed';

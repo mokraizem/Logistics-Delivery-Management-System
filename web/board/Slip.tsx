@@ -1,13 +1,6 @@
+import { useText } from '../lang.tsx';
 import css from './board.module.css';
 import type { Order, Stage } from './plan.ts';
-
-export const STAGE: Record<Stage, string> = {
-  waiting: 'Waiting',
-  assigned: 'Assigned',
-  moving: 'On the road',
-  delivered: 'Delivered',
-  held: 'On hold',
-};
 
 const MARK: Record<Stage, string> = {
   waiting: 'M2.5 4.5h11v8h-11zM2.5 7.5h11',
@@ -26,16 +19,17 @@ export function Mark({ stage }: { stage: Stage }) {
 }
 
 /** One order drawn as a waybill: a stub with the stage, torn along a perforation from the body. */
-export function Slip({ order, detail }: { order: Order; detail: string }) {
+export function Slip({ order, detail, due }: { order: Order; detail: string; due?: string }) {
   return (
     <span className={css.slip} data-stage={order.stage}>
       <span className={css.stub}>
         <Mark stage={order.stage} />
       </span>
       <span className={css.body}>
-        <b>{order.town}</b>
+        <b>{useText().place(order.town)}</b>
         <span>{detail}</span>
       </span>
+      {due && <span className={css.due}>{due}</span>}
     </span>
   );
 }

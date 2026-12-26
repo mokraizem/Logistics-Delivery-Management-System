@@ -5,22 +5,33 @@
   "packageManager": "pnpm@12.31.0",
   "scripts": {
     "dev": "vite",
+    "api": "node --watch api/start.ts",
     "build": "vite build",
-    "test": "node --test \"web/**/*.test.ts\"",
+    "test": "node --test \"{web,api}/**/*.test.ts\"",
     "check": "tsc && biome check .",
     "e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/overpass": "5.3.1",
+    "@fontsource-variable/readex-pro": "5.3.1",
+    "@tanstack/react-query": "5.108.9",
+    "@tanstack/react-router": "1.172.1",
+    "animejs": "5.1.0",
+    "better-auth": "1.7.32",
+    "drizzle-orm": "0.45.4",
+    "fastify": "5.12.10",
     "motion": "15.0.3",
+    "pg": "8.23.1",
     "react": "19.3.1",
     "react-aria-components": "1.23.0",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
+    "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.4.0",

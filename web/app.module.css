@@ -1,0 +1,83 @@
+.frame {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  height: 44px;
+  padding: 0 var(--s4);
+  background: var(--surface);
+  border-bottom: 1px solid var(--separator);
+  white-space: nowrap;
+}
+
+.bar b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.bar nav {
+  display: flex;
+  flex: 1;
+  gap: var(--s1);
+  padding-inline-start: var(--s3);
+}
+
+.bar :is(a, button) {
+  display: grid;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: inherit;
+  font-weight: 550;
+  text-decoration: none;
+}
+
+.bar :is(a, button):hover {
+  background: var(--separator);
+}
+
+.bar a[aria-current="page"] {
+  background: var(--ground);
+}
+
+.bar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--ink-2);
+}
+
+.message {
+  padding: var(--s8) var(--s6);
+  max-width: 60ch;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+@media (max-width: 700px) {
+  .bar span {
+    display: none;
+  }
+
+  .bar {
+    gap: 0;
+    padding: 0 var(--s2) 0 var(--s3);
+  }
+
+  .bar nav {
+    flex: 1 0 auto;
+  }
+
+  .bar :is(a, button) {
+    padding: 0 var(--s2);
+  }
+}

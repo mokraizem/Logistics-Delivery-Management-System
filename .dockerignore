@@ -4,3 +4,5 @@ dist
 .pnpm-store
 test-results
 plan.md
+.env
+.auth

@@ -1,32 +1,36 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { drivers, NOW, orders } from './demo.ts';
-import { type Driver, firstFree, judge, place, slotsFor } from './plan.ts';
+import { type Driver, firstFree, judge, place, slotsFor, whereAt } from './plan.ts';
 
 const driver = (id: string) => drivers.find((d) => d.id === id) as Driver;
 const problem = (id: number, start: number, d: string) =>
-  judge(orders, [{ id, start }], driver(d), NOW).problem;
+  judge(orders, [{ id, start }], driver(d), NOW).problem?.is;
 
 test('refuses plans that cannot work', () => {
-  assert.match(problem(48221, 9 * 60, 'd6') ?? '', /already passed/);
-  assert.match(problem(48221, 15 * 60 + 45, 'd1') ?? '', /works 07:00 to 16:00/);
-  assert.match(problem(48221, 13 * 60 + 15, 'd6') ?? '', /another stop/);
-  assert.match(problem(48224, 15 * 60, 'd6') ?? '', /200 kg overweight/);
-  assert.match(problem(48205, 15 * 60, 'd6') ?? '', /on hold/);
-  assert.match(problem(48203, 15 * 60, 'd6') ?? '', /on the road/);
+  assert.equal(problem(48221, 9 * 60, 'd6'), 'past');
+  assert.equal(problem(48221, 15 * 60 + 45, 'd1'), 'hours');
+  assert.equal(problem(48221, 13 * 60 + 15, 'd6'), 'overlap');
+  assert.equal(problem(48224, 15 * 60, 'd6'), 'heavy');
+  assert.equal(problem(48205, 15 * 60, 'd6'), 'held');
+  assert.equal(problem(48203, 15 * 60, 'd6'), 'started');
 });
 
 test('warns about short drives and missed windows but allows them', () => {
   const v = judge(orders, [{ id: 48221, start: 15 * 60 + 15 }], driver('d7'), NOW);
   assert.equal(v.problem, null);
-  assert.match(v.warnings.join(), /expects delivery 12:00 to 15:00/);
+  assert.deepEqual(v.warnings, [
+    { is: 'window', customer: 'Mamzar Clinic', from: 12 * 60, to: 15 * 60 },
+  ]);
   const tight = judge(orders, [{ id: 48225, start: 14 * 60 }], driver('d6'), NOW);
-  assert.match(tight.warnings.join(), /only 15 min free/);
+  assert.ok(tight.warnings.some((w) => w.is === 'drive' && w.free === 15));
 });
 
 test('warns when a move leaves too little time for the stop after it', () => {
-  const v = judge(orders, [{ id: 48226, start: 12 * 60 + 15 }], driver('d6'), NOW);
-  assert.match(v.warnings.join(), /from Selby to York/);
+  const v = judge(orders, [{ id: 48225, start: 12 * 60 + 15 }], driver('d6'), NOW);
+  assert.ok(
+    v.warnings.some((w) => w.is === 'drive' && w.from === 'Business Bay' && w.to === 'Al Mamzar'),
+  );
 });
 
 test('a group keeps its spacing, and waiting orders queue with the drive between', () => {
@@ -48,4 +52,14 @@ test('the first free slot is one the board accepts', () => {
   });
   const after = place(orders, [{ id: 48221, start }], 'd6').find((o) => o.id === 48221);
   assert.equal(after?.stage, 'assigned');
+});
+
+test('follows a driver through the day', () => {
+  const at = (time: number) => whereAt(orders, driver('d6'), time);
+  assert.deepEqual(at(10 * 60), { kind: 'here', place: 'Al Quoz', until: 11 * 60 });
+  const road = at(11 * 60 + 20);
+  assert.ok(road.kind === 'driving' && road.to === 'Bur Dubai' && road.share > 0 && road.share < 1);
+  const door = at(11 * 60 + 30);
+  assert.ok(door.kind === 'here' && door.place === 'Bur Dubai' && door.order?.id === 48218);
+  assert.deepEqual(at(19 * 60), { kind: 'here', place: 'Al Mamzar', until: null });
 });

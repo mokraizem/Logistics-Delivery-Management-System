@@ -27,42 +27,56 @@ export type Driver = {
 };
 
 /** What stops a plan, and what the dispatcher should know but may accept. */
-export type Verdict = { problem: string | null; warnings: string[] };
+export type Verdict = { problem: Issue | null; warnings: Issue[] };
+
+/** A fact about a plan. `web/text.ts` puts it into words. */
+export type Issue =
+  | { is: 'gone'; id: number }
+  | { is: 'held'; id: number; hold: string }
+  | { is: 'started'; id: number; stage: Stage }
+  | { is: 'past'; start: number }
+  | { is: 'hours'; driver: string; from: number; to: number }
+  | { is: 'heavy'; vehicle: string; kg: number }
+  | { is: 'overlap'; driver: string }
+  | { is: 'drive'; drive: number; from: string; to: string; free: number }
+  | { is: 'window'; customer: string; from: number; to: number }
+  | { is: 'full' }
+  | { is: 'mixed' };
 
 export type Slot = { id: number; start: number };
 
 export const DAY = { from: 6 * 60, to: 20 * 60 };
 export const STEP = 15;
 
-const DEPOT = 'Leeds';
-const PLACES: Record<string, [lat: number, lon: number]> = {
-  Leeds: [53.8, -1.549],
-  Barnsley: [53.553, -1.481],
-  Bradford: [53.795, -1.759],
-  Castleford: [53.726, -1.363],
-  Dewsbury: [53.691, -1.633],
-  Doncaster: [53.523, -1.133],
-  Goole: [53.703, -0.874],
-  Halifax: [53.725, -1.863],
-  Harrogate: [53.992, -1.541],
-  Huddersfield: [53.645, -1.785],
-  Keighley: [53.868, -1.906],
-  Otley: [53.906, -1.691],
-  Pontefract: [53.691, -1.309],
-  Selby: [53.783, -1.067],
-  Skipton: [53.962, -2.017],
-  Wakefield: [53.683, -1.499],
-  Wetherby: [53.928, -1.387],
-  York: [53.96, -1.08],
+export const DEPOT = 'Al Quoz';
+export const PLACES: Record<string, { at: [lat: number, lon: number]; ar: string }> = {
+  'Al Quoz': { at: [25.137, 55.227], ar: 'القوز' },
+  'Al Barsha': { at: [25.106, 55.2], ar: 'البرشاء' },
+  'Al Mamzar': { at: [25.305, 55.345], ar: 'الممزر' },
+  'Al Qusais': { at: [25.277, 55.385], ar: 'القصيص' },
+  'Al Warqa': { at: [25.193, 55.405], ar: 'الورقاء' },
+  'Bur Dubai': { at: [25.255, 55.295], ar: 'بر دبي' },
+  'Business Bay': { at: [25.186, 55.272], ar: 'الخليج التجاري' },
+  Deira: { at: [25.271, 55.322], ar: 'ديرة' },
+  'Discovery Gardens': { at: [25.04, 55.135], ar: 'ديسكفري جاردنز' },
+  'Dubai Marina': { at: [25.08, 55.14], ar: 'مرسى دبي' },
+  'International City': { at: [25.165, 55.41], ar: 'المدينة العالمية' },
+  'Investment Park': { at: [24.985, 55.175], ar: 'مجمع دبي للاستثمار' },
+  'Jebel Ali': { at: [25.005, 55.085], ar: 'جبل علي' },
+  Jumeirah: { at: [25.204, 55.243], ar: 'جميرا' },
+  Mirdif: { at: [25.22, 55.42], ar: 'مردف' },
+  'Motor City': { at: [25.045, 55.235], ar: 'موتور سيتي' },
+  'Ras Al Khor': { at: [25.18, 55.35], ar: 'رأس الخور' },
+  'Silicon Oasis': { at: [25.121, 55.38], ar: 'واحة السيليكون' },
 };
 
-// shortcut: straight line plus 30% at 60 km/h, replace with OSRM road times in Phase 4
+// shortcut: straight line plus 30% at 45 km/h, replace with OSRM road times in Phase 4
 export function driveMinutes(a: string, b: string): number {
-  const [p, q] = [PLACES[a], PLACES[b]];
+  const [p, q] = [PLACES[a]?.at, PLACES[b]?.at];
   if (!p || !q) throw new Error(`No location for ${p ? b : a}`);
   const north = (p[0] - q[0]) * 111.2;
   const east = (p[1] - q[1]) * 111.2 * Math.cos((p[0] * Math.PI) / 180);
-  return Math.ceil((Math.hypot(north, east) * 1.3) / 5) * 5;
+  return Math.ceil((Math.hypot(north, east) * 1.3 * (60 / 45)) / 5) * 5;
 }
 
 export const clock = (m: number) =>
@@ -117,41 +131,43 @@ export function place(orders: Order[], slots: Slot[], driver: string): Order[] {
 }
 
 export function judge(orders: Order[], slots: Slot[], driver: Driver, now: number): Verdict {
-  const stop = (problem: string): Verdict => ({ problem, warnings: [] });
+  const stop = (problem: Issue): Verdict => ({ problem, warnings: [] });
   for (const { id, start } of slots) {
     const o = orders.find((x) => x.id === id);
-    if (!o) return stop(`Order ${id} no longer exists`);
-    if (o.stage === 'held') return stop(`Order ${id} is on hold. ${o.hold}`);
-    if (!canMove(o))
-      return stop(`Order ${id} is already ${o.stage === 'moving' ? 'on the road' : 'delivered'}`);
-    if (start < now) return stop(`${clock(start)} has already passed`);
+    if (!o) return stop({ is: 'gone', id });
+    if (o.stage === 'held') return stop({ is: 'held', id, hold: o.hold ?? '' });
+    if (!canMove(o)) return stop({ is: 'started', id, stage: o.stage });
+    if (start < now) return stop({ is: 'past', start });
     if (start < driver.from || start + o.minutes > driver.to)
-      return stop(`${driver.name} works ${clock(driver.from)} to ${clock(driver.to)}`);
+      return stop({ is: 'hours', driver: driver.name, from: driver.from, to: driver.to });
   }
 
   const after = place(orders, slots, driver.id);
   const day = legs(after, driver);
   const load = day.reduce((sum, l) => sum + l.order.kg, 0);
   if (load > driver.capacity)
-    return stop(
-      `${driver.vehicle} would be ${(load - driver.capacity).toLocaleString('en-GB')} kg overweight`,
-    );
+    return stop({ is: 'heavy', vehicle: driver.vehicle, kg: load - driver.capacity });
 
-  const warnings: string[] = [];
+  const warnings: Issue[] = [];
+  let overlap = false;
   const moved = new Set(slots.map((s) => s.id));
   day.forEach((l, i) => {
     const { order: o } = l;
     const touched = moved.has(o.id) || (i > 0 && moved.has(day[i - 1]?.order.id ?? -1));
     if (!touched) return;
-    if (o.start < l.free) warnings.unshift('overlap');
+    if (o.start < l.free) overlap = true;
     else if (o.start - l.free < l.drive)
-      warnings.push(
-        `${l.drive} min drive from ${l.from} to ${o.town}, only ${o.start - l.free} min free`,
-      );
+      warnings.push({
+        is: 'drive',
+        drive: l.drive,
+        from: l.from,
+        to: o.town,
+        free: o.start - l.free,
+      });
     if (moved.has(o.id) && (o.start < o.from || o.start > o.to))
-      warnings.push(`${o.customer} expects delivery ${clock(o.from)} to ${clock(o.to)}`);
+      warnings.push({ is: 'window', customer: o.customer, from: o.from, to: o.to });
   });
-  if (warnings[0] === 'overlap') return stop(`${driver.name} has another stop at that time`);
+  if (overlap) return stop({ is: 'overlap', driver: driver.name });
   return { problem: null, warnings };
 }
 
@@ -165,4 +181,29 @@ export function firstFree(orders: Order[], id: number, driver: Driver, now: numb
     possible ??= t;
   }
   return possible;
+}
+
+export type Whereabouts =
+  | { kind: 'here'; place: string; order?: Order; until: number | null }
+  | { kind: 'driving'; from: string; to: string; share: number; until: number };
+
+/** Where a driver is at a time, leaving each place just in time for the next stop. */
+export function whereAt(orders: Order[], driver: Driver, time: number): Whereabouts {
+  let place = DEPOT;
+  for (const { order: o, from, drive, free } of legs(orders, driver)) {
+    const leave = Math.max(free, o.start - drive);
+    if (time < leave) return { kind: 'here', place: from, until: leave };
+    if (time < o.start)
+      return {
+        kind: 'driving',
+        from,
+        to: o.town,
+        share: (time - leave) / (o.start - leave),
+        until: o.start,
+      };
+    if (time < o.start + o.minutes)
+      return { kind: 'here', place: o.town, order: o, until: o.start + o.minutes };
+    place = o.town;
+  }
+  return { kind: 'here', place, until: null };
 }

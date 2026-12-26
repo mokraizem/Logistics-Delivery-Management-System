@@ -1,0 +1,133 @@
+import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
+import Fastify from 'fastify';
+import { z } from 'zod';
+import type { Company, CompanyRole, Me, Person } from '../shared/api.ts';
+import { addUser, auth, need, needIn, Refused, whoIs } from './auth.ts';
+import { inCompany, platform } from './db.ts';
+import { CompanyChange, NewCompany, NewPerson, PersonChange } from './forms.ts';
+import { company, user } from './schema.ts';
+
+export const server = Fastify({ logger: process.env.NODE_ENV !== 'test' });
+
+const Id = z.object({ id: z.uuid() });
+const code = (e: unknown) =>
+  e instanceof DrizzleQueryError ? (e.cause as { code?: string } | undefined)?.code : undefined;
+
+server.setErrorHandler((error, req, reply) => {
+  if (error instanceof Refused) return reply.code(error.status).send({ problem: error.problem });
+  if (error instanceof z.ZodError) return reply.code(400).send({ problem: 'invalid' });
+  if (code(error) === '23505') return reply.code(409).send({ problem: 'email_taken' });
+  const status = (error as { statusCode?: number }).statusCode ?? 500;
+  if (status < 500) return reply.code(status).send({ problem: 'invalid' });
+  req.log.error(error);
+  return reply.code(500).send({ problem: 'failed' });
+});
+
+server.get('/api/health', async () => {
+  await platform.execute(sql`select 1`);
+  return { ok: true };
+});
+
+server.all('/api/auth/*', async (req, reply) => {
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(req.headers))
+    if (value) headers.set(name, String(value));
+  const answer = await auth.handler(
+    new Request(new URL(req.url, `http://${req.headers.host}`), {
+      method: req.method,
+      headers,
+      body: req.body ? JSON.stringify(req.body) : undefined,
+    }),
+  );
+  reply.code(answer.status).headers(Object.fromEntries(answer.headers));
+  const cookies = answer.headers.getSetCookie();
+  if (cookies.length) reply.header('set-cookie', cookies);
+  return reply.send(await answer.text());
+});
+
+server.get('/api/me', async (req): Promise<Me> => {
+  const { id, name, role, company } = await whoIs(req);
+  return { id, name, role, company };
+});
+
+// ---- Super Admin: companies ----------------------------------------------
+
+server.get('/api/companies', async (req): Promise<Company[]> => {
+  await need(req, 'super_admin');
+  const { id, name, plan, paidUntil, active } = company;
+  return platform
+    .select({
+      id,
+      name,
+      plan,
+      paidUntil,
+      active,
+      people: platform.$count(user, eq(user.companyId, id)),
+    })
+    .from(company)
+    .orderBy(name);
+});
+
+server.post('/api/companies', async (req, reply) => {
+  await need(req, 'super_admin');
+  const { name, adminName, adminEmail, password } = NewCompany.parse(req.body);
+  const id = await platform.transaction(async (tx) => {
+    // A new company starts on a 30-day trial.
+    const [made] = await tx
+      .insert(company)
+      .values({ name, paidUntil: sql`current_date + 30` })
+      .returning();
+    const companyId = (made as { id: string }).id;
+    await addUser(
+      tx,
+      { name: adminName, email: adminEmail, role: 'company_admin', companyId },
+      password,
+    );
+    return companyId;
+  });
+  return reply.code(201).send({ id });
+});
+
+server.patch('/api/companies/:id', async (req) => {
+  await need(req, 'super_admin');
+  const { id } = Id.parse(req.params);
+  const change = CompanyChange.parse(req.body);
+  const done = await platform.update(company).set(change).where(eq(company.id, id)).returning();
+  if (!done.length) throw new Refused(404, 'not_found');
+  return { id };
+});
+
+// ---- Company Admin: people -------------------------------------------------
+
+server.get('/api/people', async (req): Promise<Person[]> => {
+  const me = await needIn(req, 'company_admin');
+  return inCompany(me.companyId, async (tx) => {
+    const { id, name, email, role, active } = user;
+    const people = await tx.select({ id, name, email, role, active }).from(user).orderBy(name);
+    return people.map((p) => ({ ...p, role: p.role as CompanyRole }));
+  });
+});
+
+server.post('/api/people', async (req, reply) => {
+  const { companyId } = await needIn(req, 'company_admin');
+  const { password, ...person } = NewPerson.parse(req.body);
+  const id = await inCompany(companyId, (tx) => addUser(tx, { ...person, companyId }, password));
+  return reply.code(201).send({ id });
+});
+
+server.patch('/api/people/:id', async (req) => {
+  const me = await needIn(req, 'company_admin');
+  const { id } = Id.parse(req.params);
+  const change = PersonChange.parse(req.body);
+  // Otherwise a company could end up with nobody who can manage it.
+  if (id === me.id && (change.role || change.active === false)) throw new Refused(409, 'yourself');
+  const done = await inCompany(me.companyId, (tx) =>
+    tx
+      .update(user)
+      .set({ ...change, updatedAt: new Date() })
+      .where(eq(user.id, id))
+      .returning({ id: user.id }),
+  );
+  if (!done.length) throw new Refused(404, 'not_found');
+  return { id };
+});

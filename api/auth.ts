@@ -1,0 +1,75 @@
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { hashPassword } from 'better-auth/crypto';
+import { eq } from 'drizzle-orm';
+import type { FastifyRequest } from 'fastify';
+import { type Problem, type Role, today } from '../shared/api.ts';
+import { env, platform, type Tx } from './db.ts';
+import * as schema from './schema.ts';
+
+export const auth = betterAuth({
+  baseURL: env('APP_URL'),
+  secret: env('AUTH_SECRET'),
+  database: drizzleAdapter(platform, { provider: 'pg', schema }),
+  // Nobody signs up alone: a Super Admin or Company Admin creates each account.
+  emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 12 },
+  user: { additionalFields: { role: { type: 'string', required: true, input: false } } },
+  // Names, roles and companies change through our own routes only.
+  disabledPaths: ['/update-user', '/change-email', '/delete-user'],
+  telemetry: { enabled: false },
+});
+
+export class Refused extends Error {
+  status: number;
+  problem: Problem;
+  constructor(status: number, problem: Problem) {
+    super(problem);
+    this.status = status;
+    this.problem = problem;
+  }
+}
+
+/** Who is asking. Read from the database each time, so closing an account works at once. */
+export async function whoIs(req: FastifyRequest) {
+  const headers = new Headers({ cookie: req.headers.cookie ?? '' });
+  const found = await auth.api.getSession({ headers });
+  if (!found) throw new Refused(401, 'signed_out');
+  const [row] = await platform
+    .select()
+    .from(schema.user)
+    .leftJoin(schema.company, eq(schema.company.id, schema.user.companyId))
+    .where(eq(schema.user.id, found.user.id));
+  if (!row) throw new Refused(401, 'signed_out');
+  const { user, company } = row;
+
+  if (!user.active || (company && (!company.active || company.paidUntil < today())))
+    throw new Refused(403, 'closed');
+  return { ...user, company: company?.name ?? null };
+}
+
+export async function need(req: FastifyRequest, role: Role) {
+  const me = await whoIs(req);
+  if (me.role !== role) throw new Refused(403, 'forbidden');
+  return me;
+}
+
+/** As `need`, for work inside the company of the person asking. */
+export async function needIn(req: FastifyRequest, role: Role) {
+  const me = await need(req, role);
+  if (!me.companyId) throw new Refused(403, 'forbidden');
+  return { ...me, companyId: me.companyId };
+}
+
+type NewUser = { name: string; email: string; role: Role; companyId: string | null };
+
+export async function addUser(tx: Tx, person: NewUser, password: string) {
+  const id = crypto.randomUUID();
+  await tx.insert(schema.user).values({ id, ...person });
+  await tx.insert(schema.account).values({
+    accountId: id,
+    userId: id,
+    providerId: 'credential',
+    password: await hashPassword(password),
+  });
+  return id;
+}

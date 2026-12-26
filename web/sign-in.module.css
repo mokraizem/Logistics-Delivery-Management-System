@@ -1,0 +1,215 @@
+.page {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  overflow: hidden auto;
+  background: light-dark(#dfe6ec, #141518);
+  transition: background-color 320ms;
+}
+
+.language {
+  position: absolute;
+  inset-block-start: var(--s4);
+  inset-inline-end: var(--s6);
+}
+
+.language button {
+  height: 32px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  font-size: 15px;
+}
+
+.language button:hover {
+  background: var(--separator);
+}
+
+/* A motorway sign: one color, a white line that runs concentric to the edge, two posts. */
+.sign {
+  --radius: 28px;
+  position: relative;
+  align-self: end;
+  justify-self: start;
+  display: grid;
+  gap: var(--s4);
+  width: min(420px, 100vw - 48px);
+  margin: 72px 0 88px;
+  margin-inline-start: clamp(24px, 11vw, 180px);
+  padding: 36px;
+  border-radius: var(--radius);
+  background: #1c4fa8;
+  color: #fff;
+}
+
+.sign::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 3px solid #fff;
+  border-radius: calc(var(--radius) - 8px);
+  pointer-events: none;
+}
+
+.sign::after {
+  content: "";
+  position: absolute;
+  inset: 100% 72px auto;
+  height: 88px;
+  border: solid light-dark(#8d959d, #4a4d53);
+  border-width: 0 10px;
+}
+
+.sign h1 {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 650;
+}
+
+.sign label {
+  display: grid;
+  gap: var(--s1);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.sign input {
+  width: 100%;
+  height: 40px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  color: #1c1d1f;
+  font-size: 15px;
+}
+
+.password {
+  position: relative;
+}
+
+.password input {
+  padding-right: 72px;
+}
+
+.password button {
+  position: absolute;
+  inset: 4px 4px 4px auto;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #1c4fa8;
+  font-weight: 550;
+}
+
+.password button:hover {
+  background: #e4ebf7;
+}
+
+.sign > button {
+  height: 44px;
+  margin-top: var(--s1);
+  border: 0;
+  border-radius: 22px;
+  background: #f6e27a;
+  color: #1c1d1f;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.sign > button:hover {
+  background: #fbefab;
+}
+
+.sign > button:active {
+  background: #e6d05c;
+}
+
+.sign > button:disabled {
+  opacity: 0.6;
+}
+
+.sign :focus-visible {
+  outline: 3px solid #f6e27a;
+  outline-offset: 2px;
+}
+
+.sign p {
+  min-height: 22px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.road {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s8);
+  padding: var(--s3) var(--s6) var(--s5);
+  background: light-dark(#62676d, #26282c);
+  color: #fff;
+  font-size: 15px;
+  transition: background-color 320ms;
+}
+
+.lane {
+  height: 64px;
+  background: linear-gradient(90deg, #fff 0 60%, transparent 0) 0 100% / 56px 4px repeat-x;
+}
+
+.van {
+  display: block;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.van:active {
+  cursor: grabbing;
+}
+
+.van svg {
+  display: block;
+  overflow: visible;
+  scale: var(--ahead) 1;
+}
+
+.van .body {
+  fill: #fff;
+}
+
+.van .cab {
+  fill: #f6e27a;
+}
+
+.van .glass {
+  fill: #33404d;
+}
+
+.van .wheel {
+  fill: #1c1d1f;
+  stroke: #a9acb2;
+  stroke-width: 3;
+}
+
+.van .beam {
+  fill: #fbefab;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+
+.van [data-lights="true"] .beam {
+  opacity: 0.55;
+}
+
+@media (max-width: 600px) {
+  .sign {
+    margin-inline: auto;
+    justify-self: center;
+  }
+}

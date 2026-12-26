@@ -1,5 +1,14 @@
 name: logistics-system
 
+x-api-settings: &api-settings
+  DB_HOST: db
+  DB_NAME: logistics
+  DB_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
+  APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Copy .env.example to .env first}
+  AUTH_SECRET: ${AUTH_SECRET:?Copy .env.example to .env first}
+  APP_URL: ${APP_URL:?Copy .env.example to .env first}
+  DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+
 services:
   web:
     build:
@@ -7,6 +16,9 @@ services:
       target: dev
     ports:
       - "127.0.0.1:5173:5173"
+    depends_on:
+      api:
+        condition: service_healthy
     healthcheck:
       test:
         [
@@ -24,11 +36,60 @@ services:
         - action: sync
           path: ./web
           target: /app/web
+        - action: sync
+          path: ./shared
+          target: /app/shared
         - action: sync+restart
           path: ./vite.config.ts
           target: /app/vite.config.ts
         - action: rebuild
           path: ./pnpm-lock.yaml
+
+  api:
+    build:
+      context: .
+      target: dev
+    command: ["pnpm", "api"]
+    environment: *api-settings
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    develop:
+      watch:
+        - action: sync
+          path: ./api
+          target: /app/api
+        - action: sync
+          path: ./shared
+          target: /app/shared
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+
+  db:
+    image: postgis/postgis:18-3.6
+    command: ["postgres", "-c", "timezone=Asia/Dubai"]
+    environment:
+      POSTGRES_USER: owner
+      POSTGRES_DB: logistics
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "owner", "-d", "logistics"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
 
   # docker compose run --rm tools pnpm <command>
   tools:
@@ -36,6 +97,10 @@ services:
       context: .
       target: dev
     profiles: [tools]
+    environment: *api-settings
+    depends_on:
+      db:
+        condition: service_healthy
     volumes:
       - .:/app
       - /app/node_modules
@@ -46,7 +111,12 @@ services:
       context: .
       target: e2e
     profiles: [e2e]
+    environment:
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
     network_mode: service:web
     depends_on:
       web:
         condition: service_healthy
+
+volumes:
+  db:

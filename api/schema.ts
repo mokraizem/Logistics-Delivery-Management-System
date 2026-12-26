@@ -1,0 +1,66 @@
+import { boolean, date, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { PLANS, ROLES } from '../shared/api.ts';
+
+const at = (name: string) => timestamp(name, { withTimezone: true });
+const id = () =>
+  text()
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID());
+const made = {
+  createdAt: at('created_at').notNull().defaultNow(),
+  updatedAt: at('updated_at').notNull().defaultNow(),
+};
+
+export const company = pgTable('company', {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull(),
+  plan: text({ enum: PLANS }).notNull().default('trial'),
+  paidUntil: date('paid_until').notNull(),
+  active: boolean().notNull().default(true),
+  createdAt: at('created_at').notNull().defaultNow(),
+});
+
+export const user = pgTable('user', {
+  id: id(),
+  name: text().notNull(),
+  email: text().notNull(),
+  emailVerified: boolean('email_verified').notNull().default(false),
+  image: text(),
+  companyId: uuid('company_id'),
+  role: text({ enum: ROLES }).notNull(),
+  active: boolean().notNull().default(true),
+  ...made,
+});
+
+export const session = pgTable('session', {
+  id: id(),
+  token: text().notNull(),
+  userId: text('user_id').notNull(),
+  expiresAt: at('expires_at').notNull(),
+  ipAddress: text('ip_address'),
+  userAgent: text('user_agent'),
+  ...made,
+});
+
+export const account = pgTable('account', {
+  id: id(),
+  accountId: text('account_id').notNull(),
+  providerId: text('provider_id').notNull(),
+  userId: text('user_id').notNull(),
+  accessToken: text('access_token'),
+  refreshToken: text('refresh_token'),
+  idToken: text('id_token'),
+  accessTokenExpiresAt: at('access_token_expires_at'),
+  refreshTokenExpiresAt: at('refresh_token_expires_at'),
+  scope: text(),
+  password: text(),
+  ...made,
+});
+
+export const verification = pgTable('verification', {
+  id: id(),
+  identifier: text().notNull(),
+  value: text().notNull(),
+  expiresAt: at('expires_at').notNull(),
+  ...made,
+});

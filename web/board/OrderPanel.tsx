@@ -1,7 +1,8 @@
 import * as m from 'motion/react-m';
+import { useRtl, useText } from '../lang.tsx';
 import css from './board.module.css';
 import { canMove, clock, DAY, type Driver, type Order, STEP } from './plan.ts';
-import { Mark, STAGE } from './Slip.tsx';
+import { Mark } from './Slip.tsx';
 
 type Props = {
   order: Order;
@@ -25,46 +26,45 @@ export function OrderPanel({
   onMinutes,
   onClose,
 }: Props) {
+  const text = useText();
+  const t = text.panel;
+  const away = useRtl() ? -24 : 24;
   const fixed = !canMove(o);
   return (
     <m.aside
       className={css.panel}
-      aria-label={`Order ${o.id}`}
-      initial={{ x: 24, opacity: 0 }}
+      aria-label={t.label(o.id)}
+      initial={{ x: away, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
-      exit={{ x: 24, opacity: 0 }}
+      exit={{ x: away, opacity: 0 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <header>
-        <h2>{o.customer}</h2>
+        <h2 dir="auto">{o.customer}</h2>
         <button type="button" className={css.plain} onClick={onClose}>
-          Close
+          {t.close}{' '}
         </button>
       </header>
       <p className={css.stage}>
-        <Mark stage={o.stage} /> {STAGE[o.stage]}
+        <Mark stage={o.stage} /> {text.stage[o.stage]}
       </p>
       {o.hold && <p>{o.hold}</p>}
       <dl>
-        <dt>Order</dt>
+        <dt>{t.order}</dt>
         <dd>{o.id}</dd>
-        <dt>Deliver to</dt>
-        <dd>{o.town}</dd>
-        <dt>Goods</dt>
-        <dd>
-          {o.goods}, {o.kg.toLocaleString('en-GB')} kg
-        </dd>
-        <dt>Customer expects</dt>
-        <dd>
-          {clock(o.from)} to {clock(o.to)}
-        </dd>
+        <dt>{t.to}</dt>
+        <dd>{text.place(o.town)}</dd>
+        <dt>{t.goods}</dt>
+        <dd>{text.board.kg(o.goods, o.kg)}</dd>
+        <dt>{t.expects}</dt>
+        <dd>{t.span(o.from, o.to)}</dd>
       </dl>
       <fieldset disabled={fixed}>
         <label>
-          Driver
+          {t.driver}
           <select value={o.driver ?? ''} onChange={(e) => onDriver(e.target.value)}>
-            <option value="">Nobody yet</option>
+            <option value="">{t.nobody}</option>
             {drivers.map((d) => (
               <option key={d.id} value={d.id}>
                 {d.name}, {d.vehicle}
@@ -73,26 +73,26 @@ export function OrderPanel({
           </select>
         </label>
         <label>
-          Arrives
+          {t.arrives}
           <select
             value={o.start ?? ''}
             disabled={o.start === null}
             onChange={(e) => onStart(Number(e.target.value))}
           >
-            {o.start === null && <option value="">Choose a driver first</option>}
-            {range(DAY.from, DAY.to - STEP).map((t) => (
-              <option key={t} value={t}>
-                {clock(t)}
+            {o.start === null && <option value="">{t.driverFirst}</option>}
+            {range(DAY.from, DAY.to - STEP).map((at) => (
+              <option key={at} value={at}>
+                {clock(at)}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Time at the door
+          {t.door}
           <select value={o.minutes} onChange={(e) => onMinutes(Number(e.target.value))}>
-            {range(STEP * 2, 240).map((t) => (
-              <option key={t} value={t}>
-                {t} minutes
+            {range(STEP * 2, 240).map((n) => (
+              <option key={n} value={n}>
+                {t.minutes(n)}{' '}
               </option>
             ))}
           </select>

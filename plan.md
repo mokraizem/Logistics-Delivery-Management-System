@@ -1,11 +1,11 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 1 built, waiting for Mohammed to run it and approve the look.** The tech stack is approved.
+Status: **Phase 2, step 1 done:** both languages, the database, sign-in, the seven roles, companies and people. **Next is step 2:** the orders list and order detail, on real data.
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
-**Contents:** 1 Rules · 2 Decisions and open questions · 3 Assumed scope · 4 Tech stack · 5 Docker · 6 Design system · 7 Animation libraries · 8 Sections and interactions · 9 Performance · 10 No AI slop · 11 Build phases · 12 Risks · 13 Sources
+**Contents:** 1 Rules · 2 Decisions and open questions · 3 Scope and roles · 4 Tech stack · 5 Docker · 6 Design system · 7 Animation libraries · 8 Sections and interactions · 9 Performance · 10 No AI slop · 11 Build phases · 12 Risks · 13 Sources
 
 ---
 
@@ -34,44 +34,66 @@ This file is the single source of truth. Update it at the end of every step, bef
 | 26 Dec 2026 | Tech stack approved: React + Vite, Fastify, PostgreSQL, as in section 4 |
 | 26 Dec 2026 | Repository: github.com/mokraizem/Logistics-Delivery-Management-System |
 | 26 Dec 2026 | The dispatch board is the first real screen, because it has the most mouse interaction |
+| 26 Dec 2026 | Look approved ("the design is good"), with more styling and interaction wanted. Added in section 8.3 |
+| 26 Dec 2026 | Seven roles, set by Mohammed (section 3). Nobody adds or removes a role without asking Mohammed first. An Accountant role was offered and declined |
+| 26 Dec 2026 | Many companies share one system, each with a subscription. Confirmed by Mohammed |
+| 26 Dec 2026 | Operates in Dubai, UAE: Dubai time, dirhams (AED), +971 phone numbers, UAE map and routing data |
+| 26 Dec 2026 | Arabic and English. Arabic is mirrored right-to-left, with Western digits (14:00, not ١٤:٠٠) so times and order numbers read the same in both |
+| 26 Dec 2026 | A public website is wanted, as well as the internal system |
 
 ### Waiting for Mohammed
 | # | Question | What I assume until answered |
 |---|---|---|
-| Q1 | Do you approve the look of the dispatch board, in light and dark? | Yes, unless you say otherwise |
-| Q2 | Who will use it: your own company, one client, or many companies sharing one system? | One company |
-| Q3 | Which country or city does it operate in? This decides the map data, the routing data, currency and address format. | Not set; needed before Phase 3 |
-| Q4 | Which languages? Is a right-to-left language such as Arabic needed? | English first, layout built so right-to-left can be added |
 | Q5 | What is moved: parcels, pallets, full trucks, food? | Parcels and pallets, own fleet, last-mile and regional |
-| Q6 | Do you want a public website as well as the internal system? | Yes, a small one, plus shipment tracking |
 | Q7 | Is there a company name, logo or brand color? | None; the direction in 6.1 is used |
 | Q8 | Are real GPS devices or driver phones available? | No; a simulator produces vehicle positions |
 | Q9 | Where will it be hosted? | Undecided; the Docker setup keeps this open |
+| Q10 | Should companies pay their subscription by card inside the system? | No; the Super Admin sets each company's plan and end date by hand |
+| Q11 | What are the subscription plans called, and what does each include? | Trial, Standard and Premium. The plan is recorded but does not limit anything yet; a new company gets a 30-day trial |
 
 ---
 
-## 3. Scope (assumed, to be corrected)
+## 3. Scope (roles decided, the rest assumed)
 
-### People
-| Role | Main job in the system | Device |
+### Roles (set by Mohammed)
+| Role | Sees | Duties |
 |---|---|---|
-| Dispatcher | Assign orders to drivers, react to problems | Desktop with mouse, all day |
-| Warehouse operator | Receive, stage and load goods | Desktop or tablet |
-| Manager | Watch service level and cost, spot trends | Desktop |
-| Driver | See stops, confirm delivery | Phone |
-| Customer | Track a shipment, request a delivery | Any |
+| **Super Admin** | The whole platform | Controls the platform; manages registered companies, platform users, subscriptions and global analytics |
+| **Company Admin** | Own company | Manages the company, employees, permissions, shipments, drivers, warehouses, settings and finances |
+| **Operations Manager** | Own company | Supervises daily operations, monitors shipments, oversees drivers and warehouses, handles operational issues |
+| **Dispatcher** | Own company | Assigns shipments to drivers, organizes delivery schedules, manages driver availability, monitors live deliveries |
+| **Warehouse Manager** | Own company | Manages warehouse operations, incoming and outgoing shipments, package processing, inventory and warehouse transfers |
+| **Driver** | Own deliveries | Views assigned deliveries, updates shipment statuses, shares GPS location, reports delivery issues, submits proof of delivery |
+| **Customer** | Own shipments | Creates shipment requests, tracks deliveries, manages addresses, views shipment history, receives notifications |
 
-The dispatcher is the primary user. When two needs conflict, the dispatcher wins.
+The dispatch board is designed for the dispatcher first. Drivers mostly use a phone; everyone else a desktop.
+
+### Which role sees which screen today
+| Role | Screens |
+|---|---|
+| Super Admin | Companies |
+| Company Admin | People, dispatch board |
+| Operations Manager, Dispatcher | Dispatch board |
+| Warehouse Manager, Driver, Customer | None yet; orders come in step 2 |
+
+### What many companies means for the build
+- Every company record (orders, drivers, vehicles, warehouses, customers) carries its company. The API takes the company from the signed-in user, never from the request, and the database enforces the same rule a second time with row-level security.
+- **Built:** the API works through a database login that can only see one company's rows. Tests confirm that one company cannot read or change another's people, even when a query forgets to ask.
+- A closed account, a closed company or an ended subscription stops working at the next click, not at the next sign-in.
+- Role checks happen in the API. Hiding a button is only a convenience.
+- Super Admin works in a separate area and does not appear inside a company's staff list.
 
 ### Shipment life cycle
 `Draft > Confirmed > Assigned > Picked up > In transit > Out for delivery > Delivered`
 Side states: `On hold`, `Failed attempt`, `Returned`, `Cancelled`.
 
 ### First version
-Sign-in and roles, orders, dispatch board, live map with simulated vehicles, route planning, load planner, drivers and vehicles, exceptions, public tracking, small public site.
+Companies, sign-in and the seven roles, orders, dispatch board, live map with simulated vehicles, route planning, load planner, drivers and vehicles, exceptions, public tracking, small public site.
 
 ### Later
-Warehouse floor, billing, customer accounts, reports beyond the basics, driver phone view with photo and signature, notifications, real GPS.
+Card payment of subscriptions, reports beyond the basics, dedicated GPS devices.
+
+The duties in the role table are all in scope. The phases in section 11 say when each arrives.
 
 ---
 
@@ -86,7 +108,7 @@ Versions are the current stable releases, checked on the npm registry and contai
 | TypeScript | 7.1.2 | Types shared between front-end and API |
 | Vite | 8.4.6 | Fast rebuilds, simple static output that any container can serve |
 | TanStack Router | 1.172.1 | Typed routes and per-route code splitting, which keeps Three.js and the map out of pages that do not use them |
-| TanStack Query | 5.108.10 | Server data, caching, optimistic updates with rollback for drag and drop |
+| TanStack Query | 5.108.9 | Server data, caching, optimistic updates with rollback for drag and drop |
 | React Aria Components | 1.23.0 | Unstyled and accessible. Also covers tables, column resizing, long lists and keyboard drag and drop, so no separate table library |
 | Plain CSS with CSS Modules | built into Vite | Our design tokens are CSS variables; no styling library and no default look to remove |
 | MapLibre GL | 6.23.1 | Open-source map, no API key |
@@ -98,7 +120,7 @@ Versions are the current stable releases, checked on the npm registry and contai
 | Node.js | 26 LTS (26.15.1) | One language across the project |
 | Fastify | 5.12.10 | Small, fast, built-in schema validation |
 | Zod | 4.6.7 | One schema validates forms and API |
-| Drizzle ORM | 0.45.4 | Close to SQL, which spatial queries need |
+| Drizzle ORM | 0.45.4 | Close to SQL, which spatial queries need. Database changes are plain SQL files in `api/migrations/`, run once each at start |
 | PostgreSQL + PostGIS | 18 + 3.6 | Orders and map geometry in one database |
 | Better Auth | 1.7.32 | Self-hosted sign-in and roles; its supported range includes this Drizzle version |
 | Server-Sent Events | built in | Vehicle positions flow one way, so WebSockets are not needed |
@@ -156,13 +178,31 @@ Docker's documentation says Linux containers receive file-change events only whe
 
 ### Commands
 ```
-docker compose up --watch                       start, then open http://localhost:5173
-docker compose down                             stop
-docker compose run --rm tools pnpm test         test the planning rules
+copy .env.example .env                          once, before the first start
+docker compose up --watch --build               start, then open http://localhost:5173
+docker compose down                             stop; add -v to also empty the database
+docker compose run --rm tools pnpm test         test the planning rules, the API and the separation of companies
 docker compose run --rm tools pnpm check        check types and code style
 docker compose run --rm --build e2e             test mouse and keyboard in a real browser
 docker compose run --rm tools pnpm add -E <package>
 ```
+
+### Demo accounts
+Added to an empty database when `DEMO_PASSWORD` is set. They all use that password.
+
+| Role | Email |
+|---|---|
+| Super Admin | super@demo.test |
+| Company Admin | company@quoz.test |
+| Operations Manager | operations@quoz.test |
+| Dispatcher | dispatcher@quoz.test |
+| Warehouse Manager | warehouse@quoz.test |
+| Driver | driver@quoz.test |
+| Customer | customer@quoz.test |
+| Company Admin of a second company | company@creek.test |
+| Company Admin whose subscription ended | company@mina.test |
+
+The browser tests use this same database and leave one closed test person behind each time.
 
 ### Rules
 Multi-stage builds, non-root user, health checks on every service, exact image versions, secrets only in `.env` (ignored by git, with a committed `.env.example`), database in a named volume.
@@ -176,7 +216,7 @@ Logistics System/
   api/       server, database schema, vehicle simulator script
   shared/    schemas used by both
 ```
-`e2e/` holds the browser tests. `api/`, `shared/` and the folders for Caddy and map data are added in the phase that needs them.
+`e2e/` holds the browser tests. The folders for Caddy and map data are added in the phase that needs them.
 
 ---
 
@@ -208,7 +248,8 @@ The look comes from the paperwork and signage of transport:
 - **Color from multipart waybills.** Consignment notes are printed as stacked copies in white, yellow, pink and blue. Those copy colors become the shipment stage colors. Everything else is neutral, so color on screen always means something.
 - **Type from road signs.** Overpass is an open-source family inspired by Highway Gothic, the lettering of US road signs. It has a variable weight, suits numbers and place names, and may be shipped with the site.
 - **Why not Apple's San Francisco font?** The license quoted on Apple's developer forum limits it to mock-ups of interfaces for Apple software. Using the system font instead would show a different typeface on Windows than on a Mac.
-- If Arabic is needed (Q4), a matching Arabic family is added, because Overpass has none.
+- **Arabic uses Readex Pro.** Compared on screen with Noto Kufi, Cairo and IBM Plex Sans Arabic, its weight and proportions sit closest to Overpass. Browsers download it only when Arabic text appears.
+- **Mirroring.** In Arabic, reading and time run from right to left, so the board, arrows and trucks turn around. The map does not, because geography does not mirror.
 
 Working colors, contrast calculated; the source of truth is `web/tokens.css`:
 
@@ -267,8 +308,8 @@ anime.js, Motion and GSAP can all animate the same element, and two libraries wr
 |---|---|---|---|
 | **Lenis** | 1.3.32, MIT | Smooth scrolling of long pages: public site, tracking page, reports | Tables, boards, maps, side panels; these keep native scrolling |
 | **GSAP** | 3.15.1, free GSAP license | Anything tied to scroll position, and long multi-step sequences: ScrollTrigger, MotionPath | Mounting, unmounting or reordering React components |
-| **Motion** | 15.0.3, MIT | Interface state: panels opening, cards changing column, list reorder, dragging on boards and lists, press feedback | Scroll stories, SVG drawing |
-| **anime.js** | 5.1.0, MIT | SVG: drawing route lines, moving a marker along a path, changing stage symbols, chart transitions, and the draggable time scrubber | React layout, page scroll |
+| **Motion** | 15.0.3, MIT | Interface state: panels opening, cards changing column, list reorder, dragging on boards and lists, including the time marker, press feedback | Scroll stories, SVG drawing |
+| **anime.js** | 5.1.0, MIT | SVG: drawing route lines, moving a marker along a path, changing stage symbols, chart transitions, and playing time forward | React layout, page scroll |
 | **Three.js** | 0.188.0 (r188), MIT | Real 3D where depth carries information: truck loading, public opening, later the warehouse | Decoration behind content |
 
 **Reading of rule 6:** all five are used across the product, and every section has a deliberate choice. We do not force all five into every section, because that would break both "optimized" and "no slop".
@@ -292,7 +333,7 @@ Measured on 26 December 2026 by bundling each published package with esbuild, mi
 | GSAP core + ScrollTrigger | 45 KB | scrolling pages only |
 | GSAP core + ScrollTrigger + Draggable + MotionPath | 65 KB | for comparison; Draggable is not needed |
 | anime.js animate, timeline, SVG, text | 25 KB | pages with SVG animation |
-| anime.js Draggable | 22 KB, partly shared with the row above | pages with the time scrubber |
+| anime.js Draggable | 22 KB, partly shared with the row above | not used; Motion already handles dragging |
 | Lenis | 7 KB | scrolling pages only |
 | Three.js, WebGL renderer | 137 KB | when a 3D scene is about to be visible |
 | Three.js, WebGPU renderer | 230 KB | not used in version one |
@@ -332,11 +373,11 @@ P1 loads as a still image first, then becomes interactive, so the page is fast.
 ### 8.2 The system
 | Section | Purpose | Click | Hover | Double click | Drag | Libraries |
 |---|---|---|---|---|---|---|
-| A0 Sign in | Get in | Sign in, show password | Field help | Select the whole field | Drag the lane marker to preview day or night appearance | Motion |
+| A0 Sign in | Get in | Sign in, show password | Van shows what it does | Select the whole field | Drag the van along the road from day to night to choose a light or dark screen | Motion |
 | A1 Today | "What needs me now?" A ranked list of problems, then today's timeline | Open the problem beside the list | Show affected orders on the timeline | Open the full order | Drag a problem to a person; drag the time cursor | Motion, anime.js |
 | A2 Orders | Find and edit any order | Select, sort, filter | Preview route and last event | Edit the cell in place | Resize columns; drag rows to a driver | React Aria for the drag, Motion for panels |
 | A3 Order detail | Whole story of one order | Expand an event | Event highlights its point on the map | Edit a field | Reorder stops; drop files as documents | Motion, anime.js, Lenis |
-| A4 Dispatch board | Drivers as rows, hours as columns | Select a job | Show travel time and conflicts | Open the job | Move a job between drivers or times; stretch its end; select several and move together | Motion |
+| A4 Dispatch board | Drivers as rows, hours as columns, map below | Select a job; pick a driver or an hour | Show travel time, conflicts and the driver's route | Open the job; fit a driver's shift to the screen | Move a job between drivers or times, or onto a van; stretch its end; drag the time; resize the map | Motion, anime.js |
 | A5 Live map | Where everything is | Follow a vehicle | Speed, next stop, arrival time | Zoom to the vehicle | Draw an area to select; drop an order on a vehicle; scrub back in time | MapLibre, anime.js, Motion |
 | A6 Route planner | Better stop order | Select a stop | Show the detour cost | Lock a stop in place | Reorder stops; pull the route line through another point | MapLibre, anime.js, Motion |
 | A7 Load planner | Fit goods in the vehicle, last out first in | Select a box | Order, weight, stop number | Rotate the box | Place boxes in 3D; turn the view | Three.js, Motion |
@@ -344,11 +385,14 @@ P1 loads as a still image first, then becomes interactive, so the page is fast.
 | A9 Drivers | Shifts, hours, documents | Open a driver | Hours left today | Edit the shift | Stretch or move a shift; swap two drivers | Motion |
 | A10 Exceptions | Late, damaged, failed, on hold | Open with suggested fix | Show the cause chain | Assign to me | Drag between "New, Working, Solved" | Motion, anime.js |
 | A14 Reports | Service level, cost, delay causes | Filter by a mark | Exact values | Open the underlying orders | Select a time range on the chart | anime.js, Lenis, GSAP for the pinned summary |
+| A11 Warehouse | What comes in, what goes out, what is in stock | Open a package | Show its shipment and dock time | Edit the count | Move packages between shelves, docks and warehouses | Motion, Three.js for the shelf view |
+| A12 My shipments (Customer) | Request, track, look back | Open a shipment | Show the last event | Repeat a past shipment | Drag an address onto pickup or drop-off | Motion, anime.js, Lenis |
+| A13 My day (Driver) | Next stop first | Open a stop | Show the note for the stop | Open directions | Reorder stops where allowed; drop a photo as proof | Motion |
+| A16 Companies (Super Admin) | Companies and their subscriptions | Open a company to edit it | Row lights up | Same as click | Drag a company to another plan, with undo | React Aria for the drag, Motion for the panel |
+| A17 People (Company Admin) | Who works here, and as what | Open a person to edit them | Row lights up | Same as click | Drag a person to another role, with undo | React Aria for the drag, Motion for the panel |
 | A15 Settings | Zones, roles, working hours | Change a setting | Show who is affected | Rename in place | Reorder rules by priority; edit zone corners | Motion, MapLibre |
 
-**Warehouse, customers and billing (later):** their interactions are designed when they are scheduled. The warehouse view is expected to reuse the Three.js scene code from A7.
-
-The driver phone view (later) uses large buttons and no required gestures, with controls of at least 44 px.
+A11 to A13 and A16 come from the seven roles and are a first proposal, refined when their phase starts. The driver phone view uses large buttons and no required gestures, with controls of at least 44 px.
 
 ### 8.3 The dispatch board as built (Phase 1)
 Orders are drawn as waybill slips with a tear-off stub, in the color of their stage. The line before a slip is the drive to it.
@@ -362,6 +406,18 @@ Orders are drawn as waybill slips with a tear-off stub, in the color of their st
 | Click, Ctrl or Shift click | Selects one or several; several move together |
 | Double click | Opens the order beside the board |
 | Right click, or "Move order" | Menu with drivers and their first free time |
+| Drag a slip onto a van, on the map or in the list beside it | Plans it at that driver's first free time, or says why it does not fit |
+| Drag the time marker, or click an hour | Vans move to where they will be at that time; double click returns to now |
+| "Play the day" | Runs the day forward from the shown time |
+| Hover or click a driver | Draws the route on the map, stop by stop; click keeps it |
+| Double click a driver | Fits that shift to the screen |
+| Ctrl and wheel, or the plus and minus buttons | Shows more or fewer hours, keeping the hour under the pointer in place |
+| Drag the edge of the map; double click it | Resizes the map; folds it away |
+
+Each driver has a drawing of the vehicle, filled with that day's goods in stage colors and drawn to its weight limit. While a slip is dragged, every driver shows the first free time or "Does not fit", and the vehicle under the pointer shows how full it would be. A newly assigned slip gets its stage stamped on the stub.
+
+The map is a sketch from real coordinates of 18 Dubai areas with a rough coastline, not a road map. MapLibre replaces it in Phase 3. On phones the map is hidden.
+
 
 By keyboard: Enter opens, Space selects, Shift and arrows move, Ctrl+Z undoes, Escape cancels.
 **Refused:** overlap, overweight, outside working hours, time already passed, order on hold, on the road or delivered. **Allowed with a warning:** too little driving time, outside the time the customer expects.
@@ -386,7 +442,9 @@ Only three places get a memorable animation; the rest stays quiet:
 | First JavaScript, gzipped | under 150 KB | under 220 KB |
 | Dragging and map movement | 60 frames per second on a mid-range laptop | same |
 
-- These are our own targets. **Phase 1 result**, production build in headless Chrome on the test machine with the processor slowed 4 times: first JavaScript 133 KB plus 42 KB of animation code loaded after; largest paint 0.4 s from a local server; slowest click 80 ms; dragging at 60 frames per second (median 16.6 ms, 95% under 22 ms); layout shift 0.003. To be repeated on Mohammed's PC.
+- These are our own targets. **Phase 2, step 1**, gzipped: 149 KB for sign-in, then 75 KB for the board or 78 KB for the lists, and 24 KB of animation code after the first paint. The board page is 4 KB over the 220 KB budget; the shared libraries are the first place to look when the router and orders are in.
+- Earlier measurements: **Dispatch board with the map**, measured the same way as below: first JavaScript 153 KB plus 42 KB after; largest paint 0.4 s; slowest click 72 ms; median frame 17 ms while dragging, zooming and playing the day, 95% under 31, 31 and 39 ms; layout shift 0.002.
+- **First version of the board**, production build in headless Chrome on the test machine with the processor slowed 4 times: first JavaScript 133 KB plus 42 KB of animation code loaded after; largest paint 0.4 s from a local server; slowest click 80 ms; dragging at 60 frames per second (median 16.6 ms, 95% under 22 ms); layout shift 0.003. To be repeated on Mohammed's PC.
 - Three.js and MapLibre never sit in the first download.
 - Live vehicle updates skip React and go straight to the map, at most four per second.
 - Long lists use React Aria's virtualizer.
@@ -441,13 +499,14 @@ Only three places get a memorable animation; the rest stays quiet:
 | Phase | Result | Finished when |
 |---|---|---|
 | **0 Plan** (done) | This file | Mohammed approves the stack and answers what he can |
-| **1 Foundation** (built, to be approved) | Docker setup, design tokens, dispatch board in light and dark with demo data | `docker compose up --watch` works on Mohammed's PC; visual direction approved |
-| **2 Core data** | Database, sign-in, roles, orders list and detail, demo data | An order can be created, edited and found |
+| **1 Foundation** (done) | Docker setup, design tokens, dispatch board in light and dark with demo data | `docker compose up --watch` works on Mohammed's PC; visual direction approved |
+| **2 Core data** | **Step 1 (done):** languages, database, companies, sign-in, the seven roles, company and people lists. **Step 2:** orders list and detail for every role that needs them | Each role can sign in and sees only what it should; an order can be created, edited and found |
 | **3 Dispatch** | Dispatch board on real data, live map, simulator, exceptions, Today | An order can be dragged to a driver and followed on the map |
-| **4 Planning** | Route planner, 3D load planner, fleet, drivers | A route is optimized and a truck is loaded |
-| **5 Public site** | P1 to P6 and tracking | A customer can track a real order |
-| **6 Finish** | Reports, settings, performance, accessibility and slop checks, production setup | All budgets and checklists pass |
-| **Later** | Warehouse, billing, customers, driver phone view, real GPS | Agreed separately |
+| **4 Planning** | Route planner, 3D load planner, fleet, drivers, driver phone view with GPS and proof of delivery | A route is optimized, a truck is loaded, and a driver completes a delivery |
+| **4b Warehouse** | Incoming and outgoing shipments, packages, inventory, transfers | A package is received, stored, moved and sent out |
+| **5 Customers and public site** | Customer area, notifications, P1 to P6 and tracking | A customer can request and track a real order |
+| **6 Finish** | Reports, finances, subscriptions and global analytics, settings, performance, accessibility and slop checks, production setup | All budgets and checklists pass |
+| **Later** | Card payment of subscriptions, dedicated GPS devices | Agreed separately |
 
 The public site comes after the system so it can show the real product instead of invented pictures.
 
@@ -460,10 +519,12 @@ The public site comes after the system so it can show the real product instead o
 | Three animation libraries fight over one element | Territories in 7.1, one owner per element, checked in review |
 | Five libraries make pages heavy | Loaded per page, with the budgets in section 9 |
 | Slow files on the Windows drive | Compose Watch, tested first in Phase 1 |
-| Map and routing data can be large and memory-hungry | Only the region from Q3; its size is measured before we commit |
+| Map and routing data can be large and memory-hungry | Only Dubai and its neighbors; its size is measured before we commit |
 | Apple's look copied too literally | We use its rules for structure; color and type come from transport |
 | "Every section interactive" turns into noise | Every interaction in section 8 must have a purpose |
-| Scope is large | Phases deliver something usable each time |
+| First passwords are chosen by an admin and passed on by hand | Add a one-time link by email once a mail service is chosen; until then, use a different password for each person |
+| One company sees another's data | Company rule in the API and again in the database, with a test per role |
+| Seven roles make the scope larger | Phases deliver something usable each time |
 
 ---
 

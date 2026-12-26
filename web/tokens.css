@@ -18,6 +18,10 @@
   --copy-green: light-dark(#c3e0c4, #2c4b34);
   --copy-pink: light-dark(#f3bfcb, #63323f);
 
+  /* Which way reading and time run: 1 to the right, -1 to the left. */
+  --ahead: 1;
+  --start: 0%;
+
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;
@@ -32,10 +36,15 @@
 
   --float: 0 1px 2px rgb(0 0 0 / 0.16), 0 12px 32px rgb(0 0 0 / 0.2);
 
-  font-family: "Overpass Variable", sans-serif;
+  font-family: "Overpass Variable", "Readex Pro Variable", sans-serif;
   font-size: 13px;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
+}
+
+[dir="rtl"] {
+  --ahead: -1;
+  --start: 100%;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -56,6 +65,12 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
 }
 
 body {

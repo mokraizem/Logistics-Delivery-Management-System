@@ -1,3 +1,4 @@
+import { animate, type JSAnimation } from 'animejs';
 import { AnimatePresence, type PanInfo, useMotionValue } from 'motion/react';
 import * as m from 'motion/react-m';
 import {
@@ -9,6 +10,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useRtl, useText } from '../lang.tsx';
 import css from './board.module.css';
 import { orders as demoOrders, drivers, NOW } from './demo.ts';
 import { OrderMenu } from './OrderMenu.tsx';
@@ -20,6 +22,7 @@ import {
   type Driver,
   dayOf,
   firstFree,
+  type Issue,
   judge,
   legs,
   type Order,
@@ -30,17 +33,21 @@ import {
   slotsFor,
   type Verdict,
 } from './plan.ts';
-import { Mark, Slip, STAGE } from './Slip.tsx';
+import { RouteMap } from './RouteMap.tsx';
+import { Mark, Slip } from './Slip.tsx';
+import { Truck } from './Truck.tsx';
 
-const PX = 168 / 60; // pixels per minute
+const ZOOM = { min: 1.2, start: 168 / 60, max: 5 }; // pixels per minute
 const ROW = 72;
 const RULER = 32;
-const NAMES = 184;
+const NAMES = 236;
 const EDGE = 48; // distance from the edge where dragging starts to scroll
 const HOURS = Array.from({ length: (DAY.to - DAY.from) / 60 }, (_, i) => DAY.from + i * 60);
-const left = (t: number) => (t - DAY.from) * PX;
+
 const snap = (t: number) => Math.round(t / STEP) * STEP;
-const kg = (n: number) => n.toLocaleString('en-GB');
+const within = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
+const STAGES: Stage[] = ['waiting', 'assigned', 'moving', 'delivered', 'held'];
+const GHOST = 176; // its width in the style sheet
 
 type Drag = { ids: number[]; id: number; mode: 'move' | 'stretch' };
 type Target =
@@ -50,6 +57,10 @@ type Target =
 type Note = { text: string; problem?: boolean };
 
 export function Board() {
+  const text = useText();
+  const t = text.board;
+  const rtl = useRtl();
+  const ahead = rtl ? -1 : 1; // which way along the screen time runs
   const [orders, setOrders] = useState(demoOrders);
   const [past, setPast] = useState<Order[][]>([]);
   const [note, setNote] = useState<Note>({ text: '' });
@@ -62,15 +73,29 @@ export function Board() {
   const [query, setQuery] = useState('');
   const [stage, setStage] = useState<Stage | null>(null);
 
+  const [px, setPx] = useState(ZOOM.start);
+  const [time, setTime] = useState(NOW);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [looked, setLooked] = useState<string | null>(null);
+  const [mapHeight, setMapHeight] = useState(() => within(innerHeight / 3, 160, 300));
+  const [playing, setPlaying] = useState(false);
+
   const root = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const tray = useRef<HTMLElement>(null);
   const anchor = useRef<HTMLSpanElement>(null);
+  const atEdge = useRef(0); // frames the dragged slip has rested at an edge
+  const onMap = useRef<SVGGElement>(null);
+  const keep = useRef<{ minute: number; at: number } | null>(null);
+  const day = useRef<JSAnimation>(null);
   const grab = useRef({ dx: 0, dy: 0, x: 0, y: 0, stretch: false, moved: false });
   const from = useRef(new Map<number, DOMRect>());
   const ghostX = useMotionValue(0);
   const ghostY = useMotionValue(0);
 
+  const left = (at: number) => (at - DAY.from) * px;
+  /** Pixels from the edge where reading starts: the left, or the right in Arabic. */
+  const inset = (box: DOMRect, x: number) => (rtl ? box.right - x : x - box.left);
   const get = (id: number) => orders.find((o) => o.id === id) as Order;
   const driverOf = (id: string | null) => drivers.find((d) => d.id === id);
   const element = (id: number) => root.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
@@ -97,9 +122,31 @@ export function Board() {
       if (!el || still) continue;
       const is = el.getBoundingClientRect();
       el.animate(
-        [{ transform: `translate(${was.x - is.x}px, ${was.y - is.y}px)` }, { transform: 'none' }],
+        [
+          {
+            transform: `translate(${rtl ? was.right - is.right : was.x - is.x}px, ${was.y - is.y}px)`,
+          },
+          { transform: 'none' },
+        ],
         { duration: 200, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
       );
+      // A newly assigned order gets its stage stamped on the stub.
+      if (
+        get(id).stage === 'assigned' &&
+        past.at(-1)?.find((o) => o.id === id)?.stage === 'waiting'
+      )
+        el.querySelector('svg')?.animate(
+          [
+            { transform: 'scale(2.6) rotate(-14deg)', opacity: 0 },
+            { transform: 'none', opacity: 1 },
+          ],
+          {
+            duration: 160,
+            delay: 140,
+            fill: 'backwards',
+            easing: 'cubic-bezier(0.5, 0, 0.9, 0.6)',
+          },
+        );
     }
     from.current.clear();
   }, [orders]);
@@ -113,19 +160,27 @@ export function Board() {
     }
     setOrders(last);
     setPast(past.slice(0, -1));
-    setNote({ text: 'Last change undone' });
+    setNote({ text: t.undone });
   }
+
+  const refuse = (problem: Issue) =>
+    setNote({ text: t.notMoved(text.issue(problem)), problem: true });
 
   function move(slots: Slot[], driver: Driver, dropped?: DOMRect) {
     const { problem, warnings } = judge(orders, slots, driver, NOW);
-    if (problem) return setNote({ text: `Not moved. ${problem}.`, problem: true });
+    if (problem) return refuse(problem);
     const same = slots.every((s) => get(s.id).driver === driver.id && get(s.id).start === s.start);
     if (same) return;
-    const what = slots.length === 1 ? `Order ${slots[0]?.id}` : `${slots.length} orders`;
+
     const first = Math.min(...slots.map((s) => s.start));
     commit(
       place(orders, slots, driver.id),
-      `${what} assigned to ${driver.name}, ${clock(first)}.${warnings.length ? ` ${warnings.join('. ')}.` : ''}`,
+      t.assigned(
+        slots.map((s) => s.id),
+        driver.name,
+        first,
+        warnings.map(text.issue),
+      ),
       dropped,
     );
   }
@@ -136,9 +191,9 @@ export function Board() {
     const driver = driverOf(o.driver);
     if (driver && o.start !== null) {
       const { problem } = judge(next, [{ id, start: o.start }], driver, NOW);
-      if (problem) return setNote({ text: `Not changed. ${problem}.`, problem: true });
+      if (problem) return setNote({ text: t.notChanged(text.issue(problem)), problem: true });
     }
-    if (minutes !== o.minutes) commit(next, `Order ${id} now takes ${minutes} minutes at the door`);
+    if (minutes !== o.minutes) commit(next, t.takes(id, minutes));
   }
 
   function unassign(ids: number[], dropped?: DOMRect) {
@@ -148,15 +203,13 @@ export function Board() {
       orders.map((o) =>
         going.includes(o.id) ? { ...o, driver: null, start: null, stage: 'waiting' } : o,
       ),
-      going.length === 1
-        ? `Order ${going[0]} moved to waiting`
-        : `${going.length} orders moved to waiting`,
+      t.toWaiting(going),
       dropped,
     );
   }
 
   /** Plans each order into the driver's first free time, or says why it cannot. */
-  function fit(ids: number[], driver: Driver): Slot[] | string {
+  function fit(ids: number[], driver: Driver): Slot[] | Issue {
     let plan = orders;
     const slots: Slot[] = [];
     for (const id of ids) {
@@ -168,9 +221,9 @@ export function Board() {
           driver,
           NOW,
         );
-        return verdict.problem?.includes('another stop') || !verdict.problem
-          ? 'No free time left'
-          : verdict.problem;
+        return verdict.problem && verdict.problem.is !== 'overlap'
+          ? verdict.problem
+          : { is: 'full' };
       }
       slots.push({ id, start });
       plan = place(plan, [{ id, start }], driver.id);
@@ -180,19 +233,15 @@ export function Board() {
 
   function assign(ids: number[], driver: Driver) {
     const slots = fit(ids, driver);
-    if (typeof slots === 'string') setNote({ text: `Not moved. ${slots}.`, problem: true });
-    else move(slots, driver);
+    if (Array.isArray(slots)) move(slots, driver);
+    else refuse(slots);
   }
 
   function shift(ids: number[], minutes: number) {
     const placed = ids.map(get).filter((o) => o.driver && o.start !== null);
     const driver = driverOf(placed[0]?.driver ?? null);
     if (!driver) return;
-    if (placed.some((o) => o.driver !== driver.id))
-      return setNote({
-        text: 'Not moved. Select stops of one driver to shift them together.',
-        problem: true,
-      });
+    if (placed.some((o) => o.driver !== driver.id)) return refuse({ is: 'mixed' });
     move(
       placed.map((o) => ({ id: o.id, start: (o.start ?? 0) + minutes })),
       driver,
@@ -201,12 +250,23 @@ export function Board() {
 
   // ---- Dragging ----------------------------------------------------------
 
-  function retarget(d: Drag) {
+  function minuteAt(x: number) {
     const pane = scroller.current;
-    if (!pane) return;
+    return pane
+      ? DAY.from + (inset(pane.getBoundingClientRect(), x) - NAMES + Math.abs(pane.scrollLeft)) / px
+      : NOW;
+  }
+
+  function aim(d: Drag): Target {
+    const pane = scroller.current;
+    if (!pane) return null;
     const { x, y, dx } = grab.current;
     const box = pane.getBoundingClientRect();
-    const minute = (px: number) => snap(DAY.from + (px - box.left - NAMES + pane.scrollLeft) / PX);
+    const minute = (at: number) => snap(minuteAt(at));
+    const under = document.elementFromPoint(x, y);
+    const van = driverOf(
+      under?.closest<SVGElement | HTMLElement>('[data-van]')?.dataset.van ?? null,
+    );
     let next: Target = null;
 
     if (d.mode === 'stretch') {
@@ -223,23 +283,38 @@ export function Board() {
         minutes,
         verdict: judge(changed, slots, driver, NOW),
       };
-    } else if (tray.current?.contains(document.elementFromPoint(x, y))) {
+    } else if (tray.current?.contains(under)) {
       next = { kind: 'waiting' };
-    } else if (x > box.left + NAMES && x < box.right && y > box.top && y < box.bottom) {
+    } else if (van) {
+      const slots = fit(d.ids, van);
+      next = Array.isArray(slots)
+        ? { kind: 'driver', driver: van, slots, verdict: judge(orders, slots, van, NOW) }
+        : { kind: 'driver', driver: van, slots: [], verdict: { problem: slots, warnings: [] } };
+    } else if (
+      inset(box, x) > NAMES &&
+      inset(box, x) < box.width &&
+      y > box.top &&
+      y < box.bottom
+    ) {
       const top = parseFloat(getComputedStyle(pane).paddingTop) + RULER;
       const driver = drivers[Math.floor((y - box.top - top + pane.scrollTop) / ROW)];
       if (driver) {
-        const slots = slotsFor(orders, d.ids, d.id, minute(x - dx));
+        const slots = slotsFor(orders, d.ids, d.id, minute(x - dx * ahead));
         next = { kind: 'driver', driver, slots, verdict: judge(orders, slots, driver, NOW) };
       }
     }
+    return next;
+  }
+
+  function retarget(d: Drag) {
+    const next = aim(d);
     setTarget((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
   }
 
-  function onPointerDown(e: PointerEvent<HTMLElement>) {
+  function onPointerDown(e: PointerEvent<Element>) {
     const box = e.currentTarget.getBoundingClientRect();
     grab.current = {
-      dx: Math.min(e.clientX - box.left, 120),
+      dx: Math.min(inset(box, e.clientX), 120),
       dy: e.clientY - box.top,
       x: e.clientX,
       y: e.clientY,
@@ -248,20 +323,22 @@ export function Board() {
     };
   }
 
+  const ghostLeft = (x: number) => (rtl ? x + grab.current.dx - GHOST : x - grab.current.dx);
+
   function onPanStart(id: number) {
     const o = get(id);
     grab.current.moved = true;
     if (!canMove(o)) {
       const why =
         o.stage === 'held'
-          ? `is on hold. ${o.hold}`
-          : `is ${STAGE[o.stage].toLowerCase()} and stays where it is.`;
-      return setNote({ text: `Order ${id} ${why}`, problem: true });
+          ? text.issue({ is: 'held', id, hold: o.hold ?? '' })
+          : t.stays(id, o.stage);
+      return setNote({ text: why, problem: true });
     }
     const ids = selected.includes(id) ? selected.filter((s) => canMove(get(s))) : [id];
     if (!selected.includes(id)) setSelected([id]);
     setHovered(null);
-    ghostX.set(grab.current.x - grab.current.dx);
+    ghostX.set(ghostLeft(grab.current.x));
     ghostY.set(grab.current.y - grab.current.dy);
     setDrag({ ids, id, mode: grab.current.stretch ? 'stretch' : 'move' });
   }
@@ -270,18 +347,25 @@ export function Board() {
     if (!drag) return;
     grab.current.x = info.point.x;
     grab.current.y = info.point.y;
-    ghostX.set(info.point.x - grab.current.dx);
+    ghostX.set(ghostLeft(info.point.x));
     ghostY.set(info.point.y - grab.current.dy);
     retarget(drag);
   }
 
-  function onPanEnd() {
+  function onPanEnd(_: unknown, info: PanInfo) {
     if (!drag) return;
-    const { x, y, dx, dy } = grab.current;
-    const dropped = new DOMRect(x - dx, y - dy);
+    const { dx, dy } = grab.current;
+    const { x, y } = info.point;
+    // A quick release can beat the last render, so aim again from where it was let go.
+    grab.current.x = x;
+    grab.current.y = y;
+    const target = aim(drag);
+    const dropped = new DOMRect(x - dx * ahead, y - dy);
     if (drag.mode === 'stretch' && target?.kind === 'driver' && target.minutes)
       stretch(drag.id, target.minutes);
     else if (target?.kind === 'waiting') unassign(drag.ids, dropped);
+    else if (target?.kind === 'driver' && target.slots.length === 0)
+      refuse(target.verdict.problem ?? { is: 'full' });
     else if (target?.kind === 'driver' && drag.mode === 'move')
       move(target.slots, target.driver, dropped);
     setDrag(null);
@@ -293,14 +377,20 @@ export function Board() {
     if (!pane || !drag) return;
     const box = pane.getBoundingClientRect();
     const { x, y } = grab.current;
-    if (x < box.left + NAMES || y < box.top) return;
+    const along = inset(box, x);
+    if (along < NAMES || y < box.top || y > box.bottom) {
+      atEdge.current = 0;
+      return;
+    }
     const by = (d1: number, d2: number) => (d1 < EDGE ? -8 : d2 < EDGE ? 8 : 0);
     const [sx, sy] = [
-      by(x - box.left - NAMES, box.right - x),
+      by(along - NAMES, box.width - along),
       by(y - box.top - RULER, box.bottom - y),
     ];
-    if (!sx && !sy) return;
-    pane.scrollBy(sx, sy);
+    // Passing over an edge is not a wish to scroll; resting there is.
+    atEdge.current = sx || sy ? atEdge.current + 1 : 0;
+    if (atEdge.current < 12) return;
+    pane.scrollBy(sx * ahead, sy);
     retarget(drag);
   });
 
@@ -324,8 +414,76 @@ export function Board() {
 
   // Open at the present, with the last hour and a half in view.
   useLayoutEffect(() => {
-    scroller.current?.scrollTo(left(NOW - 90), 0);
+    scroller.current?.scrollTo((NOW - 90 - DAY.from) * px * ahead, 0);
   }, []);
+
+  // ---- Time: zooming, looking ahead, playing the day ---------------------
+
+  function zoom(to: number, around?: number) {
+    const pane = scroller.current;
+    if (!pane) return;
+    const box = pane.getBoundingClientRect();
+    const x = around ?? (box.left + box.right + NAMES * ahead) / 2;
+    keep.current = { minute: minuteAt(x), at: inset(box, x) - NAMES };
+    setPx(within(to, ZOOM.min, ZOOM.max));
+  }
+
+  // The minute under the pointer stays under the pointer.
+  useLayoutEffect(() => {
+    if (keep.current && scroller.current)
+      scroller.current.scrollLeft =
+        ((keep.current.minute - DAY.from) * px - keep.current.at) * ahead;
+    keep.current = null;
+  }, [px]);
+
+  const onWheel = useEffectEvent((e: WheelEvent) => {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    zoom(px * Math.exp(-e.deltaY / 400), e.clientX);
+  });
+
+  useEffect(() => {
+    const pane = scroller.current;
+    const wheel = (e: WheelEvent) => onWheel(e);
+    pane?.addEventListener('wheel', wheel, { passive: false });
+    return () => pane?.removeEventListener('wheel', wheel);
+  }, []);
+
+  function showShift(d: Driver) {
+    const pane = scroller.current;
+    if (!pane) return;
+    keep.current = { minute: d.from, at: 8 };
+    setPx(within((pane.clientWidth - NAMES - 16) / (d.to - d.from), ZOOM.min, ZOOM.max));
+  }
+
+  function look(t: number) {
+    day.current?.pause();
+    setPlaying(false);
+    setTime(within(Math.round(t / 5) * 5, DAY.from, DAY.to));
+  }
+
+  function play() {
+    if (playing) return look(time);
+    const at = { t: time >= DAY.to ? NOW : time };
+    setPlaying(true);
+    day.current = animate(at, {
+      t: DAY.to,
+      duration: (DAY.to - at.t) * 25,
+      ease: 'linear',
+      onUpdate: () => setTime(Math.round(at.t)),
+      onComplete: () => setPlaying(false),
+    });
+  }
+
+  useEffect(() => () => void day.current?.pause(), []);
+
+  function onTimeKey(e: React.KeyboardEvent) {
+    const by = { ArrowLeft: -15 * ahead, ArrowRight: 15 * ahead, PageUp: 60, PageDown: -60 }[e.key];
+    if (by) look(time + by);
+    else if (e.key === 'Home') look(NOW);
+    else return;
+    e.preventDefault();
+  }
 
   const dragging = drag !== null;
   useEffect(() => {
@@ -352,13 +510,13 @@ export function Board() {
     setMenu({ x, y, ids });
   }
 
-  function onContextMenu(e: MouseEvent<HTMLElement>, id: number) {
+  function onContextMenu(e: MouseEvent<Element>, id: number) {
     e.preventDefault();
     const box = e.currentTarget.getBoundingClientRect();
     const byKey = e.clientX === 0 && e.clientY === 0;
     openMenu(
       selected.includes(id) ? selected : [id],
-      byKey ? box.left : e.clientX,
+      byKey ? (rtl ? box.right : box.left) : e.clientX,
       byKey ? box.bottom : e.clientY,
     );
   }
@@ -368,8 +526,8 @@ export function Board() {
     if (e.key === 'Enter') setOpened(id);
     else if (e.key === ' ')
       setSelected(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
-    else if (e.shiftKey && e.key === 'ArrowLeft') shift([id], -STEP);
-    else if (e.shiftKey && e.key === 'ArrowRight') shift([id], STEP);
+    else if (e.shiftKey && e.key === 'ArrowLeft') shift([id], -STEP * ahead);
+    else if (e.shiftKey && e.key === 'ArrowRight') shift([id], STEP * ahead);
     else if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && o.start !== null) {
       const next =
         drivers[drivers.findIndex((d) => d.id === o.driver) + (e.key === 'ArrowUp' ? -1 : 1)];
@@ -393,7 +551,7 @@ export function Board() {
             ? { ...o, stage: 'waiting', hold: undefined }
             : o,
         ),
-        `Order ${first} released`,
+        t.released(first),
       );
   }
 
@@ -410,14 +568,15 @@ export function Board() {
   const words = query.trim().toLowerCase();
   const faded = (o: Order) =>
     (stage !== null && o.stage !== stage) ||
-    (words !== '' && !`${o.id} ${o.customer} ${o.town}`.toLowerCase().includes(words));
+    (words !== '' &&
+      !`${o.id} ${o.customer} ${o.town} ${text.place(o.town)}`.toLowerCase().includes(words));
 
   const slip = (o: Order) => ({
     'data-id': o.id,
     role: 'button',
     tabIndex: 0,
     'aria-pressed': selected.includes(o.id),
-    'aria-label': `Order ${o.id}, ${o.customer}, ${o.town}, ${STAGE[o.stage]}${o.start === null ? '' : `, ${clock(o.start)}`}`,
+    'aria-label': t.order(o.id, o.customer, o.town, text.stage[o.stage], o.start),
     'data-faded': faded(o) || undefined,
     'data-lifted': drag?.ids.includes(o.id) || undefined,
     'data-fixed': !canMove(o) || undefined,
@@ -435,13 +594,50 @@ export function Board() {
     onBlur: () => setHovered(null),
   });
 
+  // The same order on the map: same mouse, but the keyboard uses the board.
+  const marker = (o: Order) => ({
+    onPointerDown,
+    onPanStart: () => onPanStart(o.id),
+    onPan,
+    onPanEnd,
+    onClick: (e: MouseEvent) => onClick(e, o.id),
+    onDoubleClick: () => setOpened(o.id),
+    onContextMenu: (e: MouseEvent) => onContextMenu(e, o.id),
+    'data-faded': faded(o) || undefined,
+    onMouseEnter: (e: MouseEvent<SVGGElement>) => {
+      if (drag) return;
+      onMap.current = e.currentTarget;
+      setHovered(o.id);
+    },
+    onMouseLeave: () => {
+      onMap.current = null;
+      setHovered(null);
+    },
+  });
+
   const looking = drag ? get(drag.id) : hovered === null ? undefined : get(hovered);
+  const adding = drag?.mode === 'move' ? drag.ids.map(get) : [];
+  const firstTimes = new Map(
+    adding.length
+      ? drivers.map((d) => [
+          d.id,
+          fit(
+            adding.map((o) => o.id),
+            d,
+          ),
+        ])
+      : [],
+  );
+  const shown =
+    target?.kind === 'driver' ? target.driver.id : (looked ?? looking?.driver ?? picked);
   const openOrder = opened === null ? undefined : get(opened);
-  const waiting = orders.filter((o) => o.driver === null);
+  const waiting = orders
+    .filter((o) => o.driver === null)
+    .sort((a, b) => Number(a.stage === 'held') - Number(b.stage === 'held') || a.to - b.to);
   const warningsFor = (o: Order) => {
     const driver = driverOf(o.driver);
     return driver && o.start !== null && canMove(o)
-      ? judge(orders, [{ id: o.id, start: o.start }], driver, NOW).warnings
+      ? judge(orders, [{ id: o.id, start: o.start }], driver, NOW).warnings.map(text.issue)
       : [];
   };
 
@@ -450,25 +646,27 @@ export function Board() {
       <aside
         className={css.tray}
         ref={tray}
-        aria-label="Waiting orders"
+        aria-label={t.waitingList}
         data-over={
           (target?.kind === 'waiting' && drag?.ids.some((id) => get(id).driver)) || undefined
         }
       >
-        <h2>Waiting for a driver</h2>
-        {waiting.length === 0 && (
-          <p>Every order has a driver. New orders appear here as they are confirmed.</p>
-        )}
+        <h2>{t.waiting}</h2>
+        {waiting.length === 0 && <p>{t.noneWaiting}</p>}
         <div className={css.pile}>
           {waiting.map((o) => (
             <m.div key={o.id} className={css.waiting} {...slip(o)}>
-              <Slip order={o} detail={`${o.customer}, ${kg(o.kg)} kg`} />
+              <Slip
+                order={o}
+                detail={t.kg(o.customer, o.kg)}
+                due={o.stage === 'held' ? undefined : t.by(o.to)}
+              />
             </m.div>
           ))}
         </div>
         <fieldset className={css.stages}>
-          <legend>Show only</legend>
-          {(Object.keys(STAGE) as Stage[]).map((s) => (
+          <legend>{t.showOnly}</legend>
+          {STAGES.map((s) => (
             <button
               key={s}
               type="button"
@@ -477,131 +675,277 @@ export function Board() {
               onClick={() => setStage(stage === s ? null : s)}
             >
               <Mark stage={s} />
-              {STAGE[s]}
+              {text.stage[s]}
               <span>{orders.filter((o) => o.stage === s).length}</span>
             </button>
           ))}
         </fieldset>
       </aside>
 
-      <main className={css.pane}>
-        <header className={css.toolbar}>
-          <div>
-            <h1>Dispatch board</h1>
-            <p>Saturday 26 December, demo data</p>
-          </div>
-          <p role="status" className={css.note} data-problem={note.problem || undefined}>
-            {note.text}
-          </p>
-          <button type="button" onClick={undo} disabled={past.length === 0}>
-            Undo
-          </button>
-          <button
-            type="button"
-            disabled={selected.length === 0}
-            onClick={(e) => {
-              const box = e.currentTarget.getBoundingClientRect();
-              openMenu(selected, box.left, box.bottom + 4);
-            }}
-          >
-            {selected.length > 1 ? `Move ${selected.length} orders` : 'Move order'}
-          </button>
-          <input
-            type="search"
-            aria-label="Find an order"
-            placeholder="Order, customer or town"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-        </header>
-
-        <div className={css.scroller} ref={scroller} data-pane>
-          <div className={css.grid} style={{ width: NAMES + left(DAY.to) }}>
-            <div className={css.ruler} style={{ height: RULER, paddingLeft: NAMES }}>
-              {HOURS.map((h) => (
-                <span key={h} style={{ width: 60 * PX }}>
-                  {clock(h)}
-                </span>
-              ))}
-              <b style={{ left: NAMES + left(NOW) }}>{clock(NOW)}</b>
+      <main className={css.work}>
+        <section className={css.pane} aria-label={t.plan}>
+          <header className={css.toolbar}>
+            <div>
+              <h1>{t.title}</h1>
+              <p>{t.date}</p>
             </div>
+            <p role="status" className={css.note} data-problem={note.problem || undefined}>
+              {note.text}
+            </p>
+            <button type="button" onClick={undo} disabled={past.length === 0}>
+              {t.undo}{' '}
+            </button>
+            <button
+              type="button"
+              disabled={selected.length === 0}
+              onClick={(e) => {
+                const box = e.currentTarget.getBoundingClientRect();
+                openMenu(selected, rtl ? box.right : box.left, box.bottom + 4);
+              }}
+            >
+              {t.moveOrders(selected.length)}
+            </button>
+            <div className={css.zoom}>
+              <button
+                type="button"
+                aria-label={t.moreHours}
+                onClick={() => zoom(px / 1.3)}
+                disabled={px <= ZOOM.min}
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                  className={css.mark}
+                >
+                  <path d="M3.5 8h9" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                aria-label={t.fewerHours}
+                onClick={() => zoom(px * 1.3)}
+                disabled={px >= ZOOM.max}
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  width="16"
+                  height="16"
+                  aria-hidden="true"
+                  className={css.mark}
+                >
+                  <path d="M3.5 8h9M8 3.5v9" />
+                </svg>
+              </button>
+            </div>
+            <input
+              type="search"
+              aria-label={t.find}
+              placeholder={t.findHint}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </header>
 
-            {drivers.map((d) => {
-              const day = legs(orders, d);
-              const load = dayOf(orders, d.id).reduce((sum, o) => sum + o.kg, 0);
-              const here = target?.kind === 'driver' && target.driver.id === d.id ? target : null;
-              return (
-                <section key={d.id} className={css.row} style={{ height: ROW }} aria-label={d.name}>
-                  <div className={css.driver} style={{ width: NAMES }}>
-                    <b>{d.name}</b>
-                    <span>{d.vehicle}</span>
-                    <span>
-                      {kg(load)} of {kg(d.capacity)} kg
-                    </span>
-                  </div>
-                  <div className={css.lane}>
-                    <i className={css.off} style={{ left: 0, width: left(d.from) }} />
-                    <i className={css.off} style={{ left: left(d.to), right: 0 }} />
-                    {day.map(({ order: o, drive, free }) => (
-                      <i
-                        key={o.id}
-                        className={css.drive}
-                        data-short={(canMove(o) && o.start - free < drive) || undefined}
-                        style={{
-                          left: left(o.start - Math.min(drive, o.start - free)),
-                          width: Math.min(drive, o.start - free) * PX,
-                        }}
-                      />
-                    ))}
-                    {day.map(({ order: o }) => (
-                      <m.div
-                        key={o.id}
-                        className={css.stop}
-                        style={{ left: left(o.start), width: o.minutes * PX - 2 }}
-                        {...slip(o)}
-                      >
-                        <Slip order={o} detail={clock(o.start)} />
-                        {canMove(o) && <i data-stretch className={css.handle} />}
-                      </m.div>
-                    ))}
-                    {here?.slots.map((s) => (
-                      <i
-                        key={s.id}
-                        className={css.landing}
-                        data-refused={here.verdict.problem !== null || undefined}
-                        style={{
-                          left: left(s.start),
-                          width: (here.minutes ?? get(s.id).minutes) * PX - 2,
-                        }}
-                      />
-                    ))}
-                  </div>
-                </section>
-              );
-            })}
+          <div className={css.scroller} ref={scroller} data-pane>
+            <div className={css.grid} style={{ width: NAMES + left(DAY.to) }}>
+              <div className={css.ruler} style={{ height: RULER, paddingInlineStart: NAMES }}>
+                {HOURS.map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    tabIndex={-1}
+                    style={{ width: 60 * px }}
+                    onClick={(e) => look(minuteAt(e.clientX))}
+                  >
+                    {clock(h)}
+                  </button>
+                ))}
+                <m.b
+                  className={css.plate}
+                  role="slider"
+                  tabIndex={0}
+                  aria-label={t.timeShown}
+                  aria-valuemin={DAY.from}
+                  aria-valuemax={DAY.to}
+                  aria-valuenow={time}
+                  aria-valuetext={clock(time)}
+                  title={t.timeHelp}
+                  style={{ insetInlineStart: NAMES + left(time) }}
+                  onPan={(_, info) => look(minuteAt(info.point.x))}
+                  onDoubleClick={() => look(NOW)}
+                  onKeyDown={onTimeKey}
+                >
+                  {clock(time)}
+                </m.b>
+              </div>
 
-            {looking && canMove(looking) && (
-              <i
-                className={css.expected}
-                style={{
-                  left: NAMES + left(looking.from),
-                  width: (looking.to - looking.from) * PX,
-                  top: RULER,
-                }}
-              />
-            )}
-            <i className={css.now} style={{ left: NAMES + left(NOW), top: RULER }} />
+              {drivers.map((d) => {
+                const stops = legs(orders, d);
+                const load = dayOf(orders, d.id);
+                const free = d.capacity - load.reduce((sum, o) => sum + o.kg, 0);
+                const first = firstTimes.get(d.id);
+                const here = target?.kind === 'driver' && target.driver.id === d.id ? target : null;
+                return (
+                  <section
+                    key={d.id}
+                    className={css.row}
+                    style={{ height: ROW }}
+                    aria-label={d.name}
+                  >
+                    <button
+                      type="button"
+                      className={css.driver}
+                      style={{ width: NAMES }}
+                      aria-pressed={picked === d.id}
+                      data-no={(first && !Array.isArray(first)) || undefined}
+                      onClick={() => setPicked(picked === d.id ? null : d.id)}
+                      onDoubleClick={() => showShift(d)}
+                      onMouseEnter={() => setLooked(d.id)}
+                      onMouseLeave={() => setLooked(null)}
+                    >
+                      <b>{d.name}</b>
+                      <span>{t.free(d.vehicle, free)}</span>
+                      {first && (
+                        <span className={css.first}>
+                          {Array.isArray(first) ? t.freeAt(first[0]?.start ?? 0) : t.noFit}
+                        </span>
+                      )}
+                      <Truck
+                        driver={d}
+                        load={load}
+                        lit={looking?.id}
+                        extra={
+                          here
+                            ? adding
+                                .filter((o) => o.driver !== d.id)
+                                .reduce((sum, o) => sum + o.kg, 0)
+                            : 0
+                        }
+                      />
+                    </button>
+                    <div className={css.lane} style={{ backgroundSize: `${60 * px}px 100%` }}>
+                      <i className={css.off} style={{ insetInlineStart: 0, width: left(d.from) }} />
+                      <i
+                        className={css.off}
+                        style={{ insetInlineStart: left(d.to), insetInlineEnd: 0 }}
+                      />
+                      {stops.map(({ order: o, drive, free: ready }) => (
+                        <i
+                          key={o.id}
+                          className={css.drive}
+                          data-short={(canMove(o) && o.start - ready < drive) || undefined}
+                          style={{
+                            insetInlineStart: left(o.start - Math.min(drive, o.start - ready)),
+                            width: Math.min(drive, o.start - ready) * px,
+                          }}
+                        />
+                      ))}
+                      {stops.map(({ order: o }) => (
+                        <m.div
+                          key={o.id}
+                          className={css.stop}
+                          style={{ insetInlineStart: left(o.start), width: o.minutes * px - 2 }}
+                          {...slip(o)}
+                        >
+                          <Slip order={o} detail={clock(o.start)} />
+                          {canMove(o) && <i data-stretch className={css.handle} />}
+                        </m.div>
+                      ))}
+                      {here?.slots.map((s) => (
+                        <i
+                          key={s.id}
+                          className={css.landing}
+                          data-refused={here.verdict.problem !== null || undefined}
+                          style={{
+                            insetInlineStart: left(s.start),
+                            width: (here.minutes ?? get(s.id).minutes) * px - 2,
+                          }}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+
+              {looking && canMove(looking) && (
+                <i
+                  className={css.expected}
+                  style={{
+                    insetInlineStart: NAMES + left(looking.from),
+                    width: (looking.to - looking.from) * px,
+                    top: RULER,
+                  }}
+                />
+              )}
+              {time !== NOW && (
+                <i
+                  className={css.now}
+                  data-real
+                  style={{ insetInlineStart: NAMES + left(NOW), top: RULER }}
+                />
+              )}
+              <i className={css.now} style={{ insetInlineStart: NAMES + left(time), top: RULER }} />
+            </div>
           </div>
-        </div>
 
-        {hovered !== null && !menu && looking && (
-          <Hint
-            order={looking}
-            el={element(looking.id)}
-            warnings={warningsFor(looking)}
-            orders={orders}
+          {hovered !== null && !menu && looking && (
+            <Hint
+              order={looking}
+              el={onMap.current ?? element(looking.id)}
+              warnings={warningsFor(looking)}
+              orders={orders}
+            />
+          )}
+        </section>
+
+        <section className={css.map} style={{ height: mapHeight }} aria-label={text.map.title}>
+          <m.div
+            className={css.splitter}
+            role="separator"
+            tabIndex={0}
+            aria-orientation="horizontal"
+            aria-label={text.map.height}
+            aria-valuenow={mapHeight}
+            aria-valuemin={44}
+            aria-valuemax={560}
+            onPan={(_, info) =>
+              setMapHeight(within(innerHeight - info.point.y, 44, Math.min(560, innerHeight - 260)))
+            }
+            onDoubleClick={() => setMapHeight(mapHeight > 44 ? 44 : 300)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowUp') setMapHeight(within(mapHeight + 40, 44, 560));
+              if (e.key === 'ArrowDown') setMapHeight(within(mapHeight - 40, 44, 560));
+            }}
           />
-        )}
+          <header>
+            <h2>{text.map.at(time)}</h2>
+            <button type="button" onClick={play}>
+              {playing ? text.map.pause : text.map.play}
+            </button>
+            {time !== NOW && (
+              <button type="button" onClick={() => look(NOW)}>
+                {text.map.now}
+              </button>
+            )}
+          </header>
+          <RouteMap
+            time={time}
+            orders={orders}
+            drivers={drivers}
+            shown={shown}
+            lit={looking?.id}
+            target={
+              target?.kind === 'driver'
+                ? { driver: target.driver.id, refused: target.verdict.problem !== null }
+                : null
+            }
+            marker={marker}
+            onPick={(id) => setPicked(picked === id ? null : id)}
+            onLook={setLooked}
+          />
+        </section>
       </main>
 
       <AnimatePresence>
@@ -634,7 +978,7 @@ export function Board() {
           <Slip
             order={get(drag.id)}
             detail={
-              target?.kind === 'driver'
+              target?.kind === 'driver' && target.slots.length > 0
                 ? clock(target.slots.find((s) => s.id === drag.id)?.start ?? 0)
                 : get(drag.id).customer
             }
@@ -650,14 +994,19 @@ export function Board() {
           anchor={anchor}
           disabled={disabled}
           choices={drivers.map((d) => {
-            const slots = chosen.every(canMove) ? fit(menu.ids, d) : 'Cannot be moved';
-            return typeof slots === 'string'
-              ? { id: d.id, name: d.name, note: slots, possible: false }
-              : {
+            const slots = chosen.every(canMove) ? fit(menu.ids, d) : null;
+            return Array.isArray(slots)
+              ? {
                   id: d.id,
                   name: d.name,
                   note: `${d.vehicle}, ${clock(slots[0]?.start ?? 0)}`,
                   possible: true,
+                }
+              : {
+                  id: d.id,
+                  name: d.name,
+                  note: slots ? text.issue(slots) : t.cannotMove,
+                  possible: false,
                 };
           })}
           onCommand={command}
@@ -670,10 +1019,11 @@ export function Board() {
 }
 
 function Reason({ verdict }: { verdict: Verdict }) {
-  const text = verdict.problem ?? verdict.warnings[0];
-  return text ? (
+  const { issue } = useText();
+  const what = verdict.problem ?? verdict.warnings[0];
+  return what ? (
     <span className={css.reason} data-refused={verdict.problem !== null || undefined}>
-      {text}
+      {issue(what)}{' '}
     </span>
   ) : null;
 }
@@ -686,10 +1036,12 @@ function Hint({
   orders,
 }: {
   order: Order;
-  el?: HTMLElement | null;
+  el?: Element | null;
   warnings: string[];
   orders: Order[];
 }) {
+  const text = useText();
+  const rtl = useRtl();
   const box = el?.getBoundingClientRect();
   if (!box) return null;
   const driver = drivers.find((d) => d.id === o.driver);
@@ -700,23 +1052,17 @@ function Hint({
       role="tooltip"
       className={css.hint}
       style={{
-        left: Math.min(box.left, innerWidth - 276),
+        left: rtl ? Math.max(box.right - 260, 16) : Math.min(box.left, innerWidth - 276),
         top: below ? box.bottom + 6 : undefined,
         bottom: below ? undefined : innerHeight - box.top + 6,
       }}
     >
       <b>{o.customer}</b>
       <span>
-        {STAGE[o.stage]}, {o.goods}
+        {text.stage[o.stage]}, {o.goods}
       </span>
-      <span>
-        Expected {clock(o.from)} to {clock(o.to)}
-      </span>
-      {leg && (
-        <span>
-          {leg.drive} min drive from {leg.from}
-        </span>
-      )}
+      <span>{text.board.expected(o.from, o.to)}</span>
+      {leg && <span>{text.board.drive(leg.drive, leg.from)}</span>}
       {o.hold && <span className={css.warning}>{o.hold}</span>}
       {warnings.map((w) => (
         <span key={w} className={css.warning}>
