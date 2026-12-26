@@ -409,7 +409,7 @@ const en = {
     day: 'Day',
     night: 'Night',
     roadHelp: 'Press or drag the van to choose a light or dark screen',
-    cityHelp: 'Click a building, the big wheel or the balloon. Drag to look around.',
+    sentence: ['From first light', 'to last delivery.'],
   },
 
   lists: {
@@ -961,7 +961,7 @@ const ar: Text = {
     day: 'نهار',
     night: 'ليل',
     roadHelp: 'اضغط على الشاحنة أو اسحبها لاختيار شاشة فاتحة أو داكنة',
-    cityHelp: 'انقر على مبنى أو العجلة الكبيرة أو المنطاد. اسحب لتنظر حولك.',
+    sentence: ['من أول ضوء', 'إلى آخر توصيلة.'],
   },
 
   lists: {

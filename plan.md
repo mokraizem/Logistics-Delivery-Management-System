@@ -492,6 +492,7 @@ Mohammed asked for the main page's idea on every page, each in its own way. The 
 | Problems | A road with traffic lights | Red over what is new, amber over everyone who has a problem in hand, green over what is solved; every problem is a van in its stage color | Hand a problem over and its van drives to the next light |
 | One order | The road to the customer | The van stands as far along as the order is, a barrier when it is on hold, light in the window when delivered | Click the van to see the drive again |
 
+- **The big sentence on the main page:** "From first light to last delivery." (Arabic: "من أول ضوء إلى آخر توصيلة.") stands in the sky behind the towers. As the van drives, the night goes through it letter by letter (word by word in Arabic): blue by day, moonlight and lamp yellow by night. It is hidden on screens lower than 680 px, where the sign needs the room. The balloon and the plane keep clear of it.
 - Drawn with SVG and CSS; only the main page uses Three.js, and MapLibre draws the map. Parts used on several pages are in `web/scene/`, the colors in `web/tokens.css`.
 - What a drawing offers is always also in the list, table or slider under it, for keyboard and screen reader.
 - With reduced motion, everything stands where it belongs at once.

@@ -259,7 +259,6 @@ export function addDetails(scene: Scene, highway: number) {
       [2.3, 0.25, 0, 0.5, 0.2, 0.57, '#33404d'],
     ]),
   ]);
-  plane.rotation.z = 0.09;
   const strobe = new Mesh(new SphereGeometry(0.3, 8, 6), light('#ffffff'));
   plane.add(strobe);
   scene.add(plane);
@@ -345,16 +344,17 @@ export function addDetails(scene: Scene, highway: number) {
       s.mesh.position.set(s.x, Math.sin(clock * 0.9 + s.z) * 0.07, s.z);
       s.mesh.rotation.z = Math.sin(clock * 0.7 + s.z) * 0.012;
     }
+    // Level, above the big sentence.
     const flight = (clock + 6) % 46;
-    plane.position.set(-75 + flight * 6.5, 17 + flight * 0.6, -96);
+    plane.position.set(-75 + flight * 6.5, 35, -96);
     strobe.visible = night > 0.3 && clock % 1.2 < 0.12;
     beacons.opacity = night * (0.35 + 0.65 * Math.max(0, Math.sin(clock * 2.4)));
 
     rise = Math.max(0, rise - dt);
     up += ((rise > 0 ? 9 : 0) - up) * (1 - Math.exp(-dt * 0.8));
     balloon.position.set(
-      -25 + Math.sin(clock * 0.05) * 4,
-      14.5 + Math.sin(clock * 0.3) * 0.5 + up,
+      7 + Math.sin(clock * 0.05) * 3, // beside the big sentence, not in front of it
+      11.5 + Math.sin(clock * 0.3) * 0.5 + up,
       -34,
     );
     balloon.rotation.y = clock * 0.12;

@@ -43,6 +43,7 @@ export function SignIn({ closed }: { closed: boolean }) {
   return (
     <main className={css.page}>
       <Sky time={time} />
+      <Sentence time={time} />
       <CityView time={time} />
       <div className={css.language}>
         <LanguageButton />
@@ -73,7 +74,6 @@ export function SignIn({ closed }: { closed: boolean }) {
         </button>
         <p role="alert">{problem ?? (closed ? text.problem.closed : null)}</p>
       </form>
-      <p className={css.help}>{t.cityHelp}</p>
       <Road time={time} />
     </main>
   );
@@ -127,6 +127,58 @@ function Sky({ time }: { time: MotionValue<number> }) {
       </m.svg>
     </div>
   );
+}
+
+/** Stands in the sky behind the towers. The night goes through it as the van drives below. */
+function Sentence({ time }: { time: MotionValue<number> }) {
+  const lines = useText().signIn.sentence;
+  // Arabic letters hold on to each other, so there the night comes word by word.
+  const parts = lines.map((line) => line.split(/ /).map((w) => (/[a-z]/i.test(w) ? [...w] : [w])));
+  const longest = Math.max(...parts.map((words) => words.flat().length));
+  return (
+    <p className={css.sentence}>
+      <span>{lines.join(' ')}</span>
+      {parts.map((words, i) => {
+        let at = 0;
+        return (
+          <b key={lines[i]} dir="auto" aria-hidden="true">
+            {words.map((word) => (
+              <i key={word.join('')}>
+                {word.map((letter) => (
+                  <Letter
+                    key={at}
+                    time={time}
+                    when={0.15 + (at++ / longest) * 0.7}
+                    colors={i ? ['#1c4fa8', '#ffdc97'] : ['#123a7a', '#eef3fd']}
+                  >
+                    {letter}
+                  </Letter>
+                ))}
+              </i>
+            ))}
+          </b>
+        );
+      })}
+    </p>
+  );
+}
+
+function Letter({
+  time,
+  when,
+  colors,
+  children,
+}: {
+  time: MotionValue<number>;
+  /** The hour at which the night reaches it. */
+  when: number;
+  colors: [day: string, night: string];
+  children: string;
+}) {
+  const around = [when - 0.13, when, when + 0.13];
+  const color = useTransform(time, [when - 0.05, when + 0.05], colors);
+  const y = useTransform(time, around, ['0em', '-0.16em', '0em']);
+  return <m.span style={{ color, y }}>{children}</m.span>;
 }
 
 /** Height, seconds to cross the sky, where on the way it starts, size. */
