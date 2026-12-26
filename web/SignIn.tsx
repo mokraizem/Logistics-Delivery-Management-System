@@ -1,9 +1,16 @@
-import { animate, useMotionValue } from 'motion/react';
+import {
+  animate,
+  type MotionValue,
+  useMotionValue,
+  useReducedMotion,
+  useTransform,
+} from 'motion/react';
 import * as m from 'motion/react-m';
-import { type FormEvent, useLayoutEffect, useRef, useState } from 'react';
+import { type FormEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { meQuery, queries } from './api.ts';
 import { isDark, setDark } from './appearance.ts';
-import { LanguageButton, useRtl, useText } from './lang.tsx';
+import type { City } from './city.ts';
+import { LanguageButton, useText } from './lang.tsx';
 import css from './sign-in.module.css';
 
 export function SignIn({ closed }: { closed: boolean }) {
@@ -12,6 +19,8 @@ export function SignIn({ closed }: { closed: boolean }) {
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  /** The hour: 0 is day, 1 is night. The van sets it, the sky and the city follow. */
+  const time = useMotionValue(isDark() ? 1 : 0);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,10 +41,12 @@ export function SignIn({ closed }: { closed: boolean }) {
 
   return (
     <main className={css.page}>
+      <Sky time={time} />
+      <CityView time={time} />
       <div className={css.language}>
         <LanguageButton />
       </div>
-      <form className={css.sign} onSubmit={onSubmit}>
+      <form className={css.sign} onSubmit={onSubmit} data-problem={!!problem || undefined}>
         <h1>{t.title}</h1>
         <label>
           {t.email}
@@ -61,35 +72,115 @@ export function SignIn({ closed }: { closed: boolean }) {
         </button>
         <p role="alert">{problem ?? (closed ? text.problem.closed : null)}</p>
       </form>
-      <Road />
+      <p className={css.help}>{t.cityHelp}</p>
+      <Road time={time} />
     </main>
   );
 }
 
+/** The sun sets behind the city as the van drives into the night, and the moon comes up. */
+function Sky({ time }: { time: MotionValue<number> }) {
+  const dusk = useTransform(time, [0.1, 0.45], [0, 1]);
+  const night = useTransform(time, [0.45, 0.85], [0, 1]);
+  const sunY = useTransform(time, [0, 0.5], ['0vh', '37vh']);
+  const sunX = useTransform(time, [0, 0.5], ['0vw', '-5vw']);
+  const sunLight = useTransform(time, [0.48, 0.58], [1, 0]);
+  const moonLight = useTransform(time, [0.46, 0.56], [0, 1]);
+  const moonY = useTransform(time, [0.5, 1], ['37vh', '0vh']);
+  const moonX = useTransform(time, [0.5, 1], ['-8vw', '0vw']);
+  return (
+    <div className={css.sky} aria-hidden="true">
+      <m.div className={css.dusk} style={{ opacity: dusk }} />
+      <m.div className={css.night} style={{ opacity: night }}>
+        <svg width="100%" height="38%" aria-hidden="true">
+          {STARS.map(([x, y, r]) => (
+            <circle key={x} cx={`${x}%`} cy={`${y}%`} r={r} />
+          ))}
+        </svg>
+      </m.div>
+      <m.div className={css.sun} style={{ x: sunX, y: sunY, opacity: sunLight }}>
+        <m.div style={{ opacity: dusk }} />
+      </m.div>
+      <m.svg
+        className={css.moon}
+        viewBox="0 0 100 100"
+        style={{ x: moonX, y: moonY, opacity: moonLight }}
+      >
+        <circle cx="50" cy="50" r="50" />
+        <path d="M30 22a13 11 0 1 0 .1 0M62 36a8 7 0 1 0 .1 0M44 60a16 12 0 1 0 .1 0M76 60a6 6 0 1 0 .1 0" />
+      </m.svg>
+    </div>
+  );
+}
+
+const STARS = Array.from({ length: 90 }, (_, i) => [
+  Math.round(((i * 61.803) % 100) * 100) / 100,
+  (i * i * 7.13) % 100,
+  i % 9 ? 0.8 : 1.5,
+]);
+
+/** Decoration with a purpose: the same colors and steps as a real order. Without WebGL only the sky stays. */
+function CityView({ time }: { time: MotionValue<number> }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const still = useReducedMotion() ?? false;
+  useEffect(() => {
+    let city: City | undefined;
+    let gone = false;
+    import('./city.ts')
+      .then(({ startCity }) => {
+        if (!gone && canvas.current) city = startCity(canvas.current, still, time.get());
+      })
+      .catch(() => {
+        if (canvas.current) canvas.current.hidden = true;
+      });
+    const stop = time.on('change', (t) => city?.setTime(t));
+    return () => {
+      gone = true;
+      stop();
+      city?.stop();
+    };
+  }, [still, time]);
+  return <canvas ref={canvas} className={css.city} />;
+}
+
 const VAN = 116;
+const DRIVE = 6; // seconds from one end of the road to the other
 
 /** A road that runs from day into night. Where the van stops decides light or dark. */
-function Road() {
+function Road({ time }: { time: MotionValue<number> }) {
   const t = useText().signIn;
-  const ahead = useRtl() ? -1 : 1;
-  const [dark, setDarkState] = useState(isDark);
+  const [night, setNight] = useState(isDark);
+  const still = useReducedMotion();
   const road = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   const x = useMotionValue(0);
-  const end = () => ((road.current?.clientWidth ?? VAN) - VAN) * ahead;
+  const wheels = useTransform(x, (at) => at * 7);
+  const end = () => (road.current?.clientWidth ?? VAN) - VAN;
 
-  function choose(night: boolean) {
-    setDark(night);
-    setDarkState(night);
-    animate(x, night ? end() : 0, { duration: 0.32, ease: 'easeOut' });
+  function drive(to: boolean) {
+    setNight(to);
+    const far = Math.abs((to ? 1 : 0) - time.get());
+    animate(x, to ? end() : 0, { duration: still ? 0 : DRIVE * far, ease: 'easeInOut' });
   }
 
   useLayoutEffect(() => {
-    const park = () => x.set(isDark() ? end() : 0);
+    const park = () => {
+      x.stop();
+      x.set(isDark() ? end() : 0);
+    };
     park();
     addEventListener('resize', park);
-    return () => removeEventListener('resize', park);
-  }, [ahead]);
+    // The screen turns dark while the sun is down and the moon is not up yet.
+    const stop = x.on('change', (at) => {
+      time.set(at / end());
+      const dark = time.get() > 0.5;
+      if (dark !== isDark()) setDark(dark);
+    });
+    return () => {
+      removeEventListener('resize', park);
+      stop();
+    };
+  }, [time, x]);
 
   return (
     <div className={css.road}>
@@ -98,7 +189,7 @@ function Road() {
         <m.button
           type="button"
           role="switch"
-          aria-checked={dark}
+          aria-checked={night}
           aria-label={t.road}
           title={t.roadHelp}
           className={css.van}
@@ -113,23 +204,21 @@ function Road() {
           onDragStart={() => {
             moved.current = true;
           }}
-          onDrag={() => {
-            const night = x.get() * ahead > (end() * ahead) / 2;
-            if (night !== dark) {
-              setDark(night);
-              setDarkState(night);
-            }
-          }}
-          onDragEnd={() => choose(x.get() * ahead > (end() * ahead) / 2)}
-          onClick={() => !moved.current && choose(!dark)}
+          onDragEnd={() => drive(time.get() > 0.5)}
+          onClick={() => !moved.current && drive(!night)}
         >
-          <svg viewBox="0 0 116 56" width={VAN} height="56" aria-hidden="true" data-lights={dark}>
-            <path className={css.beam} d="M104 36l30-7v18z" />
+          <svg viewBox="0 0 116 56" width={VAN} height="56" aria-hidden="true">
+            <path className={css.beam} d="M104 34l70-11v24z" />
             <path className={css.body} d="M4 6h66v38H4z" />
+            <path className={css.arrow} d="M27 16l9 9-9 9M40 16l9 9-9 9" />
             <path className={css.cab} d="M72 12h17l15 18v14H72z" />
             <path className={css.glass} d="M77 17h10l10 13H77z" />
-            <circle className={css.wheel} cx="22" cy="46" r="8" />
-            <circle className={css.wheel} cx="86" cy="46" r="8" />
+            {[22, 86].map((cx) => (
+              <m.g key={cx} className={css.wheel} style={{ rotate: wheels }}>
+                <circle cx={cx} cy="46" r="8" />
+                <path d={`M${cx - 5} 46h10M${cx} 41v10`} />
+              </m.g>
+            ))}
           </svg>
         </m.button>
       </div>

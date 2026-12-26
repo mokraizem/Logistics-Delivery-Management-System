@@ -7,7 +7,7 @@
 .main {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
   min-height: 0;
 }
 
@@ -31,7 +31,7 @@
 
 .main [role="status"] {
   flex: 1;
-  text-align: end;
+  text-align: right;
 }
 
 .main [role="status"][data-problem],
@@ -53,8 +53,7 @@
   background: color-mix(in srgb, var(--surface), var(--ink) 8%);
 }
 
-.page button:not([slot])[data-main],
-.page .stages button[aria-pressed="true"] {
+.page button:not([slot])[data-main] {
   background: var(--action);
   color: var(--on-action);
 }
@@ -94,9 +93,9 @@
   min-width: 0;
   gap: var(--s1);
   margin: 0;
-  padding: 0 var(--s6) var(--s3);
+  padding: 6px var(--s6) 0;
   border: 0;
-  overflow: auto;
+  overflow: auto hidden;
 }
 
 .stages legend {
@@ -104,20 +103,57 @@
   clip-path: inset(50%);
 }
 
+/* Colored tabs of a card index. The chosen one stands up, and its color runs along the table. */
 .page .stages button {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 28px;
-  padding: 0 var(--s2);
-  background: none;
+  height: 36px;
+  padding: 0 var(--s3);
+  border-radius: 10px 10px 0 0;
+  background: var(--paper, var(--surface));
+  translate: 0 6px;
+  scale: 1;
+  transition: translate 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.page .stages button:hover:not([aria-pressed="true"]) {
-  background: var(--separator);
+.page .stages button:hover {
+  background: var(--paper, var(--surface));
+  translate: 0 2px;
 }
 
-.page [data-stage] > svg {
+.page .stages button[aria-pressed="true"] {
+  font-weight: 700;
+  translate: 0 0;
+}
+
+.stages button:focus-visible {
+  outline-offset: -3px;
+}
+
+.page button > svg {
+  flex: none;
+}
+
+/* The edge of the chosen tab, along the table. */
+.main hr {
+  position: relative;
+  height: 4px;
+  margin: 0;
+  border: 0;
+  background: var(--paper, var(--surface));
+}
+
+/* ---- Table ---- */
+
+.table {
+  position: relative;
+  overflow: auto;
+  background: var(--surface);
+}
+
+.table [data-stage] > svg {
   box-sizing: content-box;
   width: 14px;
   height: 14px;
@@ -128,18 +164,10 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent);
 }
 
-/* ---- Table ---- */
-
-.table {
-  overflow: auto;
-  background: var(--surface);
-  border-top: 1px solid var(--separator);
-}
-
 .table [role="columnheader"] {
   height: 32px;
   padding: 0;
-  text-align: start;
+  text-align: left;
   font-weight: 550;
   color: var(--ink-2);
   background: var(--surface);
@@ -221,10 +249,6 @@
   text-overflow: ellipsis;
 }
 
-[dir="rtl"] .table :is([role="gridcell"], [role="rowheader"]) bdi {
-  text-align: right;
-}
-
 .table :is([role="gridcell"], [role="rowheader"]) span bdi {
   color: var(--ink-2);
 }
@@ -237,6 +261,14 @@
 
 .row[data-hovered] {
   background: color-mix(in srgb, var(--surface), var(--ink) 4%);
+}
+
+.row [data-stage] > svg {
+  transition: scale 160ms;
+}
+
+.row[data-hovered] [data-stage] > svg {
+  scale: 1.2;
 }
 
 .row[data-open] {
@@ -354,9 +386,66 @@
   align-items: start;
   justify-content: space-between;
   gap: var(--s3);
-  padding: var(--s5);
+  position: relative;
+  padding: var(--s5) var(--s5) 68px;
   background: var(--paper);
   border-bottom: 1px dashed color-mix(in srgb, var(--ink) 40%, transparent);
+  transition: background-color 400ms;
+}
+
+/* Where the sheet tears off: a notch at each end of the dashes. */
+.order > header::before,
+.order > header::after {
+  content: "";
+  position: absolute;
+  bottom: -7px;
+  left: -7px;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ground);
+}
+
+.order > header::after {
+  left: auto;
+  right: -7px;
+}
+
+.bars {
+  position: absolute;
+  left: var(--s5);
+  bottom: var(--s4);
+  fill: currentColor;
+}
+
+/* The stage is stamped on: when the order moves on, the new one lands on the sheet. */
+.stamp {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  padding: 2px var(--s2) 2px 6px;
+  border: 1.5px solid;
+  border-radius: 6px;
+  font-weight: 650;
+  animation: stamp 280ms cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.8) rotate(-9deg);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation: none;
+  }
 }
 
 .order header > div {
@@ -375,10 +464,6 @@
   font-size: 22px;
   line-height: 26px;
   font-weight: 650;
-}
-
-[dir="rtl"] .order h2 {
-  text-align: right;
 }
 
 .order header p {

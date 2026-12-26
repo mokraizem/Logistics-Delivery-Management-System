@@ -9,6 +9,7 @@ import {
   Outlet,
   RouterProvider,
 } from '@tanstack/react-router';
+import * as m from 'motion/react-m';
 import type { ComponentType } from 'react';
 import type { Role } from '../shared/api.ts';
 import { api, meQuery, problemOf, queries, useMe } from './api.ts';
@@ -45,15 +46,28 @@ function Frame() {
   return (
     <div className={css.frame}>
       <header className={css.bar}>
+        <svg viewBox="7 8 18 16" width="20" height="18" aria-hidden="true">
+          <path d="M7.5 9l7 7-7 7M17 9l7 7-7 7" />
+        </svg>
         <b dir="auto">{company ?? t.nav.platform}</b>
         <nav aria-label={t.nav.label}>
           {PAGES[role].map((page) => (
-            <Link key={page} to={`/${page}`}>
-              {t.nav[page]}
+            <Link key={page} to={`/${page}`} viewTransition>
+              {({ isActive }) => (
+                <>
+                  {isActive && (
+                    <m.i
+                      layoutId="here"
+                      transition={{ type: 'spring', duration: 0.35, bounce: 0.15 }}
+                    />
+                  )}
+                  <span>{t.nav[page]}</span>
+                </>
+              )}
             </Link>
           ))}
         </nav>
-        <span>{t.nav.who(name, t.role[role])}</span>
+        <small>{t.nav.who(name, t.role[role])}</small>
         <LanguageButton />
         <button
           type="button"

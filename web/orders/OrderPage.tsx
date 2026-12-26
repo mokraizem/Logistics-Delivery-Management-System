@@ -15,7 +15,7 @@ import { PLACES } from '../../shared/places.ts';
 import { api, problemOf, queries, useMe } from '../api.ts';
 import { clock } from '../board/plan.ts';
 import { Mark } from '../board/Slip.tsx';
-import { useRtl, useText } from '../lang.tsx';
+import { useText } from '../lang.tsx';
 import css from './orders.module.css';
 
 type Props = { id: string; team?: Team; onOpen: (id?: string) => void };
@@ -24,7 +24,6 @@ export function OrderPage({ id, team, onOpen }: Props) {
   const text = useText();
   const t = text.orders;
   const { role } = useMe();
-  const away = useRtl() ? -24 : 24;
   const [editing, setEditing] = useState(id === 'new');
   const [asking, setAsking] = useState<Stage | null>(null);
 
@@ -153,7 +152,7 @@ export function OrderPage({ id, team, onOpen }: Props) {
       className={css.order}
       aria-label={id === 'new' ? t.add : t.label(Number(id))}
       data-stage={o?.stage ?? 'waiting'}
-      initial={{ x: away, opacity: 0 }}
+      initial={{ x: 24, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
       onKeyDown={(e) => e.key === 'Escape' && close()}
@@ -163,11 +162,14 @@ export function OrderPage({ id, team, onOpen }: Props) {
           <h2 dir="auto">{o?.customer ?? (role === 'customer' ? t.request : t.add)}</h2>
           {o && (
             <p>
-              <Mark stage={o.stage} />
-              <span>{text.stage[o.stage]}</span>
+              <span key={o.stage} className={css.stamp}>
+                <Mark stage={o.stage} />
+                {text.stage[o.stage]}
+              </span>
               <span>{t.label(o.id)}</span>
             </p>
           )}
+          {o && <Bars text={String(o.id)} />}
         </div>
         <button type="button" onClick={close}>
           {text.panel.close}
@@ -175,6 +177,48 @@ export function OrderPage({ id, team, onOpen }: Props) {
       </header>
       {content}
     </m.aside>
+  );
+}
+
+// Code 39: nine lines per sign, dark and light in turn, 1 is a wide one.
+const CODE39: Record<string, string> = {
+  '0': '000110100',
+  '1': '100100001',
+  '2': '001100001',
+  '3': '101100000',
+  '4': '000110001',
+  '5': '100110000',
+  '6': '001110000',
+  '7': '000100101',
+  '8': '100100100',
+  '9': '001100100',
+  '*': '010010100',
+};
+
+/** The order number as a barcode. */
+function Bars({ text }: { text: string }) {
+  let x = 0;
+  let path = '';
+  for (const sign of `*${text}*`) {
+    [...(CODE39[sign] ?? '')].forEach((line, i) => {
+      const width = line === '1' ? 3 : 1;
+      if (i % 2 === 0) path += `M${x} 0h${width}v1h-${width}z`;
+      x += width;
+    });
+    x += 1;
+  }
+  return (
+    <svg
+      className={css.bars}
+      viewBox={`0 0 ${x} 1`}
+      width={x * 1.5}
+      height="32"
+      preserveAspectRatio="none"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      <path d={path} />
+    </svg>
   );
 }
 

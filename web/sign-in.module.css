@@ -1,16 +1,111 @@
 .page {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
+  position: relative;
+  isolation: isolate;
   height: 100%;
   overflow: hidden auto;
-  background: light-dark(#dfe6ec, #141518);
-  transition: background-color 320ms;
+}
+
+/* ---- Sky: day, then dusk and night over it. city.ts fades the city into the lowest color. ---- */
+
+.sky,
+.sky > div:not(.sun),
+.city {
+  position: absolute;
+  inset: 0;
+}
+
+.sky {
+  z-index: -2;
+  overflow: hidden;
+  background: linear-gradient(#7fb6df, #b9d7e8 18%, rgb(226 236 240) 36%);
+}
+
+.dusk {
+  background: linear-gradient(#41639b, #b98aa0 18%, #f0a083 28%, rgb(246 184 128) 36%);
+}
+
+.night {
+  background: linear-gradient(#0a1122, #16233f 18%, rgb(44 60 88) 36%);
+}
+
+.night circle {
+  fill: #dfe8ff;
+}
+
+.sun,
+.moon {
+  position: absolute;
+  top: 9vh;
+  border-radius: 50%;
+}
+
+.sun {
+  right: 24vw;
+  width: 92px;
+  height: 92px;
+  background: #fff3c4;
+  box-shadow:
+    0 0 0 14px rgb(255 243 196 / 0.28),
+    0 0 90px 30px rgb(255 236 170 / 0.5);
+}
+
+.sun div {
+  height: 100%;
+  border-radius: 50%;
+  background: #ff7d3f;
+  box-shadow:
+    0 0 0 14px rgb(255 140 80 / 0.3),
+    0 0 120px 40px rgb(255 130 70 / 0.5);
+}
+
+.moon {
+  right: 39vw;
+  width: 76px;
+  height: 76px;
+  overflow: visible;
+  filter: drop-shadow(0 0 22px rgb(200 218 255 / 0.45));
+}
+
+.moon circle {
+  fill: #eef2fb;
+}
+
+.moon path {
+  fill: #cdd6e8;
+}
+
+.city {
+  z-index: -1;
+  width: 100%;
+  height: calc(100% - 96px);
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.city:active {
+  cursor: grabbing;
+}
+
+.help {
+  position: absolute;
+  top: var(--s4);
+  left: clamp(24px, 11vw, 180px);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r-control);
+  background: var(--glass);
+  font-size: 15px;
+  line-height: 22px;
+  pointer-events: none;
 }
 
 .language {
   position: absolute;
-  inset-block-start: var(--s4);
-  inset-inline-end: var(--s6);
+  top: var(--s4);
+  right: var(--s6);
+  border-radius: var(--r-control);
+  background: var(--glass);
 }
 
 .language button {
@@ -41,6 +136,36 @@
   border-radius: var(--radius);
   background: #1c4fa8;
   color: #fff;
+  transform-origin: 50% calc(100% + 88px);
+  animation: raise 700ms cubic-bezier(0.2, 0.9, 0.25, 1.12);
+}
+
+/* The sign is put up once, and rattles on its posts when it cannot let someone in. */
+@keyframes raise {
+  from {
+    transform: perspective(1200px) rotateX(-84deg);
+  }
+}
+
+.sign[data-problem] {
+  animation: rattle 420ms;
+}
+
+@keyframes rattle {
+  20%,
+  60% {
+    transform: rotate(-0.7deg);
+  }
+  40%,
+  80% {
+    transform: rotate(0.7deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sign.sign {
+    animation: none;
+  }
 }
 
 .sign::before {
@@ -176,7 +301,6 @@
 .van svg {
   display: block;
   overflow: visible;
-  scale: var(--ahead) 1;
 }
 
 .van .body {
@@ -191,25 +315,36 @@
   fill: #33404d;
 }
 
+.van .arrow {
+  fill: none;
+  stroke: #1c4fa8;
+  stroke-width: 4;
+}
+
 .van .wheel {
+  transform-box: fill-box;
+  transform-origin: center;
   fill: #1c1d1f;
   stroke: #a9acb2;
   stroke-width: 3;
 }
 
-.van .beam {
-  fill: #fbefab;
-  opacity: 0;
-  transition: opacity 120ms;
+.van .wheel path {
+  stroke-width: 2;
 }
 
-.van [data-lights="true"] .beam {
-  opacity: 0.55;
+.van .beam {
+  fill: light-dark(transparent, rgb(251 239 171 / 0.5));
+  transition: fill 320ms;
 }
 
 @media (max-width: 600px) {
   .sign {
     margin-inline: auto;
     justify-self: center;
+  }
+
+  .help {
+    display: none;
   }
 }

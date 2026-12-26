@@ -36,14 +36,7 @@ export function OrderMenu({ anchor, choices, disabled, onCommand, onAssign, onCl
         <SubmenuTrigger>
           <MenuItem id="assign">
             {t.assign}
-            <svg
-              viewBox="0 0 16 16"
-              width="12"
-              height="12"
-              aria-hidden="true"
-              className={css.mark}
-              data-turn
-            >
+            <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" className={css.mark}>
               <path d="M6 3l5 5-5 5" />
             </svg>
           </MenuItem>

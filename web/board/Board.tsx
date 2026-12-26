@@ -11,7 +11,7 @@ import {
   useState,
 } from 'react';
 import type { Stage } from '../../shared/orders.ts';
-import { useRtl, useText } from '../lang.tsx';
+import { useText } from '../lang.tsx';
 import css from './board.module.css';
 import { orders as demoOrders, drivers, NOW } from './demo.ts';
 import { OrderMenu } from './OrderMenu.tsx';
@@ -47,7 +47,6 @@ const HOURS = Array.from({ length: (DAY.to - DAY.from) / 60 }, (_, i) => DAY.fro
 const snap = (t: number) => Math.round(t / STEP) * STEP;
 const within = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const STAGES: Stage[] = ['waiting', 'assigned', 'moving', 'delivered', 'held'];
-const GHOST = 176; // its width in the style sheet
 
 type Drag = { ids: number[]; id: number; mode: 'move' | 'stretch' };
 type Target =
@@ -59,8 +58,6 @@ type Note = { text: string; problem?: boolean };
 export function Board() {
   const text = useText();
   const t = text.board;
-  const rtl = useRtl();
-  const ahead = rtl ? -1 : 1; // which way along the screen time runs
   const [orders, setOrders] = useState(demoOrders);
   const [past, setPast] = useState<Order[][]>([]);
   const [note, setNote] = useState<Note>({ text: '' });
@@ -94,8 +91,8 @@ export function Board() {
   const ghostY = useMotionValue(0);
 
   const left = (at: number) => (at - DAY.from) * px;
-  /** Pixels from the edge where reading starts: the left, or the right in Arabic. */
-  const inset = (box: DOMRect, x: number) => (rtl ? box.right - x : x - box.left);
+  /** Pixels from the left edge. */
+  const inset = (box: DOMRect, x: number) => x - box.left;
   const get = (id: number) => orders.find((o) => o.id === id) as Order;
   const driverOf = (id: string | null) => drivers.find((d) => d.id === id);
   const element = (id: number) => root.current?.querySelector<HTMLElement>(`[data-id="${id}"]`);
@@ -124,7 +121,7 @@ export function Board() {
       el.animate(
         [
           {
-            transform: `translate(${rtl ? was.right - is.right : was.x - is.x}px, ${was.y - is.y}px)`,
+            transform: `translate(${was.x - is.x}px, ${was.y - is.y}px)`,
           },
           { transform: 'none' },
         ],
@@ -253,7 +250,7 @@ export function Board() {
   function minuteAt(x: number) {
     const pane = scroller.current;
     return pane
-      ? DAY.from + (inset(pane.getBoundingClientRect(), x) - NAMES + Math.abs(pane.scrollLeft)) / px
+      ? DAY.from + (inset(pane.getBoundingClientRect(), x) - NAMES + pane.scrollLeft) / px
       : NOW;
   }
 
@@ -299,7 +296,7 @@ export function Board() {
       const top = parseFloat(getComputedStyle(pane).paddingTop) + RULER;
       const driver = drivers[Math.floor((y - box.top - top + pane.scrollTop) / ROW)];
       if (driver) {
-        const slots = slotsFor(orders, d.ids, d.id, minute(x - dx * ahead));
+        const slots = slotsFor(orders, d.ids, d.id, minute(x - dx));
         next = { kind: 'driver', driver, slots, verdict: judge(orders, slots, driver, NOW) };
       }
     }
@@ -323,7 +320,7 @@ export function Board() {
     };
   }
 
-  const ghostLeft = (x: number) => (rtl ? x + grab.current.dx - GHOST : x - grab.current.dx);
+  const ghostLeft = (x: number) => x - grab.current.dx;
 
   function onPanStart(id: number) {
     const o = get(id);
@@ -360,7 +357,7 @@ export function Board() {
     grab.current.x = x;
     grab.current.y = y;
     const target = aim(drag);
-    const dropped = new DOMRect(x - dx * ahead, y - dy);
+    const dropped = new DOMRect(x - dx, y - dy);
     if (drag.mode === 'stretch' && target?.kind === 'driver' && target.minutes)
       stretch(drag.id, target.minutes);
     else if (target?.kind === 'waiting') unassign(drag.ids, dropped);
@@ -390,7 +387,7 @@ export function Board() {
     // Passing over an edge is not a wish to scroll; resting there is.
     atEdge.current = sx || sy ? atEdge.current + 1 : 0;
     if (atEdge.current < 12) return;
-    pane.scrollBy(sx * ahead, sy);
+    pane.scrollBy(sx, sy);
     retarget(drag);
   });
 
@@ -414,8 +411,8 @@ export function Board() {
 
   // Open at the present, with the last hour and a half in view.
   useLayoutEffect(() => {
-    scroller.current?.scrollTo((NOW - 90 - DAY.from) * px * ahead, 0);
-  }, [ahead]);
+    scroller.current?.scrollTo((NOW - 90 - DAY.from) * px, 0);
+  }, []);
 
   // ---- Time: zooming, looking ahead, playing the day ---------------------
 
@@ -423,7 +420,7 @@ export function Board() {
     const pane = scroller.current;
     if (!pane) return;
     const box = pane.getBoundingClientRect();
-    const x = around ?? (box.left + box.right + NAMES * ahead) / 2;
+    const x = around ?? (box.left + box.right + NAMES) / 2;
     keep.current = { minute: minuteAt(x), at: inset(box, x) - NAMES };
     setPx(within(to, ZOOM.min, ZOOM.max));
   }
@@ -431,8 +428,7 @@ export function Board() {
   // The minute under the pointer stays under the pointer.
   useLayoutEffect(() => {
     if (keep.current && scroller.current)
-      scroller.current.scrollLeft =
-        ((keep.current.minute - DAY.from) * px - keep.current.at) * ahead;
+      scroller.current.scrollLeft = (keep.current.minute - DAY.from) * px - keep.current.at;
     keep.current = null;
   }, [px]);
 
@@ -478,7 +474,7 @@ export function Board() {
   useEffect(() => () => void day.current?.pause(), []);
 
   function onTimeKey(e: React.KeyboardEvent) {
-    const by = { ArrowLeft: -15 * ahead, ArrowRight: 15 * ahead, PageUp: 60, PageDown: -60 }[e.key];
+    const by = { ArrowLeft: -15, ArrowRight: 15, PageUp: 60, PageDown: -60 }[e.key];
     if (by) look(time + by);
     else if (e.key === 'Home') look(NOW);
     else return;
@@ -516,7 +512,7 @@ export function Board() {
     const byKey = e.clientX === 0 && e.clientY === 0;
     openMenu(
       selected.includes(id) ? selected : [id],
-      byKey ? (rtl ? box.right : box.left) : e.clientX,
+      byKey ? box.left : e.clientX,
       byKey ? box.bottom : e.clientY,
     );
   }
@@ -526,8 +522,8 @@ export function Board() {
     if (e.key === 'Enter') setOpened(id);
     else if (e.key === ' ')
       setSelected(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
-    else if (e.shiftKey && e.key === 'ArrowLeft') shift([id], -STEP * ahead);
-    else if (e.shiftKey && e.key === 'ArrowRight') shift([id], STEP * ahead);
+    else if (e.shiftKey && e.key === 'ArrowLeft') shift([id], -STEP);
+    else if (e.shiftKey && e.key === 'ArrowRight') shift([id], STEP);
     else if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') && o.start !== null) {
       const next =
         drivers[drivers.findIndex((d) => d.id === o.driver) + (e.key === 'ArrowUp' ? -1 : 1)];
@@ -700,7 +696,7 @@ export function Board() {
               disabled={selected.length === 0}
               onClick={(e) => {
                 const box = e.currentTarget.getBoundingClientRect();
-                openMenu(selected, rtl ? box.right : box.left, box.bottom + 4);
+                openMenu(selected, box.left, box.bottom + 4);
               }}
             >
               {t.moveOrders(selected.length)}
@@ -1041,7 +1037,6 @@ function Hint({
   orders: Order[];
 }) {
   const text = useText();
-  const rtl = useRtl();
   const box = el?.getBoundingClientRect();
   if (!box) return null;
   const driver = drivers.find((d) => d.id === o.driver);
@@ -1052,7 +1047,7 @@ function Hint({
       role="tooltip"
       className={css.hint}
       style={{
-        left: rtl ? Math.max(box.right - 260, 16) : Math.min(box.left, innerWidth - 276),
+        left: Math.min(box.left, innerWidth - 276),
         top: below ? box.bottom + 6 : undefined,
         bottom: below ? undefined : innerHeight - box.top + 6,
       }}

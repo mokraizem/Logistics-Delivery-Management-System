@@ -1,5 +1,5 @@
 import * as m from 'motion/react-m';
-import { useRtl, useText } from '../lang.tsx';
+import { useText } from '../lang.tsx';
 import css from './board.module.css';
 import { canMove, clock, DAY, type Driver, type Order, STEP } from './plan.ts';
 import { Mark } from './Slip.tsx';
@@ -28,15 +28,14 @@ export function OrderPanel({
 }: Props) {
   const text = useText();
   const t = text.panel;
-  const away = useRtl() ? -24 : 24;
   const fixed = !canMove(o);
   return (
     <m.aside
       className={css.panel}
       aria-label={t.label(o.id)}
-      initial={{ x: away, opacity: 0 }}
+      initial={{ x: 24, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
-      exit={{ x: away, opacity: 0 }}
+      exit={{ x: 24, opacity: 0 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >

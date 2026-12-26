@@ -1,0 +1,669 @@
+import {
+  AmbientLight,
+  BoxGeometry,
+  BufferAttribute,
+  type BufferGeometry,
+  Color,
+  ConeGeometry,
+  CylinderGeometry,
+  DirectionalLight,
+  ExtrudeGeometry,
+  Fog,
+  InstancedMesh,
+  Matrix4,
+  Mesh,
+  MeshBasicMaterial,
+  MeshLambertMaterial,
+  Object3D,
+  PCFShadowMap,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Raycaster,
+  Scene,
+  Shape,
+  SRGBColorSpace,
+  TorusGeometry,
+  Vector2,
+  WebGLRenderer,
+} from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/** The sky at the horizon by day, at sunset and at night. sign-in.module.css paints the same three. */
+const HORIZON: [Rgb, Rgb, Rgb] = [
+  [226, 236, 240],
+  [246, 184, 128],
+  [44, 60, 88],
+];
+type Rgb = [number, number, number];
+
+// Orders keep the colors they have everywhere else in the app.
+const ASSIGNED = '#f6d94a';
+const MOVING = '#4f93d1';
+const DELIVERED = '#7cc684';
+const PAPER = ['#f4f5f3', '#dde5e9', '#c5d4de', '#ebe5d9', '#aec3d1'];
+
+const BLOCK = 5; // from one street to the next
+const COLS = 9; // streets on each side of the middle
+const ROWS = 7;
+const IN_FRONT = COLS * 2 * 4; // deliveries that go out by themselves stay in the four nearest rows
+const HIGHWAY = 5.4;
+const DEPOT = { x: -5, z: 9.4 };
+
+type Box = { x: number; y: number; z: number; w: number; h: number; d: number; color: string };
+type Block = { x: number; z: number; boxes: number[]; state: 'idle' | 'busy' };
+type Van = { block: Block; path: Vector2[]; gone: number };
+
+/** The same city every time. */
+function dice(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return s / 2147483647;
+  };
+}
+
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const ramp = (from: number, to: number, t: number) => {
+  const x = Math.min(1, Math.max(0, (t - from) / (to - from)));
+  return x * x * (3 - 2 * x);
+};
+
+function plan() {
+  const random = dice(48216);
+  const boxes: Box[] = [];
+  const blocks: Block[] = [];
+  const add = (block: Block, box: Omit<Box, 'x' | 'z'> & { x?: number; z?: number }) => {
+    block.boxes.push(boxes.length);
+    boxes.push({ ...box, x: block.x + (box.x ?? 0), z: block.z + (box.z ?? 0) });
+  };
+  for (let row = 0; row < ROWS; row++)
+    for (let col = -COLS; col < COLS; col++) {
+      const block: Block = {
+        x: (col + 0.5) * BLOCK,
+        z: -(row + 0.5) * BLOCK,
+        boxes: [],
+        state: 'idle',
+      };
+      if (row === 0 && col === 1) continue; // the ring stands here
+      blocks.push(block);
+      const color = () => PAPER[Math.floor(random() * PAPER.length)] as string;
+      if (row === 3 && col === 2) {
+        // The tall one: every step up is narrower.
+        let y = 0;
+        for (const [w, h] of [
+          [3.4, 3.4],
+          [2.9, 3],
+          [2.4, 3],
+          [1.9, 2.8],
+          [1.4, 2.6],
+          [0.95, 2.4],
+          [0.5, 2.2],
+          [0.14, 3],
+        ] as const) {
+          add(block, { y, w, h, d: w * 0.86, color: '#d6e1e8' });
+          y += h;
+        }
+      } else if (row === 1 && col === 5) {
+        // The picture frame.
+        const gold = '#dfb75c';
+        for (const x of [-1.5, 1.5]) add(block, { x, y: 0, w: 0.7, h: 7.4, d: 0.8, color: gold });
+        for (const y of [0, 7.4]) add(block, { y, w: 3.7, h: 0.7, d: 0.8, color: gold });
+      } else {
+        // Towers stand along the highway and around the tall one; houses fill the rest.
+        const near = Math.max(0, 1 - Math.hypot(col - 2, (row - 3) * 1.3) / 7);
+        const tall = near * 7 + (row === 0 ? 1.5 : 0) + 0.8;
+        const halves = random() < 0.55 ? 2 : 1;
+        for (let i = 0; i < halves * halves; i++) {
+          const size = halves === 2 ? 1.6 : 3.2;
+          const w = size * mix(0.7, 1, random());
+          const d = size * mix(0.7, 1, random());
+          const h = tall * mix(0.35, 1.15, random() ** 1.6) + 0.4;
+          const at = halves === 2 ? { x: (i % 2) * 1.9 - 0.95, z: (i >> 1) * 1.9 - 0.95 } : {};
+          const paint = color();
+          add(block, { ...at, y: 0, w, h, d, color: paint });
+          if (h > 3.4)
+            add(block, { ...at, y: h, w: w * 0.6, h: h * 0.16, d: d * 0.6, color: paint });
+        }
+      }
+    }
+  return { boxes, blocks };
+}
+
+/** A small vehicle made of colored boxes, facing +x. White parts take the color of the vehicle. */
+function vehicle(parts: [x: number, y: number, w: number, h: number, d: number, color: string][]) {
+  return mergeGeometries(
+    parts.map(([x, y, w, h, d, color]) => {
+      const box = new BoxGeometry(w, h, d).translate(x, y + h / 2, 0);
+      const c = new Color(color);
+      const count = box.attributes.position?.count ?? 0;
+      const colors = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) c.toArray(colors, i * 3);
+      return box.setAttribute('color', new BufferAttribute(colors, 3));
+    }),
+  );
+}
+
+export type City = { setTime: (t: number) => void; stop: () => void };
+
+/** Draws the city on the canvas. `t` runs from day (0) to night (1). */
+export function startCity(canvas: HTMLCanvasElement, still: boolean, first: number): City {
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const scene = new Scene();
+  const fog = new Fog(0, 58, 170);
+  scene.fog = fog;
+  const camera = new PerspectiveCamera(26, 1, 1, 400);
+
+  const sun = new DirectionalLight(0xffffff, 3);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -52,
+    right: 52,
+    top: 36,
+    bottom: -30,
+    near: 1,
+    far: 160,
+  });
+  sun.shadow.bias = -0.0008;
+  sun.shadow.normalBias = 0.05;
+  sun.target.position.set(0, 0, -12);
+  const sky = new AmbientLight(0xffffff, 1);
+  scene.add(sun, sun.target, sky);
+
+  const night = { value: 0 };
+  const facade = new MeshLambertMaterial();
+  facade.onBeforeCompile = (shader) => {
+    shader.uniforms.night = night;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 at; varying vec3 side;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nat = (instanceMatrix * vec4(position, 1.0)).xyz; side = normal;',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nvarying vec3 at; varying vec3 side; uniform float night;',
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `if (abs(side.y) < 0.5) {
+          vec2 grid = vec2(abs(side.x) > 0.5 ? at.z : at.x, at.y) * vec2(2.8, 2.5);
+          vec2 cell = floor(grid), in_ = fract(grid);
+          float pane = step(0.2, in_.x) * step(0.3, in_.y);
+          float home = step(0.62, fract(sin(dot(cell, vec2(12.9898, 78.233)) + side.x) * 43758.5453));
+          diffuseColor.rgb *= 1.0 - 0.15 * pane;
+          totalEmissiveRadiance += pane * home * night * vec3(1.0, 0.72, 0.34);
+        }`,
+      );
+  };
+
+  // ---- What never moves ----
+  const dummy = new Object3D();
+  const box = new BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const paint = (color: string) => new MeshLambertMaterial({ color });
+  const place = (mesh: InstancedMesh, i: number, b: Omit<Box, 'color'>) => {
+    dummy.position.set(b.x, b.y, b.z);
+    dummy.scale.set(b.w, b.h, b.d);
+    dummy.rotation.set(0, 0, 0);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(i, dummy.matrix);
+  };
+  const many = (geometry: BufferGeometry, material: MeshLambertMaterial, all: Box[]) => {
+    const mesh = new InstancedMesh(geometry, material, all.length);
+    all.forEach((b, i) => {
+      place(mesh, i, b);
+      mesh.setColorAt(i, new Color(b.color));
+    });
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  };
+
+  const { boxes, blocks } = plan();
+  const buildings = many(box, facade, boxes);
+  const blockOf = new Map(blocks.flatMap((b) => b.boxes.map((i) => [i, b] as const)));
+
+  const flat = (w: number, d: number, x: number, y: number, z: number, color: string) => {
+    const mesh = new Mesh(new PlaneGeometry(w, d).rotateX(-Math.PI / 2), paint(color));
+    mesh.position.set(x, y, z);
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  };
+  const back = -ROWS * BLOCK;
+  const wide = COLS * 2 * BLOCK;
+  flat(700, 260, 0, -0.05, back - 6 + 130, '#e2d6bd'); // sand
+  flat(700, 400, 0, -0.06, back - 6 - 200, '#5fa3bd'); // the Gulf
+  flat(wide, -back, 0, -0.03, back / 2, '#d9d8d2'); // pavement
+  const asphalt = '#6d7278';
+  for (let i = -COLS; i <= COLS; i++) flat(1.1, -back, i * BLOCK, -0.01, back / 2, asphalt);
+  for (let i = 0; i <= ROWS; i++) flat(wide, 1.1, 0, -0.01, -i * BLOCK, asphalt);
+  flat(700, 3.6, 0, 0, HIGHWAY, asphalt);
+  flat(700, 0.07, 0, 0.01, HIGHWAY, '#ffffff');
+  flat(1.3, DEPOT.z, DEPOT.x, 0.005, DEPOT.z / 2, asphalt);
+  flat(26, 6, DEPOT.x + 11, -0.02, DEPOT.z + 1.6, '#b9bcbd');
+
+  const crates = ['#f6d94a', '#4f93d1', '#7cc684', '#e58aa0', '#ffffff'];
+  const random = dice(7);
+  const pieces: Box[] = [
+    // The depot, its doors, and containers in the colors of the five stages.
+    { x: 0.6, y: 0, z: 10, w: 8.6, h: 1.5, d: 2.4, color: '#f4f5f3' },
+    ...[-2.6, -1, 0.6, 2.2, 3.8].map((x) => ({
+      x,
+      y: 0,
+      z: 11.2,
+      w: 1.1,
+      h: 1.15,
+      d: 0.1,
+      color: '#8d959d',
+    })),
+    { x: 0.6, y: 1.5, z: 10, w: 8.8, h: 0.35, d: 2.6, color: '#1c4fa8' },
+
+    ...Array.from({ length: 14 }, (_, i) => ({
+      x: 7 + (i % 5) * 2.2,
+      y: Math.floor(i / 10) * 0.8,
+      z: 9.8 + (Math.floor(i / 5) % 2) * 1.1,
+      w: 2,
+      h: 0.8,
+      d: 0.9,
+      color: crates[Math.floor(random() * crates.length)] as string,
+    })),
+    // The metro: a track on legs.
+    { x: 0, y: 1.9, z: 2.5, w: 400, h: 0.22, d: 0.95, color: '#eceeee' },
+    ...Array.from({ length: 41 }, (_, i) => ({
+      x: (i - 20) * 5 + 2.5,
+      y: 0,
+      z: 2.5,
+      w: 0.34,
+      h: 1.9,
+      d: 0.34,
+      color: '#dcdfe0',
+    })),
+  ];
+  many(box, new MeshLambertMaterial(), pieces);
+
+  const palms = Array.from({ length: 56 }, (_, i) => {
+    const spot =
+      i < 36 ? { x: (i - 18) * 2.6 + 1.2, z: 7.8 } : { x: (random() - 0.5) * 90, z: back - 2 };
+    return { ...spot, s: mix(0.8, 1.25, random()) };
+  }).filter((p) => p.x < DEPOT.x - 1 || p.x > 19 || p.z < 0);
+  many(
+    new CylinderGeometry(0.5, 0.7, 1, 5).translate(0, 0.5, 0),
+    paint('#8f7a5e'),
+    palms.map((p) => ({ x: p.x, y: 0, z: p.z, w: 0.13, h: 1.3 * p.s, d: 0.13, color: '#ffffff' })),
+  );
+  many(
+    new ConeGeometry(1, 1, 7).translate(0, 0.1, 0),
+    paint('#5d8c56'),
+    palms.map((p) => ({
+      x: p.x,
+      y: 1.3 * p.s,
+      z: p.z,
+      w: 0.62 * p.s,
+      h: 0.5,
+      d: 0.62 * p.s,
+      color: '#ffffff',
+    })),
+  );
+
+  const sail = new Shape().moveTo(0, 0).lineTo(0, 9).quadraticCurveTo(3.9, 5.5, 3.6, 0);
+  const landmarks = [
+    new Mesh(new CylinderGeometry(1.3, 2.1, 1.6, 24).translate(0, 0.8, 0), paint('#83ad70')),
+    new Mesh(
+      new TorusGeometry(1.45, 0.6, 16, 48).scale(1.2, 1, 0.9).translate(0, 3.5, 0),
+      paint('#c3ccd2'),
+    ),
+    new Mesh(new ExtrudeGeometry(sail, { depth: 1.2, bevelEnabled: false }), paint('#f7f8f8')),
+  ] as const;
+  for (const ring of landmarks.slice(0, 2)) ring.position.set(1.5 * BLOCK, 0, -0.5 * BLOCK);
+  landmarks[2].position.set(26, 0, back - 9);
+  for (const mesh of landmarks) {
+    mesh.castShadow = true;
+    scene.add(mesh);
+  }
+
+  // ---- What moves ----
+  const cars = Array.from({ length: 64 }, (_, i) => {
+    const onHighway = i < 30;
+    const way = i % 2 ? 1 : -1;
+    const street = Math.floor(random() * (ROWS - 1)) + 1;
+    return {
+      onHighway,
+      way,
+      z: onHighway ? HIGHWAY + way * (0.55 + (i % 4 > 1 ? 0.7 : 0)) : -street * BLOCK + way * 0.26,
+      x: (random() - 0.5) * 120,
+      speed: onHighway ? mix(5, 8, random()) : mix(1.6, 2.6, random()),
+    };
+  });
+  const lane = new MeshLambertMaterial({ vertexColors: true });
+  const carShape = vehicle([
+    [0, 0.06, 0.86, 0.2, 0.4, '#ffffff'],
+    [-0.04, 0.26, 0.46, 0.16, 0.36, '#3a4650'],
+  ]);
+  const vanShape = vehicle([
+    [-0.2, 0.08, 0.95, 0.68, 0.56, '#ffffff'],
+    [0.48, 0.08, 0.4, 0.46, 0.54, '#f6d94a'],
+    [0.53, 0.32, 0.32, 0.18, 0.56, '#3a4650'],
+  ]);
+  const moving = (geometry: BufferGeometry, material: MeshLambertMaterial, count: number) => {
+    const mesh = new InstancedMesh(geometry, material, count);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return mesh;
+  };
+  const traffic = moving(carShape, lane, cars.length);
+  cars.forEach((_, i) => {
+    traffic.setColorAt(i, new Color(PAPER[i % PAPER.length]));
+  });
+  const VANS = 12;
+  const fleet = moving(vanShape, lane, VANS);
+  for (let i = 0; i < VANS; i++) fleet.setColorAt(i, new Color(MOVING));
+  const beamShape = new Shape()
+    .moveTo(0.4, -0.12)
+    .lineTo(2.1, -0.42)
+    .lineTo(2.1, 0.42)
+    .lineTo(0.4, 0.12);
+  const glow = new MeshBasicMaterial({ color: '#ffe39a', transparent: true, depthWrite: false });
+  const beams = new InstancedMesh(
+    new ExtrudeGeometry(beamShape, { depth: 0.01, bevelEnabled: false }).rotateX(-Math.PI / 2),
+    glow,
+    cars.length + VANS,
+  );
+  beams.frustumCulled = false;
+  scene.add(beams);
+  const train = moving(box, paint('#ffffff'), 5);
+  for (let i = 0; i < 5; i++) train.setColorAt(i, new Color(i ? '#e9eef2' : MOVING));
+
+  const vans: Van[] = [];
+  const hidden = new Matrix4().makeScale(0, 0, 0);
+  const VAN_SPEED = 9;
+
+  function tint(block: Block, color: string | null) {
+    for (const i of block.boxes) buildings.setColorAt(i, new Color(color ?? boxes[i]?.color));
+    if (buildings.instanceColor) buildings.instanceColor.needsUpdate = true;
+  }
+
+  /** A van leaves the depot, takes the streets, and the building turns from yellow to green. */
+  function send(block: Block) {
+    if (block.state === 'busy' || vans.length >= VANS) return;
+    block.state = 'busy';
+    if (still) {
+      tint(block, DELIVERED);
+      return void setTimeout(() => finish(block), 4000);
+    }
+    tint(block, ASSIGNED);
+    const street = Math.ceil(block.z / BLOCK) * BLOCK; // the street in front of it
+    const side = DEPOT.x + 0.25;
+    vans.push({
+      block,
+      gone: 0,
+      path: [
+        new Vector2(side, DEPOT.z),
+        new Vector2(side, street + 0.25),
+        new Vector2(block.x, street + 0.25),
+      ],
+    });
+  }
+  function finish(block: Block) {
+    block.state = 'idle';
+    tint(block, block === hovered ? ASSIGNED : null);
+    wake();
+  }
+
+  function drive(van: Van, i: number, dt: number) {
+    van.gone += dt * VAN_SPEED;
+    let left = van.gone;
+    for (let leg = 1; leg < van.path.length; leg++) {
+      const [a, b] = [van.path[leg - 1] as Vector2, van.path[leg] as Vector2];
+      const length = a.distanceTo(b);
+      if (left < length) {
+        dummy.position.set(mix(a.x, b.x, left / length), 0, mix(a.y, b.y, left / length));
+        dummy.rotation.set(0, Math.atan2(a.y - b.y, b.x - a.x), 0);
+        dummy.scale.setScalar(1.25);
+        dummy.updateMatrix();
+        fleet.setMatrixAt(i, dummy.matrix);
+        beams.setMatrixAt(cars.length + i, dummy.matrix);
+        return true;
+      }
+      left -= length;
+    }
+    tint(van.block, DELIVERED);
+    setTimeout(() => finish(van.block), 5000);
+    return false;
+  }
+
+  // ---- The mouse ----
+  const pointer = new Vector2(9, 9);
+  const ray = new Raycaster();
+  let hovered: Block | null = null;
+  let looked = false;
+  let turn = 0;
+  let turnTo = 0;
+  let held: { x: number; turn: number; moved: boolean } | null = null;
+
+  function look() {
+    looked = false;
+    ray.setFromCamera(pointer, camera);
+    const hit = held?.moved ? undefined : ray.intersectObject(buildings)[0]?.instanceId;
+    const block = (hit !== undefined && blockOf.get(hit)) || null;
+    if (block === hovered) return;
+    if (hovered?.state === 'idle') tint(hovered, null);
+    hovered = block;
+    if (hovered?.state === 'idle') tint(hovered, ASSIGNED);
+    canvas.style.cursor = hovered ? 'pointer' : 'grab';
+  }
+  const off = new AbortController();
+  const on = <K extends keyof HTMLElementEventMap>(
+    name: K,
+    run: (e: HTMLElementEventMap[K]) => void,
+  ) => canvas.addEventListener(name, run, { signal: off.signal });
+  on('pointermove', (e) => {
+    pointer.set(
+      (e.offsetX / canvas.clientWidth) * 2 - 1,
+      1 - (e.offsetY / canvas.clientHeight) * 2,
+    );
+    looked = true;
+    if (held) {
+      const by = e.clientX - held.x;
+      if (Math.abs(by) > 4) held.moved = true;
+      if (held.moved) turnTo = Math.min(0.75, Math.max(-0.75, held.turn - by * 0.0022));
+    }
+    wake();
+  });
+  on('pointerleave', () => {
+    pointer.set(9, 9);
+    looked = true;
+    wake();
+  });
+  on('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    held = { x: e.clientX, turn: turnTo, moved: false };
+  });
+  on('pointerup', (e) => {
+    pointer.set(
+      (e.offsetX / canvas.clientWidth) * 2 - 1,
+      1 - (e.offsetY / canvas.clientHeight) * 2,
+    );
+    const moved = held?.moved;
+    held = null;
+    look();
+    if (!moved && hovered) send(hovered);
+    wake();
+  });
+  on('pointercancel', () => {
+    held = null;
+  });
+  on('dblclick', () => {
+    turnTo = 0;
+    wake();
+  });
+
+  // ---- Light ----
+  const warm = new Color('#ff9a52');
+  const white = new Color('#fff6e6');
+  const dusky = new Color('#c3aede');
+  const moonlight = new Color('#8fb0ea');
+  function setTime(t: number) {
+    // In a straight line, as the sky behind it fades, or the sea would not meet the sky.
+    const low = Math.min(1, Math.max(0, (t - 0.1) / 0.35));
+    const dark = Math.min(1, Math.max(0, (t - 0.45) / 0.4));
+    const [day, dusk, late] = HORIZON;
+    const [r, g, b] = day.map((v, i) =>
+      mix(mix(v, dusk[i] as number, low), late[i] as number, dark),
+    ) as Rgb;
+    fog.color.setRGB(r / 255, g / 255, b / 255, SRGBColorSpace);
+    // The sun goes down on the right; the moon comes up more to the left and in front.
+    const sunUp = 1 - Math.min(1, t / 0.5);
+    const moonUp = Math.max(0, (t - 0.5) / 0.5);
+    if (t < 0.5) sun.position.set(mix(62, 34, sunUp), mix(4, 52, sunUp), mix(-6, 26, sunUp));
+    else sun.position.set(-30, mix(6, 46, moonUp), 24);
+    sun.color.copy(t < 0.5 ? white : moonlight);
+    if (t < 0.5) sun.color.lerp(warm, low);
+    sun.intensity = t < 0.5 ? mix(2.6, 0, ramp(0.36, 0.5, t)) : mix(0, 0.9, moonUp);
+    sky.color
+      .set('#dfeaf5')
+      .lerp(dusky, low * (1 - dark))
+      .lerp(moonlight, dark * 0.8);
+    sky.intensity = mix(1.55, 0.42, ramp(0.35, 0.8, t));
+    night.value = ramp(0.38, 0.7, t);
+    glow.opacity = night.value * 0.5;
+    beams.visible = glow.opacity > 0;
+    renderer.shadowMap.needsUpdate = true;
+    wake();
+  }
+
+  // ---- Drawing ----
+  let clock = 0;
+  let before = 0;
+  let frame = 0;
+  let next = 3;
+  let slow = 0;
+  let calm = still;
+  let builtAt = still ? 1 : 0;
+
+  function build(share: number) {
+    boxes.forEach((b, i) => {
+      const late = Math.hypot(b.x - DEPOT.x, b.z - DEPOT.z) / 75;
+      const up = ramp(late * 0.6, late * 0.6 + 0.4, share);
+      place(buildings, i, { ...b, y: b.y * up, h: Math.max(b.h * up, 0.001) });
+    });
+    buildings.instanceMatrix.needsUpdate = true;
+    buildings.computeBoundingSphere();
+    for (const mesh of landmarks) mesh.scale.y = Math.max(share, 0.001);
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  function move(dt: number) {
+    cars.forEach((c, i) => {
+      c.x += c.way * c.speed * dt;
+      const edge = c.onHighway ? 70 : COLS * BLOCK;
+      if (Math.abs(c.x) > edge) c.x = -c.way * edge;
+      dummy.position.set(c.x, 0, c.z);
+      dummy.rotation.set(0, c.way > 0 ? 0 : Math.PI, 0);
+      dummy.scale.setScalar(1.2);
+      dummy.updateMatrix();
+      traffic.setMatrixAt(i, dummy.matrix);
+      beams.setMatrixAt(i, dummy.matrix);
+    });
+    for (let i = 0; i < 5; i++)
+      place(train, i, {
+        x: 80 - ((clock * 9) % 190) + i * 2.35,
+        y: 2.14,
+        z: 2.5,
+        w: 2.25,
+        h: 0.72,
+        d: 0.7,
+      });
+    for (let i = vans.length - 1; i >= 0; i--) if (!drive(vans[i] as Van, i, dt)) vans.splice(i, 1);
+    for (let i = vans.length; i < VANS; i++) {
+      fleet.setMatrixAt(i, hidden);
+      beams.setMatrixAt(cars.length + i, hidden);
+    }
+    for (const mesh of [traffic, beams, train, fleet]) mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  function draw(now: number) {
+    frame = 0;
+    const took = before ? now - before : 16;
+    before = now;
+    const dt = Math.min(took / 1000, calm ? 0.3 : 0.05);
+    clock += dt;
+    if (builtAt < 1) {
+      builtAt = Math.min(1, builtAt + dt / 1.8);
+      build(builtAt);
+    }
+    if (!still) move(dt);
+    // Now and then a delivery goes out by itself.
+    if (!calm && clock > next) {
+      next = clock + 3.5;
+      const block = blocks[Math.floor(Math.random() * IN_FRONT)];
+      if (block) send(block);
+    }
+    if (looked) look();
+
+    const sway = still || Math.abs(pointer.x) > 1 ? 0 : pointer.x * 0.05;
+    const to = turnTo + sway;
+    turn = still ? to : mix(turn, to, 1 - Math.exp(-dt * 6));
+    camera.position.set(Math.sin(turn) * 62, 11.5, -10 + Math.cos(turn) * 62);
+    camera.lookAt(0, 8.3, -10);
+    renderer.render(scene, camera);
+
+    // A computer that cannot keep up gets fewer pixels first, then a city that only moves when it
+    // must, four times a second, so that signing in stays quick.
+    slow = took > 45 ? slow + took : Math.max(0, slow - took);
+    if (slow > 600) {
+      slow = 0;
+      if (renderer.getPixelRatio() > 1) renderer.setPixelRatio(1);
+      else {
+        calm = true;
+        builtAt = 1;
+        build(1);
+      }
+    }
+    if (!calm || builtAt < 1 || vans.length || Math.abs(turn - to) > 0.001) wake();
+    else before = 0;
+  }
+  function wake() {
+    if (frame) return;
+    if (calm && !still) frame = window.setTimeout(() => (frame = requestAnimationFrame(draw)), 250);
+    else frame = requestAnimationFrame(draw);
+  }
+
+  const size = new ResizeObserver(() => {
+    const { clientWidth: w, clientHeight: h } = canvas;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // The sign stands on the left, so the city moves to the right of it.
+    camera.setViewOffset(w, h, w > 900 ? -w * 0.16 : 0, 0, w, h);
+    wake();
+  });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  size.observe(canvas);
+  build(builtAt);
+  move(0);
+  setTime(first);
+
+  return {
+    setTime,
+    stop() {
+      cancelAnimationFrame(frame);
+      clearTimeout(frame);
+      frame = -1;
+      size.disconnect();
+      off.abort();
+      scene.traverse((o) => {
+        if (!(o instanceof Mesh)) return;
+        o.geometry.dispose();
+        o.material.dispose();
+        if (o instanceof InstancedMesh) o.dispose();
+      });
+      sun.dispose();
+      renderer.dispose();
+    },
+  };
+}

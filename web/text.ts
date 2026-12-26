@@ -175,7 +175,8 @@ const en = {
     road: 'Day or night',
     day: 'Day',
     night: 'Night',
-    roadHelp: 'Drag the van to choose a light or dark screen',
+    roadHelp: 'Press or drag the van to choose a light or dark screen',
+    cityHelp: 'Click a building to send it a delivery. Drag to look around.',
   },
 
   lists: {
@@ -475,7 +476,8 @@ const ar: Text = {
     road: 'نهار أو ليل',
     day: 'نهار',
     night: 'ليل',
-    roadHelp: 'اسحب الشاحنة لاختيار شاشة فاتحة أو داكنة',
+    roadHelp: 'اضغط على الشاحنة أو اسحبها لاختيار شاشة فاتحة أو داكنة',
+    cityHelp: 'انقر على مبنى لإرسال توصيلة إليه. اسحب لتنظر حولك.',
   },
 
   lists: {

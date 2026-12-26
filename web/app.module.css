@@ -4,21 +4,34 @@
   height: 100%;
 }
 
+/* The same motorway sign as the sign-in page, stretched across the top. */
 .bar {
+  --sign: light-dark(#1c4fa8, #17376f);
   display: flex;
   align-items: center;
   gap: var(--s3);
-  height: 44px;
-  padding: 0 var(--s4);
-  background: var(--surface);
-  border-bottom: 1px solid var(--separator);
+  height: 56px;
+  padding: 0 var(--s4) 6px;
+  background: linear-gradient(#fff 0 0) 0 calc(100% - 4px) / 100% 2px no-repeat var(--sign);
+  color: #fff;
   white-space: nowrap;
+  view-transition-name: bar;
+}
+
+.bar > svg {
+  flex: none;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .bar b {
   overflow: hidden;
   text-overflow: ellipsis;
-  font-size: 15px;
+  font-size: 17px;
+  line-height: 22px;
   font-weight: 650;
 }
 
@@ -26,13 +39,14 @@
   display: flex;
   flex: 1;
   gap: var(--s1);
-  padding-inline-start: var(--s3);
+  padding-left: var(--s3);
 }
 
 .bar :is(a, button) {
+  position: relative;
   display: grid;
   align-items: center;
-  height: 28px;
+  height: 32px;
   padding: 0 var(--s3);
   border: 0;
   border-radius: var(--r-control);
@@ -43,17 +57,64 @@
 }
 
 .bar :is(a, button):hover {
-  background: var(--separator);
+  background: rgb(255 255 255 / 0.16);
+}
+
+.bar :focus-visible {
+  outline-color: #f6e27a;
 }
 
 .bar a[aria-current="page"] {
-  background: var(--ground);
+  color: var(--sign);
 }
 
-.bar span {
+.bar a i {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+}
+
+.bar a span {
+  position: relative;
+}
+
+.bar small {
   overflow: hidden;
   text-overflow: ellipsis;
-  color: var(--ink-2);
+  font-size: 13px;
+}
+
+/* A new page drives in from the right while the sign above it stays put. */
+@media (prefers-reduced-motion: no-preference) {
+  :global(::view-transition-old(root)) {
+    animation: leave 100ms both;
+  }
+
+  :global(::view-transition-new(root)) {
+    animation: arrive 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(::view-transition-group(*)),
+  :global(::view-transition-old(*)),
+  :global(::view-transition-new(*)) {
+    animation: none;
+  }
 }
 
 .message {
@@ -64,7 +125,7 @@
 }
 
 @media (max-width: 700px) {
-  .bar span {
+  .bar :is(small, b) {
     display: none;
   }
 

@@ -25,6 +25,18 @@ test.describe('signed out', () => {
     await van.press('Space');
     await expect(van).not.toBeChecked();
   });
+
+  test('a pressed van drives slowly, and night falls on the way', async ({ page }) => {
+    await page.goto('/');
+    const van = page.getByRole('switch', { name: 'Day or night' });
+    const screen = () => page.evaluate(() => document.documentElement.style.colorScheme);
+    await van.click();
+    await expect(van).toBeChecked();
+    expect(await screen()).toBe('');
+    await expect.poll(screen, { timeout: 10_000 }).toBe('dark');
+    await van.click(); // turns around before it gets there
+    await expect.poll(screen, { timeout: 10_000 }).toBe('light');
+  });
 });
 
 test.describe('Super Admin', () => {
@@ -87,26 +99,31 @@ test.describe('Company Admin', () => {
 test.describe('Arabic', () => {
   test.use({ storageState: stateOf('dispatcher') });
 
-  test('the board mirrors, and dragging later means dragging left', async ({ page }) => {
+  test('the words change and the layout stays where it is', async ({ page }) => {
     await page.goto('/board');
+    const stop = page.locator('[data-id="48219"]'); // Ines Duarte, 13:00
+    await stop.waitFor();
+    const before = await stop.boundingBox();
     await page.getByRole('button', { name: 'العربية' }).click();
     await expect(page.getByRole('heading', { name: 'لوحة التوزيع' })).toBeVisible();
-    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-
-    const stop = page.locator('[data-id="48219"]'); // Ines Duarte, 13:00
+    await expect(page.locator('html')).toHaveCSS('direction', 'ltr');
     const box = await stop.boundingBox();
     if (!box) throw new Error('not visible');
-    const [x, y] = [box.x + box.width - 60, box.y + 26];
-    await page.mouse.move(x, y);
+    expect(box).toEqual(before);
+
+    await page.mouse.move(box.x + 60, box.y + 26);
     await page.mouse.down();
-    await page.mouse.move(x - 84, y, { steps: 6 }); // 30 minutes
+    await page.mouse.move(box.x + 144, box.y + 26, { steps: 6 }); // 30 minutes
     await page.mouse.up();
     await expect(stop).toHaveAccessibleName(/13:30/);
-    const after = await stop.boundingBox();
-    expect(Math.abs((after?.x ?? 0) - (box.x - 84))).toBeLessThan(2);
-
     await stop.focus();
-    await page.keyboard.press('Shift+ArrowRight');
+    await page.keyboard.press('Shift+ArrowLeft');
     await expect(stop).toHaveAccessibleName(/13:15/);
+
+    await page.getByRole('link', { name: 'الطلبات' }).click();
+    const [first, last] = [/^الطلب/, /^السائق/].map((name) =>
+      page.getByRole('columnheader', { name }),
+    );
+    expect((await first?.boundingBox())?.x).toBeLessThan((await last?.boundingBox())?.x ?? 0);
   });
 });

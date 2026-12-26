@@ -38,7 +38,7 @@ This file is the single source of truth. Update it at the end of every step, bef
 | 26 Dec 2026 | Seven roles, set by Mohammed (section 3). Nobody adds or removes a role without asking Mohammed first. An Accountant role was offered and declined |
 | 26 Dec 2026 | Many companies share one system, each with a subscription. Confirmed by Mohammed |
 | 26 Dec 2026 | Operates in Dubai, UAE: Dubai time, dirhams (AED), +971 phone numbers, UAE map and routing data |
-| 26 Dec 2026 | Arabic and English. Arabic is mirrored right-to-left, with Western digits (14:00, not ١٤:٠٠) so times and order numbers read the same in both |
+| 26 Dec 2026 | Arabic and English. **Changed the same day by Mohammed: the layout stays left to right in both languages.** Only the words change. Western digits (14:00, not ١٤:٠٠) so times and order numbers read the same in both |
 | 26 Dec 2026 | A public website is wanted, as well as the internal system |
 
 ### Waiting for Mohammed
@@ -254,7 +254,7 @@ The look comes from the paperwork and signage of transport:
 - **Type from road signs.** Overpass is an open-source family inspired by Highway Gothic, the lettering of US road signs. It has a variable weight, suits numbers and place names, and may be shipped with the site.
 - **Why not Apple's San Francisco font?** The license quoted on Apple's developer forum limits it to mock-ups of interfaces for Apple software. Using the system font instead would show a different typeface on Windows than on a Mac.
 - **Arabic uses Readex Pro.** Compared on screen with Noto Kufi, Cairo and IBM Plex Sans Arabic, its weight and proportions sit closest to Overpass. Browsers download it only when Arabic text appears.
-- **Mirroring.** In Arabic, reading and time run from right to left, so the board, arrows and trucks turn around. The map does not, because geography does not mirror.
+- **No mirroring.** The layout, the timeline and the trucks stay left to right in Arabic too (Mohammed, 26 December 2026). Arabic sentences still read correctly inside it.
 
 Working colors, contrast calculated; the source of truth is `web/tokens.css`:
 
@@ -315,7 +315,7 @@ anime.js, Motion and GSAP can all animate the same element, and two libraries wr
 | **GSAP** | 3.15.1, free GSAP license | Anything tied to scroll position, and long multi-step sequences: ScrollTrigger, MotionPath | Mounting, unmounting or reordering React components |
 | **Motion** | 15.0.3, MIT | Interface state: panels opening, cards changing column, list reorder, dragging on boards and lists, including the time marker, press feedback | Scroll stories, SVG drawing |
 | **anime.js** | 5.1.0, MIT | SVG: drawing route lines, moving a marker along a path, changing stage symbols, chart transitions, and playing time forward | React layout, page scroll |
-| **Three.js** | 0.188.0 (r188), MIT | Real 3D where depth carries information: truck loading, public opening, later the warehouse | Decoration behind content |
+| **Three.js** | 0.188.0 (r188), MIT | Real 3D: the city on the sign-in page (built), then truck loading, public opening, later the warehouse | Decoration behind content |
 
 **Reading of rule 6:** all five are used across the product, and every section has a deliberate choice. We do not force all five into every section, because that would break both "optimized" and "no slop".
 
@@ -378,7 +378,7 @@ P1 loads as a still image first, then becomes interactive, so the page is fast.
 ### 8.2 The system
 | Section | Purpose | Click | Hover | Double click | Drag | Libraries |
 |---|---|---|---|---|---|---|
-| A0 Sign in | Get in | Sign in, show password | Van shows what it does | Select the whole field | Drag the van along the road from day to night to choose a light or dark screen | Motion |
+| A0 Sign in (the main page until the public site exists) | Get in, and see what the product does | Sign in; press the van to drive to night or day; click a building to send it a delivery | A building lights up in the color of an assigned order | Turn the city back to the front | Drag the van to choose the hour; drag the city to look around | Three.js for the city, Motion for the van, sun and moon |
 | A1 Today | "What needs me now?" A ranked list of problems, then today's timeline | Open the problem beside the list | Show affected orders on the timeline | Open the full order | Drag a problem to a person; drag the time cursor | Motion, anime.js |
 | A2 Orders (built) | Find and open any order | Open beside the list; sort; filter by stage | Row lights up; later, preview route and last event | Later: edit the cell in place | Resize columns; drag a row to a driver or to nobody, with undo | React Aria for the drag, Motion for the panel |
 | A3 Order detail (built, map and documents later) | Whole story of one order | Take the next step, edit, call the customer; later, expand an event | Later: event highlights its point on the map | Later: edit a field | Later: reorder stops; drop files as documents | Motion now; anime.js and Lenis later |
@@ -429,8 +429,11 @@ By keyboard: Enter opens, Space selects, Shift and arrows move, Ctrl+Z undoes, E
 
 Limits for now: demo data, a fixed clock at 10:40, nothing is saved after a page reload, and drive times are estimates until OSRM arrives in Phase 4.
 
+**App style, 26 December 2026:** the top bar is the same blue motorway sign as the sign-in page; order stages are colored index tabs; an opened order is a waybill with a tear-off edge, a stamped stage and its number as a Code 39 barcode (read back correctly by a barcode reader); companies and people are slips in trays; pages drive in from the right.
+
 ### 8.4 Signature moments
-Only three places get a memorable animation; the rest stays quiet:
+Only four places get a memorable animation; the rest stays quiet:
+0. **A0, built:** a 3D Dubai behind the sign-in sign. The van sets the hour: over six seconds the sun sets, windows and headlights come on, and a moon rises; back again brings the sun up. Deliveries use the real stage colors: yellow assigned, blue on the road, green delivered.
 1. **P1 / A7:** the trailer you can load yourself. The public opening uses the same 3D scene as the real tool.
 2. **P2:** the waybill travels with the parcel, and its colored copies separate at each handover.
 3. **A6:** after optimization, the old route redraws into the new one, so the saving is visible.
@@ -447,6 +450,7 @@ Only three places get a memorable animation; the rest stays quiet:
 | First JavaScript, gzipped | under 150 KB | under 220 KB |
 | Dragging and map movement | 60 frames per second on a mid-range laptop | same |
 
+- **Main page, 26 December 2026:** the 3D city is a separate 149 KB download that starts after the sign-in form is on screen. A slow computer first gets fewer pixels, then a city that redraws four times a second at most; without WebGL only the sky, sun and moon remain. Frame rate on a real graphics card is not measured yet.
 - These are our own targets. **Phase 2, step 1**, gzipped: 149 KB for sign-in, then 75 KB for the board or 78 KB for the lists, and 24 KB of animation code after the first paint. The board page is 4 KB over the 220 KB budget; the shared libraries are the first place to look when the router and orders are in.
 - **Phase 2, step 2, orders list**, production build, processor slowed 4 times, 100 rows: about 265 KB of JavaScript, 45 KB over the budget, nearly all of it React Aria's table and drag and drop. Slowest key while searching 384 ms, opening an order 312 ms, sorting 728 ms, so it misses the 200 ms goal on a slow computer. The list draws only the rows in view and shows the first 100 results. Next thing to try if it feels slow on a real PC: a plain table.
 - Earlier measurements: **Dispatch board with the map**, measured the same way as below: first JavaScript 153 KB plus 42 KB after; largest paint 0.4 s; slowest click 72 ms; median frame 17 ms while dragging, zooming and playing the day, 95% under 31, 31 and 39 ms; layout shift 0.002.

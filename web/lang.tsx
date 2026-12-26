@@ -11,29 +11,28 @@ const Context = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({
   setLang: () => {},
 });
 
-// The page turns around before React draws, so that screens measure themselves the right way round.
-function turn(lang: Lang) {
+// The layout stays left to right in both languages; only the words change. Mohammed's decision.
+function remember(lang: Lang) {
   document.documentElement.lang = lang;
-  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   localStorage.setItem('language', lang);
 }
-turn(first);
+remember(first);
 
 export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, set] = useState(first);
   const setLang = (l: Lang) => {
-    turn(l);
+    remember(l);
     set(l);
   };
   return (
     <Context value={{ lang, setLang }}>
-      <I18nProvider locale={text[lang].locale}>{children}</I18nProvider>
+      {/* Arabic words, but "Latn" tells React Aria that columns and arrow keys run left to right. */}
+      <I18nProvider locale={lang === 'ar' ? 'ar-Latn-AE' : 'en-GB'}>{children}</I18nProvider>
     </Context>
   );
 }
 
 export const useText = () => text[use(Context).lang];
-export const useRtl = () => use(Context).lang === 'ar';
 
 export function LanguageButton() {
   const { lang, setLang } = use(Context);

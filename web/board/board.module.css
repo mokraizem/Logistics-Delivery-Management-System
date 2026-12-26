@@ -46,20 +46,6 @@
   stroke-linejoin: round;
 }
 
-/* Signs that point the way time runs turn around with the page. */
-[dir="rtl"] :is([data-stage="moving"] .mark, .mark[data-turn]) path {
-  transform: scaleX(-1);
-  transform-origin: center;
-}
-
-[dir="rtl"] .slip {
-  --perf-x: calc(100% - var(--perf));
-}
-
-.truck {
-  scale: var(--ahead) 1;
-}
-
 .body {
   min-width: 0;
   padding-block: var(--s1);
@@ -181,7 +167,7 @@
   border: 0;
   border-radius: var(--r-control);
   background: none;
-  text-align: start;
+  text-align: left;
 }
 
 .stages button .mark {
@@ -264,7 +250,7 @@
   flex: 1;
   min-width: 0;
   color: var(--ink);
-  text-align: end;
+  text-align: right;
   white-space: normal;
   max-height: 36px;
   overflow: hidden;
@@ -364,13 +350,13 @@
   height: 100%;
   padding: 0;
   border: 0;
-  text-align: start;
+  text-align: left;
   text-indent: 6px;
   color: inherit;
   cursor: pointer;
   /* Quarter hours, with the half hour taller. */
   background:
-    linear-gradient(var(--tick) 0 0) var(--start) 100% / 1px 100% no-repeat,
+    linear-gradient(var(--tick) 0 0) 0% 100% / 1px 100% no-repeat,
     linear-gradient(var(--tick) 0 0) 50% 100% / 1px 9px no-repeat,
     linear-gradient(var(--tick) 0 0) 25% 100% / 1px 5px no-repeat,
     linear-gradient(var(--tick) 0 0) 75% 100% / 1px 5px no-repeat;
@@ -384,7 +370,7 @@
 .plate {
   position: absolute;
   z-index: 1;
-  translate: calc(-50% * var(--ahead));
+  translate: -50%;
   padding: 2px 7px;
   border-radius: 6px;
   background: var(--action);
@@ -420,7 +406,7 @@
   column-gap: var(--s2);
   padding-inline: var(--s4) var(--s3);
   border: 0;
-  text-align: start;
+  text-align: left;
   white-space: nowrap;
   background: var(--ground);
   cursor: pointer;
@@ -501,11 +487,7 @@
 .lane {
   position: relative;
   flex: 1;
-  background-image: linear-gradient(
-    calc(90deg * var(--ahead)),
-    var(--separator) 1px,
-    transparent 1px
-  );
+  background-image: linear-gradient(90deg, var(--separator) 1px, transparent 1px);
 }
 
 .lane > * {
@@ -766,7 +748,7 @@
   border: 0;
   border-radius: var(--r-control);
   background: none;
-  text-align: start;
+  text-align: left;
 }
 
 .whereabouts b {
@@ -1011,7 +993,7 @@
   .toolbar .note {
     order: 1;
     flex: 0 0 100%;
-    text-align: start;
+    text-align: left;
   }
 
   .panel {

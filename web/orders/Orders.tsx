@@ -138,6 +138,7 @@ export function Orders() {
             </button>
           ))}
         </fieldset>
+        <hr data-stage={stage ?? undefined} />
         <OrderTable
           orders={useDeferredValue(orders)}
           sort={useDeferredValue(sort)}

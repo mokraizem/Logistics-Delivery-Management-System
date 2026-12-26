@@ -2,7 +2,7 @@ import { AnimatePresence } from 'motion/react';
 import * as m from 'motion/react-m';
 import type { FormEvent, ReactNode } from 'react';
 import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
-import { useRtl, useText } from '../lang.tsx';
+import { useText } from '../lang.tsx';
 import css from './lists.module.css';
 
 export type Item = {
@@ -137,14 +137,13 @@ export function Panel({
   children: ReactNode;
 }) {
   const t = useText().lists;
-  const away = useRtl() ? -24 : 24;
   return (
     <m.aside
       className={css.panel}
       aria-label={title}
-      initial={{ x: away, opacity: 0 }}
+      initial={{ x: 24, opacity: 0 }}
       animate={{ x: 0, opacity: 1 }}
-      exit={{ x: away, opacity: 0 }}
+      exit={{ x: 24, opacity: 0 }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
