@@ -18,6 +18,7 @@ import { api, problemOf, queries, useMe } from '../api.ts';
 import { clock } from '../board/plan.ts';
 import { Mark } from '../board/Slip.tsx';
 import { useText } from '../lang.tsx';
+import { Together, together } from '../lists/Together.tsx';
 import { minutesOf } from './minutes.ts';
 import css from './orders.module.css';
 import { Way } from './Way.tsx';
@@ -107,7 +108,15 @@ export function OrderPage({ id, team, onOpen }: Props) {
             </a>
           </dd>
           <dt>{t.columns.goods}</dt>
-          <dd>{text.board.kg(o.goods, o.kg)}</dd>
+          <dd>
+            {text.board.kg(o.goods, o.kg)}
+            {o.size && (
+              <>
+                <br />
+                {t.measures(o.size)}
+              </>
+            )}
+          </dd>
           <dt>{t.columns.driver}</dt>
           <dd>
             <bdi>{o.driver ?? t.nobody}</bdi>
@@ -326,6 +335,7 @@ function Details({
           address: word('address'),
           goods: word('goods'),
           kg: Number(word('kg')),
+          size: together(form, ['pieces', 'length', 'width', 'height']),
           minutes: Number(word('minutes')),
           day: word('day'),
           from: minutesOf(form.get('from')),
@@ -419,6 +429,7 @@ function Details({
           required
         />
       </label>
+      <Together title={t.size} fields={t.sizes} values={o?.size} />
       <label data-wide>
         {t.day}
         <input name="day" type="date" defaultValue={o?.day ?? today()} required />

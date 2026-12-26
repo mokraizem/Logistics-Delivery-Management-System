@@ -10,6 +10,7 @@ These open on the PC where the app is running.
 - Today: http://localhost:5173/today
 - Dispatch board: http://localhost:5173/board
 - Routes: http://localhost:5173/routes
+- Load: http://localhost:5173/load
 - Problems: http://localhost:5173/problems
 - Live map: http://localhost:5173/map
 - Fleet: http://localhost:5173/fleet

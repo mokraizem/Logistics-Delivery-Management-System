@@ -1,3 +1,4 @@
+import type { Hold } from './load.ts';
 import type { Stage } from './orders.ts';
 
 export type Vehicle = {
@@ -9,6 +10,8 @@ export type Vehicle = {
   workshop: boolean;
   /** The day of its next service, as 2026-12-31. */
   service: string | null;
+  /** The room inside. Null while nobody measured it. */
+  hold: Hold | null;
 };
 export type FleetDriver = {
   id: string;

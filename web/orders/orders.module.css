@@ -186,6 +186,8 @@
 }
 
 .table :is([role="gridcell"], [role="rowheader"]) b {
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 650;
 }
 
@@ -505,7 +507,7 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.details > :is([data-wide], p, div) {
+.details > :is([data-wide], p, div, fieldset) {
   grid-column: 1 / -1;
 }
 

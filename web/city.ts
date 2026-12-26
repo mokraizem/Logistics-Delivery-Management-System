@@ -20,6 +20,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Raycaster,
+  RepeatWrapping,
   Scene,
   Shape,
   SRGBColorSpace,
@@ -29,6 +30,8 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { addDetails, palmCrown } from './city-details.ts';
+import { addDistricts, type Ground } from './city-districts.ts';
+import { addSign } from './city-sign.ts';
 
 /** The sky at the horizon by day, at sunset and at night. sign-in.module.css paints the same three. */
 const HORIZON: [Rgb, Rgb, Rgb] = [
@@ -44,12 +47,15 @@ const MOVING = '#4f93d1';
 const DELIVERED = '#7cc684';
 const PAPER = ['#f4f5f3', '#dde5e9', '#c5d4de', '#ebe5d9', '#aec3d1'];
 
+const ROOFS = ['#1c4fa8', '#e0b13a', '#5f9a6b'];
 const STEEL = '#9aa7b0';
 const CLOTH = '#d98f5f';
 
 const BLOCK = 5; // from one street to the next
 const COLS = 9; // streets on each side of the middle
 const ROWS = 7;
+const FAR = 17; // streets on each side where the city ends
+const SOUTH = 13; // rows behind the depot, on the side the camera starts from
 const IN_FRONT = COLS * 2 * 4; // deliveries that go out by themselves stay in the four nearest rows
 const HIGHWAY = 5.4;
 const DEPOT = { x: -5, z: 9.4 };
@@ -73,6 +79,9 @@ const ramp = (from: number, to: number, t: number) => {
   return x * x * (3 - 2 * x);
 };
 
+/** The camera goes around on a circle of this size. */
+const CIRCLE = { x: 0, z: -10, r: 62 };
+
 function plan() {
   const random = dice(48216);
   const boxes: Box[] = [];
@@ -81,6 +90,59 @@ function plan() {
     block.boxes.push(boxes.length);
     boxes.push({ ...box, x: block.x + (box.x ?? 0), z: block.z + (box.z ?? 0) });
   };
+  const color = () => PAPER[Math.floor(random() * PAPER.length)] as string;
+  /** One large building or four small ones. */
+  function fill(block: Block, tall: number, mark: number, odd: number) {
+    const halves = random() < 0.55 ? 2 : 1;
+    for (let i = 0; i < halves * halves; i++) {
+      const size = halves === 2 ? 1.6 : 3.2;
+      const w = size * mix(0.7, 1, random());
+      const d = size * mix(0.7, 1, random());
+      const h = tall * mix(0.35, 1.15, random() ** 1.6) + 0.4;
+      const at = halves === 2 ? { x: (i % 2) * 1.9 - 0.95, z: (i >> 1) * 1.9 - 0.95 } : {};
+      const paint = color();
+      add(block, { ...at, y: 0, w, h, d, color: paint });
+      const [ax, az] = [at.x ?? 0, at.z ?? 0];
+      if (h > 3.4) {
+        // Two steps towards the top, then a mast, or tanks and a place to land.
+        const up = h * 0.16;
+        add(block, { ...at, y: h, w: w * 0.74, h: up, d: d * 0.74, color: paint });
+        const top = h + up;
+        if (i % 2 === Math.abs(odd) % 2) {
+          add(block, { ...at, y: top, w: w * 0.44, h: 0.4, d: d * 0.44, color: paint });
+          add(block, { ...at, y: top + 0.4, w: 0.07, h: 1.3, d: 0.07, color: STEEL });
+        } else {
+          add(block, { ...at, y: top, w: w * 0.5, h: 0.1, d: d * 0.5, color: '#8fa3b0' });
+          const tank = { y: top, w: w * 0.13, h: 0.34, d: w * 0.13, color: STEEL };
+          for (const side of [-1, 1]) add(block, { ...tank, x: ax + side * w * 0.29, z: az });
+        }
+        // Fins that run up the corners.
+        for (const side of [-1, 1])
+          add(block, {
+            ...{ x: ax + side * w * 0.5, z: az + d * 0.5, y: 0 },
+            ...{ w: 0.12, h: h + 0.22, d: 0.12, color: '#ffffff' },
+          });
+      } else {
+        // A stair head and a cooling unit, so that roofs seen from above are not empty.
+        const [x, z] = [(at.x ?? 0) + w * 0.2, (at.z ?? 0) + d * 0.18];
+        add(block, { x, z, y: h, w: w * 0.3, h: 0.26, d: d * 0.34, color: paint });
+        // Cloth over a terrace on some roofs, a dish on others.
+        if ((Math.abs(mark) + i) % 3 === 0)
+          add(block, {
+            x: x - w * 0.36,
+            z,
+            y: h + 0.2,
+            w: w * 0.3,
+            h: 0.04,
+            d: d * 0.4,
+            color: CLOTH,
+          });
+        else add(block, { x, z, y: h + 0.26, w: 0.05, h: 0.34, d: 0.05, color: STEEL });
+        const unit = { w: w * 0.22, h: 0.15, d: d * 0.22, color: '#b9c0c5' };
+        add(block, { ...unit, x: x - w * 0.42, z: z - d * 0.36, y: h });
+      }
+    }
+  }
   for (let row = 0; row < ROWS; row++)
     for (let col = -COLS; col < COLS; col++) {
       const block: Block = {
@@ -91,7 +153,6 @@ function plan() {
       };
       if (row === 0 && col === 1) continue; // the ring stands here
       blocks.push(block);
-      const color = () => PAPER[Math.floor(random() * PAPER.length)] as string;
       if (row === 3 && col === 2) {
         // The tall one: every step up is narrower.
         let y = 0;
@@ -117,58 +178,57 @@ function plan() {
         // Towers stand along the highway and around the tall one; houses fill the rest.
         const near = Math.max(0, 1 - Math.hypot(col - 2, (row - 3) * 1.3) / 7);
         const tall = near * 7 + (row === 0 ? 1.5 : 0) + 0.8;
-        const halves = random() < 0.55 ? 2 : 1;
-        for (let i = 0; i < halves * halves; i++) {
-          const size = halves === 2 ? 1.6 : 3.2;
-          const w = size * mix(0.7, 1, random());
-          const d = size * mix(0.7, 1, random());
-          const h = tall * mix(0.35, 1.15, random() ** 1.6) + 0.4;
-          const at = halves === 2 ? { x: (i % 2) * 1.9 - 0.95, z: (i >> 1) * 1.9 - 0.95 } : {};
-          const paint = color();
-          add(block, { ...at, y: 0, w, h, d, color: paint });
-          const [ax, az] = [at.x ?? 0, at.z ?? 0];
-          if (h > 3.4) {
-            // Two steps towards the top, then a mast, or tanks and a place to land.
-            const up = h * 0.16;
-            add(block, { ...at, y: h, w: w * 0.74, h: up, d: d * 0.74, color: paint });
-            const top = h + up;
-            if (i % 2 === row % 2) {
-              add(block, { ...at, y: top, w: w * 0.44, h: 0.4, d: d * 0.44, color: paint });
-              add(block, { ...at, y: top + 0.4, w: 0.07, h: 1.3, d: 0.07, color: STEEL });
-            } else {
-              add(block, { ...at, y: top, w: w * 0.5, h: 0.1, d: d * 0.5, color: '#8fa3b0' });
-              const tank = { y: top, w: w * 0.13, h: 0.34, d: w * 0.13, color: STEEL };
-              for (const side of [-1, 1]) add(block, { ...tank, x: ax + side * w * 0.29, z: az });
-            }
-            // Fins that run up the corners.
-            for (const side of [-1, 1])
-              add(block, {
-                ...{ x: ax + side * w * 0.5, z: az + d * 0.5, y: 0 },
-                ...{ w: 0.12, h: h + 0.22, d: 0.12, color: '#ffffff' },
-              });
-          } else {
-            // A stair head and a cooling unit, so that roofs seen from above are not empty.
-            const [x, z] = [(at.x ?? 0) + w * 0.2, (at.z ?? 0) + d * 0.18];
-            add(block, { x, z, y: h, w: w * 0.3, h: 0.26, d: d * 0.34, color: paint });
-            // Cloth over a terrace on some roofs, a dish on others.
-            if ((row + col + i) % 3 === 0)
-              add(block, {
-                x: x - w * 0.36,
-                z,
-                y: h + 0.2,
-                w: w * 0.3,
-                h: 0.04,
-                d: d * 0.4,
-                color: CLOTH,
-              });
-            else add(block, { x, z, y: h + 0.26, w: 0.05, h: 0.34, d: 0.05, color: STEEL });
-            const unit = { w: w * 0.22, h: 0.15, d: d * 0.22, color: '#b9c0c5' };
-            add(block, { ...unit, x: x - w * 0.42, z: z - d * 0.36, y: h });
-          }
-        }
+        fill(block, tall, row + col, row);
       }
     }
-  return { boxes, blocks };
+
+  // The rest of the city, so that there is no side without one.
+  const grounds: Ground[] = [];
+  for (let row = -SOUTH; row < ROWS; row++)
+    for (let col = -FAR; col < FAR; col++) {
+      if (row >= 0 && Math.abs(col + 0.5) < COLS) continue; // built above
+      const z = row >= 0 ? -(row + 0.5) * BLOCK : (-row + 2.5) * BLOCK;
+      const block: Block = { x: (col + 0.5) * BLOCK, z, boxes: [], state: 'idle' };
+      const luck = random();
+      const out = Math.hypot(block.x - CIRCLE.x, z - CIRCLE.z);
+      const inFront = z > 0 && z < 45 && Math.abs(block.x) < 8 + (52 - z) * 0.75;
+      if (z > 0 && z < 26 && Math.abs(col + 0.5) < 7) {
+        // Warehouses around the depot.
+        blocks.push(block);
+        const w = 4;
+        add(block, { y: 0, w, h: 0.95, d: 3.1, color: '#eef0ef' });
+        add(block, {
+          y: 0.95,
+          w: w + 0.1,
+          h: 0.14,
+          d: 3.2,
+          color: ROOFS[(col + 90) % 3] as string,
+        });
+        for (const x of [-1.2, 0, 1.2])
+          add(block, { x, y: 1.09, w: 0.5, h: 0.06, d: 2.4, color: '#bcd6e4' });
+        continue;
+      }
+      if (luck < 0.17) {
+        const kind =
+          luck < 0.09 ? 'park' : luck < 0.12 ? 'pitch' : luck < 0.145 ? 'mosque' : 'cars';
+        if (!(kind === 'mosque' && inFront)) {
+          grounds.push({ x: block.x, z, kind });
+          continue;
+        }
+      }
+      blocks.push(block);
+      // Low where the camera passes, and two more groups of towers outside its circle.
+      const marina = Math.max(0, 1 - Math.hypot(block.x + 74, z + 22) / 26);
+      const south = Math.max(0, 1 - Math.hypot(block.x - 34, z - 74) / 34);
+      const tall =
+        out > CIRCLE.r + 9
+          ? 2.6 + 11 * Math.max(marina, south)
+          : out > 48
+            ? 2.4
+            : 1.6 + random() * 2;
+      fill(block, inFront ? Math.min(tall, Math.max(0.5, (z - 14) * 0.13)) : tall, col + row, row);
+    }
+  return { boxes, blocks, grounds };
 }
 
 /** A small vehicle made of colored boxes, facing +x. White parts take the color of the vehicle. */
@@ -224,7 +284,32 @@ function written(night: { value: number }) {
   return material;
 }
 
-export type City = { setTime: (t: number) => void; stop: () => void };
+/** The sail: a line of glass on every floor. */
+function floors() {
+  const sheet = document.createElement('canvas');
+  [sheet.width, sheet.height] = [32, 32];
+  const pen = sheet.getContext('2d');
+  if (pen) {
+    pen.fillStyle = '#f7f8f8';
+    pen.fillRect(0, 0, 32, 32);
+    pen.fillStyle = '#8fb3c6';
+    pen.fillRect(3, 12, 26, 12);
+  }
+  const map = new CanvasTexture(sheet);
+  map.colorSpace = SRGBColorSpace;
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.repeat.set(1.6, 2.4);
+  const material = new MeshLambertMaterial({ map });
+  material.addEventListener('dispose', () => map.dispose());
+  return material;
+}
+
+export type City = {
+  setTime: (t: number) => void;
+  /** The big sentence, and whether it is read from the right. */
+  write: (lines: readonly string[], rtl: boolean) => void;
+  stop: () => void;
+};
 
 /** Draws the city on the canvas. `t` runs from day (0) to night (1). */
 export function startCity(canvas: HTMLCanvasElement, still: boolean, first: number): City {
@@ -239,18 +324,18 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
 
   const sun = new DirectionalLight(0xffffff, 3);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(4096, 4096);
   Object.assign(sun.shadow.camera, {
-    left: -52,
-    right: 52,
-    top: 36,
-    bottom: -30,
+    left: -88,
+    right: 88,
+    top: 72,
+    bottom: -72,
     near: 1,
-    far: 160,
+    far: 240,
   });
   sun.shadow.bias = -0.0008;
   sun.shadow.normalBias = 0.05;
-  sun.target.position.set(0, 0, -12);
+  sun.target.position.set(0, 0, 10);
   const sky = new AmbientLight(0xffffff, 1);
   scene.add(sun, sun.target, sky);
 
@@ -341,7 +426,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     return mesh;
   };
 
-  const { boxes, blocks } = plan();
+  const { boxes, blocks, grounds } = plan();
   const buildings = many(box, facade, boxes);
   const blockOf = new Map(blocks.flatMap((b) => b.boxes.map((i) => [i, b] as const)));
 
@@ -352,16 +437,23 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     scene.add(mesh);
   };
   const back = -ROWS * BLOCK;
-  const wide = COLS * 2 * BLOCK;
-  flat(700, 260, 0, -0.05, back - 6 + 130, '#e2d6bd'); // sand
+  const wide = FAR * 2 * BLOCK;
+  const south = [15, (SOUTH + 3) * BLOCK] as const; // the streets behind the depot
+  const deep = south[1] - south[0];
+  flat(700, 700, 0, -0.05, back - 6 + 350, '#e2d6bd'); // sand
   flat(700, 400, 0, -0.06, back - 6 - 200, '#5fa3bd'); // the Gulf
   flat(wide, -back, 0, -0.03, back / 2, '#d9d8d2'); // pavement
   const asphalt = '#6d7278';
-  for (let i = -COLS; i <= COLS; i++) flat(1.1, -back, i * BLOCK, -0.01, back / 2, asphalt);
+  flat(wide, deep, 0, -0.03, south[0] + deep / 2, '#d9d8d2');
+  for (let i = -FAR; i <= FAR; i++) {
+    flat(1.1, -back, i * BLOCK, -0.01, back / 2, asphalt);
+    flat(1.1, deep, i * BLOCK, -0.01, south[0] + deep / 2, asphalt);
+  }
+  for (let z = south[0]; z <= south[1]; z += BLOCK) flat(wide, 1.1, 0, -0.01, z, asphalt);
   for (let i = 0; i <= ROWS; i++) flat(wide, 1.1, 0, -0.01, -i * BLOCK, asphalt);
   flat(700, 3.6, 0, 0, HIGHWAY, asphalt);
   flat(700, 0.07, 0, 0.01, HIGHWAY, '#ffffff');
-  flat(1.3, DEPOT.z, DEPOT.x, 0.005, DEPOT.z / 2, asphalt);
+  for (const i of [-12, -7, -1, 5, 10]) flat(1.3, 15, i * BLOCK, 0.005, 7.5, asphalt); // ways over to the other side
   flat(26, 6, DEPOT.x + 11, -0.02, DEPOT.z + 1.6, '#b9bcbd');
 
   const crates = ['#f6d94a', '#4f93d1', '#7cc684', '#e58aa0', '#ffffff'];
@@ -449,7 +541,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
       new TorusGeometry(1.45, 0.6, 16, 48).scale(1.2, 1, 0.9).translate(0, 3.5, 0),
       written(night),
     ),
-    new Mesh(new ExtrudeGeometry(sail, { depth: 1.2, bevelEnabled: false }), paint('#f7f8f8')),
+    new Mesh(new ExtrudeGeometry(sail, { depth: 1.2, bevelEnabled: false }), floors()),
   ] as const;
   for (const ring of landmarks.slice(0, 2)) ring.position.set(1.5 * BLOCK, 0, -0.5 * BLOCK);
   landmarks[2].position.set(-5, 0, back - 9);
@@ -459,20 +551,47 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
   }
 
   const details = addDetails(scene, HIGHWAY);
+  const districts = addDistricts(scene, grounds, { block: BLOCK, far: FAR, back, south });
+  const sign = addSign(scene);
 
   // ---- What moves ----
-  const cars = Array.from({ length: 64 }, (_, i) => {
-    const onHighway = i < 30;
-    const way = i % 2 ? 1 : -1;
-    const street = Math.floor(random() * (ROWS - 1)) + 1;
-    return {
-      onHighway,
-      way,
-      z: onHighway ? HIGHWAY + way * (0.55 + (i % 4 > 1 ? 0.7 : 0)) : -street * BLOCK + way * 0.26,
-      x: (random() - 0.5) * 120,
-      speed: onHighway ? mix(5, 8, random()) : mix(1.6, 2.6, random()),
-    };
-  });
+  // On the highway, along the streets, and across them. `at` is how far along its street each one is.
+  const street = (i: number) => {
+    const north = i % 5 < 2;
+    return north
+      ? { z: -Math.ceil(random() * (ROWS - 1)) * BLOCK, from: back, to: 0 }
+      : { z: south[0] + Math.floor(random() * SOUTH) * BLOCK, from: south[0], to: south[1] };
+  };
+  const onTheRoad = (length: number, onHighway: number) =>
+    Array.from({ length }, (_, i) => {
+      const way = i % 2 ? 1 : -1;
+      if (i < onHighway)
+        return {
+          ...{ way, across: false, from: -100, to: 100, at: (random() - 0.5) * 200 },
+          side: HIGHWAY + way * (0.55 + (i % 4 > 1 ? 0.7 : 0)),
+          speed: mix(2.8, 4.6, random()),
+        };
+      const { z, from, to } = street(i);
+      const across = i % 3 === 0;
+      const speed = mix(0.9, 1.5, random());
+      if (across) {
+        const x = (Math.floor(random() * FAR * 2) - FAR) * BLOCK;
+        return { way, across, from, to, at: mix(from, to, random()), side: x - way * 0.2, speed };
+      }
+      const end = FAR * BLOCK;
+      return {
+        way,
+        across,
+        from: -end,
+        to: end,
+        at: mix(-end, end, random()),
+        side: z + way * 0.2,
+        speed,
+      };
+    });
+  const cars = onTheRoad(230, 60);
+  /** Vans that are on their way all day. The ones that someone sends out come on top. */
+  const rounds = onTheRoad(56, 14);
   const lane = new MeshLambertMaterial({ vertexColors: true });
   const carShape = vehicle([
     [0, 0.06, 0.86, 0.2, 0.4, '#ffffff'],
@@ -482,6 +601,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     [-0.2, 0.08, 0.95, 0.68, 0.56, '#ffffff'],
     [0.48, 0.08, 0.4, 0.46, 0.54, '#f6d94a'],
     [0.53, 0.32, 0.32, 0.18, 0.56, '#3a4650'],
+    [-0.2, 0.34, 0.96, 0.16, 0.57, '#1c4fa8'],
   ]);
   const moving = (geometry: BufferGeometry, material: MeshLambertMaterial, count: number) => {
     const mesh = new InstancedMesh(geometry, material, count);
@@ -494,8 +614,8 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     traffic.setColorAt(i, new Color(PAPER[i % PAPER.length]));
   });
   const VANS = 12;
-  const fleet = moving(vanShape, lane, VANS);
-  for (let i = 0; i < VANS; i++) fleet.setColorAt(i, new Color(MOVING));
+  const fleet = moving(vanShape, lane, VANS + rounds.length);
+  for (let i = 0; i < VANS + rounds.length; i++) fleet.setColorAt(i, new Color('#ffffff'));
   const beamShape = new Shape()
     .moveTo(0.4, -0.12)
     .lineTo(2.1, -0.42)
@@ -505,7 +625,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
   const beams = new InstancedMesh(
     new ExtrudeGeometry(beamShape, { depth: 0.01, bevelEnabled: false }).rotateX(-Math.PI / 2),
     glow,
-    cars.length + VANS,
+    cars.length + VANS + rounds.length,
   );
   beams.frustumCulled = false;
   scene.add(beams);
@@ -514,7 +634,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
 
   const vans: Van[] = [];
   const hidden = new Matrix4().makeScale(0, 0, 0);
-  const VAN_SPEED = 9;
+  const VAN_SPEED = 5.5;
 
   function tint(block: Block, color: string | null) {
     for (const i of block.boxes) buildings.setColorAt(i, new Color(color ?? boxes[i]?.color));
@@ -606,7 +726,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     if (held) {
       const by = e.clientX - held.x;
       if (Math.abs(by) > 4) held.moved = true;
-      if (held.moved) turnTo = Math.min(0.75, Math.max(-0.75, held.turn - by * 0.0022));
+      if (held.moved) turnTo = held.turn - by * 0.0026;
     }
     wake();
   });
@@ -634,8 +754,14 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
   on('pointercancel', () => {
     held = null;
   });
+  // Scrolling goes around the city, too.
+  on('wheel', (e) => {
+    turnTo += (e.deltaMode ? e.deltaY * 16 : e.deltaY) * 0.0012;
+    wake();
+  });
   on('dblclick', () => {
-    turnTo = 0;
+    // Back to the front, the short way.
+    turnTo = Math.round(turn / (2 * Math.PI)) * 2 * Math.PI;
     wake();
   });
 
@@ -644,6 +770,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
   const white = new Color('#fff6e6');
   const dusky = new Color('#c3aede');
   const moonlight = new Color('#8fb0ea');
+  let shadowAt = -1;
   function setTime(t: number) {
     // In a straight line, as the sky behind it fades, or the sea would not meet the sky.
     const low = Math.min(1, Math.max(0, (t - 0.1) / 0.35));
@@ -669,13 +796,18 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     night.value = ramp(0.38, 0.7, t);
     glow.opacity = night.value * 0.5;
     beams.visible = glow.opacity > 0;
+    sign.setTime(t);
     details.setNight(
       night.value,
       sun.color,
       t < 0.5 ? mix(2, 8, sunUp) : mix(-14, -5, moonUp),
       t < 0.5 ? low * 0.75 * (1 - ramp(0.4, 0.5, t)) + 0.12 : moonUp * 0.4,
     );
-    renderer.shadowMap.needsUpdate = true;
+    // Shadows cost the most, and move too slowly for anyone to see every step.
+    if (Math.abs(t - shadowAt) > 0.015 || t === 0 || t === 1) {
+      shadowAt = t;
+      renderer.shadowMap.needsUpdate = true;
+    }
     wake();
   }
 
@@ -701,20 +833,28 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
   }
 
   function move(dt: number) {
-    cars.forEach((c, i) => {
-      c.x += c.way * c.speed * dt;
-      const edge = c.onHighway ? 70 : COLS * BLOCK;
-      if (Math.abs(c.x) > edge) c.x = -c.way * edge;
-      dummy.position.set(c.x, 0, c.z);
-      dummy.rotation.set(0, c.way > 0 ? 0 : Math.PI, 0);
-      dummy.scale.setScalar(1.2);
+    const roll = (c: (typeof cars)[number], size: number) => {
+      c.at += c.way * c.speed * dt;
+      if (c.at > c.to) c.at = c.from;
+      else if (c.at < c.from) c.at = c.to;
+      dummy.position.set(c.across ? c.side : c.at, 0, c.across ? c.at : c.side);
+      dummy.rotation.set(0, (c.way > 0 ? 0 : Math.PI) - (c.across ? Math.PI / 2 : 0), 0);
+      dummy.scale.setScalar(size);
       dummy.updateMatrix();
+    };
+    cars.forEach((c, i) => {
+      roll(c, i < 60 ? 1.2 : 0.8);
       traffic.setMatrixAt(i, dummy.matrix);
       beams.setMatrixAt(i, dummy.matrix);
     });
+    rounds.forEach((c, i) => {
+      roll(c, i < 14 ? 1.2 : 0.8);
+      fleet.setMatrixAt(VANS + i, dummy.matrix);
+      beams.setMatrixAt(cars.length + VANS + i, dummy.matrix);
+    });
     for (let i = 0; i < 5; i++)
       place(train, i, {
-        x: 80 - ((clock * 9) % 190) + i * 2.35,
+        x: 80 - ((clock * 5.5) % 190) + i * 2.35,
         y: 2.14,
         z: 2.5,
         w: 2.25,
@@ -728,6 +868,13 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     }
     for (const mesh of [traffic, beams, train, fleet]) mesh.instanceMatrix.needsUpdate = true;
     details.move(clock, dt);
+    districts.move(clock);
+  }
+
+  function face(to: number) {
+    camera.position.set(Math.sin(to) * CIRCLE.r, 11.5, CIRCLE.z + Math.cos(to) * CIRCLE.r);
+    camera.lookAt(CIRCLE.x, 8.3, CIRCLE.z);
+    camera.updateMatrixWorld();
   }
 
   function draw(now: number) {
@@ -752,8 +899,7 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     const sway = still || Math.abs(pointer.x) > 1 ? 0 : pointer.x * 0.05;
     const to = turnTo + sway;
     turn = still ? to : mix(turn, to, 1 - Math.exp(-dt * 6));
-    camera.position.set(Math.sin(turn) * 62, 11.5, -10 + Math.cos(turn) * 62);
-    camera.lookAt(0, 8.3, -10);
+    face(turn);
     renderer.render(scene, camera);
 
     // A computer that cannot keep up gets fewer pixels first, then a city that only moves when it
@@ -785,6 +931,8 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     camera.aspect = w / h;
     // The sign stands on the left, so the city moves to the right of it.
     camera.setViewOffset(w, h, w > 900 ? -w * 0.16 : 0, 0, w, h);
+    face(0);
+    sign.fit(camera, w, h);
     wake();
   });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -795,7 +943,14 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
 
   return {
     setTime,
+    write(lines, rtl) {
+      sign.paint(lines, rtl);
+      face(0);
+      sign.fit(camera, canvas.clientWidth, canvas.clientHeight);
+      wake();
+    },
     stop() {
+      sign.stop();
       cancelAnimationFrame(frame);
       clearTimeout(frame);
       frame = -1;

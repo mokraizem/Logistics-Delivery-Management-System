@@ -19,7 +19,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** The same shape in one color, ready to be merged with others into a single draw call. */
-function dye(shape: BufferGeometry, color: string | ((x: number, z: number) => string)) {
+export function dye(shape: BufferGeometry, color: string | ((x: number, z: number) => string)) {
   const flat = shape.index ? shape.toNonIndexed() : shape;
   flat.deleteAttribute('uv');
   const at = flat.getAttribute('position');
@@ -34,8 +34,16 @@ function dye(shape: BufferGeometry, color: string | ((x: number, z: number) => s
   }
   return flat.setAttribute('color', new BufferAttribute(colors, 3));
 }
-type Part = [x: number, y: number, z: number, w: number, h: number, d: number, color: string];
-const bricks = (parts: Part[]) =>
+export type Part = [
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  color: string,
+];
+export const bricks = (parts: Part[]) =>
   parts.map(([x, y, z, w, h, d, color]) =>
     dye(new BoxGeometry(w, h, d).translate(x, y + h / 2, z), color),
   );
@@ -346,7 +354,7 @@ export function addDetails(scene: Scene, highway: number) {
     }
     // Level, above the big sentence.
     const flight = (clock + 6) % 46;
-    plane.position.set(-75 + flight * 6.5, 35, -96);
+    plane.position.set(-75 + flight * 5, 35, -96);
     strobe.visible = night > 0.3 && clock % 1.2 < 0.12;
     beacons.opacity = night * (0.35 + 0.65 * Math.max(0, Math.sin(clock * 2.4)));
 

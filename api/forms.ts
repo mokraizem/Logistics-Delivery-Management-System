@@ -1,6 +1,7 @@
 // What the API accepts. Everything from a browser passes through here.
 import { z } from 'zod';
 import { COMPANY_ROLES, PLANS } from '../shared/api.ts';
+import { MAX_PIECES } from '../shared/load.ts';
 import { STAGES } from '../shared/orders.ts';
 import { PLACES } from '../shared/places.ts';
 
@@ -17,10 +18,22 @@ export const PersonChange = z
   .object({ name, role: z.enum(COMPANY_ROLES), active: z.boolean() })
   .partial();
 
+const cm = z.int().min(1).max(2000);
+const hold = z.object({ length: cm, width: cm, height: cm });
+const from0 = z.int().min(0).max(2000);
+const spot = z.object({
+  order: z.int().min(1),
+  n: z.int().min(0).max(MAX_PIECES),
+  ...{ x: from0, y: from0, z: from0 },
+  turned: z.boolean(),
+});
+export const NewLoad = z.object({ day: z.iso.date(), spots: z.array(spot).max(2000).nullable() });
+
 export const NewVehicle = z.object({
   name: z.string().trim().min(2).max(40),
   capacity: z.int().min(1).max(40_000),
   service: z.iso.date().nullable(),
+  hold: hold.nullable().optional(),
 });
 export const VehicleChange = NewVehicle.partial().refine((c) => Object.keys(c).length > 0);
 const post = z
@@ -45,6 +58,10 @@ export const NewOrder = z
     address: z.string().trim().min(3).max(200),
     goods: z.string().trim().min(2).max(200),
     kg: z.int().min(1).max(40_000),
+    size: hold
+      .extend({ pieces: z.int().min(1).max(MAX_PIECES) })
+      .nullable()
+      .default(null),
     minutes: z.int().min(5).max(480),
     day: z.iso.date(),
     from: z.int().min(0).max(1439),

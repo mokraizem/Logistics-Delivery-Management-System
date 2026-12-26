@@ -21,6 +21,7 @@ import { clock } from '../board/plan.ts';
 import { useText } from '../lang.tsx';
 import { type Note, Panel } from '../lists/Lists.tsx';
 import panel from '../lists/lists.module.css';
+import { Together, together } from '../lists/Together.tsx';
 import { minutesOf } from '../orders/minutes.ts';
 import { Skyline, Van } from '../scene/Scene.tsx';
 import css from './fleet.module.css';
@@ -60,6 +61,7 @@ export function Fleet() {
     }) => api(path, method, body),
     onSettled: () => {
       queries.invalidateQueries({ queryKey: ['board'] });
+      queries.invalidateQueries({ queryKey: ['orders', 'loads'] });
       return queries.invalidateQueries({ queryKey: ['fleet'] });
     },
   });
@@ -245,6 +247,7 @@ export function Fleet() {
                 name,
                 capacity: Number(form.get('capacity')),
                 service: String(form.get('service')) || null,
+                hold: together(form, ['length', 'width', 'height']),
               };
               save.mutate(
                 vehicle
@@ -289,6 +292,7 @@ export function Fleet() {
               {t.nextService}
               <input name="service" type="date" defaultValue={vehicle?.service ?? ''} />
             </label>
+            <Together title={t.inside} fields={t.insides} values={vehicle?.hold} />
           </Panel>
         )}
         {driver && (

@@ -1,5 +1,6 @@
 import type { Driver, Order } from '../web/board/plan.ts';
 import type { Role } from './api.ts';
+import type { Size } from './load.ts';
 
 export const STAGES = ['waiting', 'assigned', 'moving', 'delivered', 'held', 'cancelled'] as const;
 export type Stage = (typeof STAGES)[number];
@@ -40,6 +41,8 @@ export type OrderDetails = {
   address: string;
   goods: string;
   kg: number;
+  /** Null while nobody measured it. */
+  size: Size | null;
   minutes: number;
   /** As 2026-12-31. */
   day: string;

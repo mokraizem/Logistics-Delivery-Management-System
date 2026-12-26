@@ -5,12 +5,15 @@ import {
   date,
   doublePrecision,
   integer,
+  jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
 import { PLANS, ROLES } from '../shared/api.ts';
+import type { Hold, Size, Spot } from '../shared/load.ts';
 import { EVENTS, STAGES } from '../shared/orders.ts';
 
 const at = (name: string) => timestamp(name, { withTimezone: true });
@@ -90,6 +93,7 @@ export const order = pgTable('order', {
   address: text().notNull(),
   goods: text().notNull(),
   kg: integer().notNull(),
+  size: jsonb().$type<Size>(),
   minutes: integer().notNull(),
   day: date().notNull(),
   from: integer().notNull(),
@@ -121,7 +125,19 @@ export const vehicle = pgTable('vehicle', {
   driverId: text('driver_id'),
   workshop: boolean().notNull().default(false),
   service: date(),
+  hold: jsonb().$type<Hold>(),
 });
+
+export const load = pgTable(
+  'load',
+  {
+    driverId: text('driver_id').notNull(),
+    day: date().notNull(),
+    companyId: uuid('company_id').notNull(),
+    boxes: jsonb().$type<Spot[]>().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.driverId, t.day] })],
+);
 
 export const dayOff = pgTable('day_off', {
   driverId: text('driver_id').notNull(),

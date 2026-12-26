@@ -22,6 +22,7 @@ type Page =
   | 'drive'
   | 'fleet'
   | 'routes'
+  | 'load'
   | 'problems'
   | 'map'
   | 'orders'
@@ -31,10 +32,10 @@ type Page =
 
 const PAGES: Record<Role, [Page, ...Page[]]> = {
   super_admin: ['companies'],
-  company_admin: ['orders', 'problems', 'board', 'routes', 'map', 'fleet', 'people'],
-  operations_manager: ['today', 'problems', 'map', 'board', 'routes', 'fleet', 'orders'],
-  dispatcher: ['board', 'routes', 'problems', 'map', 'fleet', 'orders'],
-  warehouse_manager: ['orders'],
+  company_admin: ['orders', 'problems', 'board', 'routes', 'load', 'map', 'fleet', 'people'],
+  operations_manager: ['today', 'problems', 'map', 'board', 'routes', 'load', 'fleet', 'orders'],
+  dispatcher: ['board', 'routes', 'load', 'problems', 'map', 'fleet', 'orders'],
+  warehouse_manager: ['orders', 'load'],
   driver: ['drive', 'orders'],
   customer: ['orders'],
 };
@@ -175,6 +176,14 @@ const router = createRouter({
       component: only(
         'routes',
         lazyRouteComponent(() => import('./routes/Routes.tsx'), 'Routes'),
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/load',
+      component: only(
+        'load',
+        lazyRouteComponent(() => import('./load/LoadPage.tsx'), 'LoadPage'),
       ),
     }),
     createRoute({

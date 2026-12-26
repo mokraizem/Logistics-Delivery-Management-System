@@ -12,6 +12,7 @@ A page that your role may not open sends you to your own first page.
 "/today"        ->  "Today": what needs someone now, for the Operations Manager
 "/board"        ->  "Dispatch board": give orders to drivers and plan their hours
 "/routes"       ->  "Routes": the best order of stops for each driver
+"/load"         ->  "Load": pack a vehicle in 3D, the last stop first
 "/problems"     ->  "Problems": late, held or unplanned orders, with a suggested fix
 "/map"          ->  "Live map": where the vehicles are now
 "/fleet"        ->  "Fleet": vehicles, workshop, shifts and days off
@@ -25,15 +26,15 @@ A page that your role may not open sends you to your own first page.
 
 The first page in each line is where that role lands after signing in.
 
-| Role | Pages |
-|---|---|
-| Super Admin | `/companies` |
-| Company Admin | `/orders`, `/problems`, `/board`, `/routes`, `/map`, `/fleet`, `/people` |
-| Operations Manager | `/today`, `/problems`, `/map`, `/board`, `/routes`, `/fleet`, `/orders` |
-| Dispatcher | `/board`, `/routes`, `/problems`, `/map`, `/fleet`, `/orders` |
-| Warehouse Manager | `/orders` |
-| Driver | `/drive`, `/orders` |
-| Customer | `/orders` |
+| Role               | Pages                                                                             |
+| ------------------ | --------------------------------------------------------------------------------- |
+| Super Admin        | `/companies`                                                                      |
+| Company Admin      | `/orders`, `/problems`, `/board`, `/routes`, `/load`, `/map`, `/fleet`, `/people` |
+| Operations Manager | `/today`, `/problems`, `/map`, `/board`, `/routes`, `/load`, `/fleet`, `/orders`  |
+| Dispatcher         | `/board`, `/routes`, `/load`, `/problems`, `/map`, `/fleet`, `/orders`            |
+| Warehouse Manager  | `/orders`, `/load`                                                                |
+| Driver             | `/drive`, `/orders`                                                               |
+| Customer           | `/orders`                                                                         |
 
 ## API
 
@@ -69,6 +70,9 @@ PATCH  "/api/vehicles/:id"            ->  "Change a vehicle"
 POST   "/api/vehicles/:id/move"       ->  "Give a vehicle to a driver, the yard or the workshop"
 PATCH  "/api/drivers/:id/shift"       ->  "Change working hours"
 POST   "/api/drivers/:id/off"         ->  "Give or take back a day off"
+
+GET    "/api/loads"                   ->  "What goes into each vehicle on one day"
+PUT    "/api/loads/:driver"           ->  "Save where the pieces stand"
 
 GET    "/api/my-day"                  ->  "The driver's stops of today"
 GET    "/api/positions"               ->  "Where the vehicles are"

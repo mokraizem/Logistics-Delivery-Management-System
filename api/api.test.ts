@@ -2,7 +2,9 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
+import { today } from '../shared/api.ts';
 import type { Fleet, Vehicle } from '../shared/fleet.ts';
+import type { Load } from '../shared/load.ts';
 import type { BoardDay, MyDay, Positions } from '../shared/orders.ts';
 import { road } from '../shared/roads.ts';
 import { orders } from '../web/board/demo.ts';
@@ -519,4 +521,33 @@ test('vehicles, hours and days off change only where the orders of a driver allo
   assert.equal((await staff.call('POST', `/api/orders/${made}/stage`, give)).status, 409);
   assert.equal(await off(ines, day, false), 200);
   assert.equal((await staff.call('POST', `/api/orders/${made}/stage`, give)).status, 200);
+});
+
+test('planners and the warehouse load the vehicles of their own company, and nobody else does', async () => {
+  const [staff, warehouse, driver, other] = await Promise.all(
+    [
+      'dispatcher@quoz.test',
+      'warehouse@quoz.test',
+      'driver@quoz.test',
+      'company@jebelali.test',
+    ].map((email) => signIn(email)),
+  );
+  assert.ok(staff && warehouse && driver && other);
+  const loads = async (who: Session) => (await who.call('GET', '/api/loads')).body as Load[];
+  const full = (await loads(warehouse)).find((l) => l.stops.length > 0);
+  assert.ok(full);
+  assert.equal(full.spots, null);
+  const spots = [{ order: full.stops[0]?.id, n: 0, x: 0, y: 0, z: 0, turned: true }];
+  const url = `/api/loads/${full.driver}`;
+  const day = today();
+  assert.equal((await driver.call('GET', '/api/loads')).status, 403);
+  assert.equal((await driver.call('PUT', url, { day, spots })).status, 403);
+  assert.equal((await other.call('PUT', url, { day, spots })).status, 404);
+  assert.ok((await loads(other)).every((l) => l.driver !== full.driver));
+  assert.equal((await warehouse.call('PUT', url, { day, spots: [{ order: 1 }] })).status, 400);
+  assert.equal((await warehouse.call('PUT', url, { day, spots })).status, 200);
+  const seen = async () => (await loads(staff)).find((l) => l.driver === full.driver)?.spots;
+  assert.deepEqual(await seen(), spots);
+  assert.equal((await staff.call('PUT', url, { day, spots: null })).status, 200);
+  assert.equal(await seen(), null);
 });

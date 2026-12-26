@@ -43,8 +43,8 @@ export function SignIn({ closed }: { closed: boolean }) {
   return (
     <main className={css.page}>
       <Sky time={time} />
-      <Sentence time={time} />
-      <CityView time={time} />
+      <CityView time={time} lines={t.sentence} />
+      <p className={css.sentence}>{t.sentence.join(' ')}</p>
       <div className={css.language}>
         <LanguageButton />
       </div>
@@ -129,58 +129,6 @@ function Sky({ time }: { time: MotionValue<number> }) {
   );
 }
 
-/** Stands in the sky behind the towers. The night goes through it as the van drives below. */
-function Sentence({ time }: { time: MotionValue<number> }) {
-  const lines = useText().signIn.sentence;
-  // Arabic letters hold on to each other, so there the night comes word by word.
-  const parts = lines.map((line) => line.split(/ /).map((w) => (/[a-z]/i.test(w) ? [...w] : [w])));
-  const longest = Math.max(...parts.map((words) => words.flat().length));
-  return (
-    <p className={css.sentence}>
-      <span>{lines.join(' ')}</span>
-      {parts.map((words, i) => {
-        let at = 0;
-        return (
-          <b key={lines[i]} dir="auto" aria-hidden="true">
-            {words.map((word) => (
-              <i key={word.join('')}>
-                {word.map((letter) => (
-                  <Letter
-                    key={at}
-                    time={time}
-                    when={0.15 + (at++ / longest) * 0.7}
-                    colors={i ? ['#1c4fa8', '#ffdc97'] : ['#123a7a', '#eef3fd']}
-                  >
-                    {letter}
-                  </Letter>
-                ))}
-              </i>
-            ))}
-          </b>
-        );
-      })}
-    </p>
-  );
-}
-
-function Letter({
-  time,
-  when,
-  colors,
-  children,
-}: {
-  time: MotionValue<number>;
-  /** The hour at which the night reaches it. */
-  when: number;
-  colors: [day: string, night: string];
-  children: string;
-}) {
-  const around = [when - 0.13, when, when + 0.13];
-  const color = useTransform(time, [when - 0.05, when + 0.05], colors);
-  const y = useTransform(time, around, ['0em', '-0.16em', '0em']);
-  return <m.span style={{ color, y }}>{children}</m.span>;
-}
-
 /** Height, seconds to cross the sky, where on the way it starts, size. */
 const CLOUDS: [number, number, number, number][] = [
   [26, 260, 0.2, 0.9],
@@ -195,16 +143,20 @@ const STARS = Array.from({ length: 90 }, (_, i) => [
   i % 9 ? 0.8 : 1.5,
 ]);
 
-/** Decoration with a purpose: the same colors and steps as a real order. Without WebGL only the sky stays. */
-function CityView({ time }: { time: MotionValue<number> }) {
+/** Decoration with a purpose: the same colors and steps as a real order. Without WebGL the sky and the sentence stay. */
+function CityView({ time, lines }: { time: MotionValue<number>; lines: readonly string[] }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion() ?? false;
+  const [city, setCity] = useState<City | null>(null);
   useEffect(() => {
     let city: City | undefined;
     let gone = false;
     import('./city.ts')
       .then(({ startCity }) => {
-        if (!gone && canvas.current) city = startCity(canvas.current, still, time.get());
+        if (!gone && canvas.current) {
+          city = startCity(canvas.current, still, time.get());
+          setCity(city);
+        }
       })
       .catch(() => {
         if (canvas.current) canvas.current.hidden = true;
@@ -216,11 +168,24 @@ function CityView({ time }: { time: MotionValue<number> }) {
       city?.stop();
     };
   }, [still, time]);
+  useEffect(() => {
+    if (!city) return;
+    let gone = false;
+    const text = lines.join(' ');
+    const rtl = !/[a-z]/i.test(text);
+    // It is painted once, so its letters have to be there.
+    document.fonts
+      .load(`800 200px "${rtl ? 'Readex Pro' : 'Overpass'} Variable"`, text)
+      .finally(() => gone || city.write(lines, rtl));
+    return () => {
+      gone = true;
+    };
+  }, [city, lines]);
   return <canvas ref={canvas} className={css.city} />;
 }
 
 const VAN = 116;
-const DRIVE = 6; // seconds from one end of the road to the other
+const DRIVE = 9; // seconds from one end of the road to the other
 
 /** A road that runs from day into night. Where the van stops decides light or dark. */
 function Road({ time }: { time: MotionValue<number> }) {

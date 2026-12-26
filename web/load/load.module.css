@@ -1,0 +1,368 @@
+.page {
+  height: 100%;
+}
+
+.main {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The sky over the depot; the yard under it is drawn in 3D and has the color of the road. */
+.top {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: start;
+  gap: var(--s4);
+  height: 112px;
+  padding: var(--s4) var(--s6);
+  overflow: hidden;
+  background: linear-gradient(var(--sky-high), var(--sky-low));
+}
+
+.top h1 {
+  font-size: 22px;
+  line-height: 32px;
+  font-weight: 650;
+}
+
+.page.page .top input {
+  width: auto;
+}
+
+.top p {
+  padding: 7px var(--s3);
+  border-radius: var(--r-control);
+  background: var(--glass);
+}
+
+.city {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 0;
+}
+
+.sun {
+  position: absolute;
+  z-index: -2;
+  top: 20px;
+  right: 14%;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 44px 12px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+
+.vehicles {
+  display: flex;
+  gap: var(--s1);
+  padding: var(--s2) var(--s5);
+  overflow-x: auto;
+  background: var(--ground);
+}
+
+.page.page .vehicles button {
+  flex: none;
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: var(--s3);
+  height: 58px;
+  padding: var(--s1) var(--s3) var(--s2);
+  border-radius: 12px;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+  overflow: hidden;
+}
+
+.page.page .vehicles button:hover {
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+
+.page.page .vehicles button[aria-pressed="true"] {
+  background: var(--surface);
+}
+
+.vehicles svg {
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.5));
+}
+
+.vehicles svg {
+  grid-row: span 2;
+}
+
+.vehicles b {
+  font-weight: 650;
+}
+
+.vehicles bdi {
+  grid-column: 2;
+  grid-row: 2;
+  color: var(--ink-2);
+}
+
+.vehicles span {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  color: var(--ink-2);
+}
+
+.vehicles i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--action);
+}
+
+.empty {
+  padding: var(--s6);
+}
+
+.bay {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  min-height: 0;
+}
+
+.dock {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: light-dark(#a9adb1, #2a2f3a);
+}
+
+.dock canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.tools,
+.steps {
+  position: absolute;
+  left: var(--s4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2);
+  border-radius: 16px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+}
+
+.tools {
+  top: var(--s4);
+}
+
+.tools p {
+  padding: 0 var(--s2);
+}
+
+.tools p:empty {
+  display: none;
+}
+
+.tools p[data-problem],
+.sum p[data-problem] {
+  color: var(--problem);
+}
+
+.steps {
+  bottom: var(--s4);
+  right: var(--s4);
+  flex-wrap: nowrap;
+}
+
+.page.page .steps input {
+  flex: 1;
+  min-width: 60px;
+  padding: 0;
+  background: none;
+  accent-color: var(--action);
+}
+
+.steps span {
+  padding-right: var(--s2);
+  white-space: nowrap;
+}
+
+.page.page .front {
+  position: absolute;
+  top: var(--s4);
+  right: var(--s4);
+  background: var(--glass);
+}
+
+/* ---- What goes in, last stop first ---- */
+
+.list {
+  min-height: 0;
+  padding: var(--s4) var(--s5) var(--s6);
+  overflow: auto;
+  background: var(--surface);
+}
+
+.list h2 {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 650;
+}
+
+.list > p,
+.list small {
+  color: var(--ink-2);
+}
+
+.sum {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s4);
+  margin-top: var(--s3);
+}
+
+.sum meter {
+  display: block;
+  width: 100%;
+  height: 12px;
+}
+
+.list .left {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--s3);
+  padding: var(--s2) var(--s2) var(--s2) var(--s3);
+  border-radius: 12px;
+  background: var(--copy-pink);
+  color: var(--ink);
+}
+
+.list ol {
+  margin: var(--s3) calc(-1 * var(--s3)) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: var(--s3);
+  padding: var(--s3);
+  border-radius: 12px;
+}
+
+.list li[data-lit] {
+  background: var(--ground);
+}
+
+.list li > b {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--stop);
+  color: #1c1d1f;
+  font-size: 17px;
+}
+
+.list li > div {
+  display: grid;
+  justify-items: start;
+}
+
+.list li > span {
+  grid-column: 2;
+  margin-top: var(--s1);
+}
+
+.list li > span,
+.list li div span {
+  color: var(--ink-2);
+}
+
+.list li em {
+  color: var(--problem);
+  font-style: normal;
+  font-weight: 550;
+}
+
+.page.page .list li > div > button {
+  height: 20px;
+  padding: 0;
+  background: none;
+  font-weight: 650;
+}
+
+.page.page .list li > div > button:hover {
+  text-decoration: underline;
+}
+
+.list li div div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  margin-top: var(--s1);
+}
+
+.page.page .list li div div button {
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--stop);
+  color: #1c1d1f;
+}
+
+.page.page .list li div div button[data-out] {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--stop);
+  color: var(--ink);
+}
+
+.page.page .list li div div button[aria-pressed="true"] {
+  outline: 3px solid var(--action);
+  outline-offset: 1px;
+}
+
+.list footer {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+
+.page.page .list footer button {
+  background: var(--ground);
+}
+
+@media (max-width: 900px) {
+  .main {
+    overflow: auto;
+    grid-template-rows: auto auto auto;
+  }
+
+  .top {
+    flex-wrap: wrap;
+    height: auto;
+    min-height: 112px;
+  }
+
+  .bay {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dock {
+    height: 60vh;
+  }
+}

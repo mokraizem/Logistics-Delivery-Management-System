@@ -83,12 +83,12 @@ export function fleetRoutes(server: FastifyInstance) {
         .from(dayOff)
         .where(between(dayOff.day, days[0] as string, days[6] as string));
       const orders = await ordersOn(tx, today());
-      const { id: key, name: label, capacity, driverId, workshop, service } = vehicle;
+      const { id: key, name: label, capacity, driverId, workshop, service, hold } = vehicle;
       return {
         now: nowOn(today()),
         days,
         vehicles: await tx
-          .select({ id: key, name: label, capacity, driver: driverId, workshop, service })
+          .select({ id: key, name: label, capacity, driver: driverId, workshop, service, hold })
           .from(vehicle)
           .orderBy(asc(vehicle.name)),
         drivers: drivers.map((d) => ({

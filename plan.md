@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Next:** Phase 4, step 4, the 3D load planner.
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Next:** Phase 5.
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -75,7 +75,7 @@ The dispatch board is designed for the dispatcher first. Drivers mostly use a ph
 | Company Admin | Orders, dispatch board, people |
 | Operations Manager | Dispatch board, orders. The first screen is **Today** (A1, section 8.4) with what needs someone now, so it does not match the Dispatcher's |
 | Dispatcher | Dispatch board, orders |
-| Warehouse Manager | Orders, to read only, until the warehouse screens in Phase 4b |
+| Warehouse Manager | Warehouse (section 8.13), Load, and Orders to read only |
 | Driver | **My day** (A13, section 8.9): start the drive, deliver with proof, report a problem, share their location. Orders they carry, to read |
 | Customer | Orders linked to their account: request, change or cancel while waiting |
 
@@ -90,7 +90,7 @@ The dispatch board is designed for the dispatcher first. Drivers mostly use a ph
 `Draft > Confirmed > Assigned > Picked up > In transit > Out for delivery > Delivered`
 Side states: `On hold`, `Failed attempt`, `Returned`, `Cancelled`.
 
-**Built in Phase 2:** `Waiting > Assigned > On the road > Delivered`, with `On hold` and `Cancelled`. A failed attempt is an order on hold with the driver's reason. The other states arrive with the warehouse screens. Which role may take which step is one table in `shared/orders.ts`; the API enforces it and the page draws its buttons from it. If two people change an order at once, the second is told and nothing is overwritten.
+**Built in Phase 2:** `Waiting > Assigned > On the road > Delivered`, with `On hold` and `Cancelled`. A failed attempt is an order on hold with the driver's reason. Where the goods of an order stand in the building is kept with its packages (section 8.13), so the order itself needs no further states. Which role may take which step is one table in `shared/orders.ts`; the API enforces it and the page draws its buttons from it. If two people change an order at once, the second is told and nothing is overwritten.
 
 ### First version
 Companies, sign-in and the seven roles, orders, dispatch board, live map with simulated vehicles, route planning, load planner, drivers and vehicles, exceptions, public tracking, small public site.
@@ -379,7 +379,7 @@ P1 loads as a still image first, then becomes interactive, so the page is fast.
 ### 8.2 The system
 | Section | Purpose | Click | Hover | Double click | Drag | Libraries |
 |---|---|---|---|---|---|---|
-| A0 Sign in (the main page until the public site exists) | Get in, and see what the product does | Sign in; press the van to drive to night or day; click a building to send it a delivery | A building lights up in the color of an assigned order | Turn the city back to the front | Drag the van to choose the hour; drag the city to look around | Three.js for the city, Motion for the van, sun and moon |
+| A0 Sign in (the main page until the public site exists) | Get in, and see what the product does | Sign in; press the van to drive to night or day; click a building to send it a delivery | A building lights up in the color of an assigned order | Turn the city back to the front | Drag the van to choose the hour; drag the city or scroll to go all the way around it | Three.js for the city, Motion for the van, sun and moon |
 | A1 Today | "What needs me now?" A ranked list of problems, then today's timeline | Open the problem beside the list | Show affected orders on the timeline | Open the full order | Drag a problem to a person; drag the time cursor | Motion, anime.js |
 | A2 Orders (built) | Find and open any order | Open beside the list; sort; filter by stage at the port | Row lights up; later, preview route and last event | Later: edit the cell in place | Resize columns; drag a row to a driver or to nobody, with undo | React Aria for the drag, Motion for the panel |
 | A3 Order detail (built, map and documents later) | Whole story of one order | Take the next step, edit, call the customer; later, expand an event | Later: event highlights its point on the map | Later: edit a field | Later: reorder stops; drop files as documents | Motion now; anime.js and Lenis later |
@@ -390,7 +390,7 @@ P1 loads as a still image first, then becomes interactive, so the page is fast.
 | A8 and A9 Fleet and drivers (built, one page) | Who drives what, when, and what is in the workshop | Open a vehicle or a driver; click a day to give it off | The van moves; a shift shows its hours | On a shift: open the driver | Drag a vehicle to a driver, the yard or the workshop, or swap two, with undo; stretch or move a shift, with undo | React Aria for the drag |
 | A10 Problems (built) | Who takes care of what goes wrong today | Open the order; take the suggested fix; take the problem | Lights the card and its van | Same as click | Drag a problem to a colleague or back to New, with undo | React Aria for the drag, Motion for the vans |
 | A14 Reports | Service level, cost, delay causes | Filter by a mark | Exact values | Open the underlying orders | Select a time range on the chart | anime.js, Lenis, GSAP for the pinned summary |
-| A11 Warehouse | What comes in, what goes out, what is in stock | Open a package | Show its shipment and dock time | Edit the count | Move packages between shelves, docks and warehouses | Motion, Three.js for the shelf view |
+| A11 Warehouse (built) | What comes in, what goes out, what is in stock | Open a package | Show what it is and how many; light it up in the list and the hall | Send it one step on | Move packages between trucks, docks, shelves and warehouses, with undo; turn the view | Three.js for the hall, Motion for the panel |
 | A12 My shipments (Customer) | Request, track, look back | Open a shipment | Show the last event | Repeat a past shipment | Drag an address onto pickup or drop-off | Motion, anime.js, Lenis |
 | A13 My day (Driver) (built) | Next stop first | Open a stop; flash the lights with the wheel | Show the goods of a stop | Open directions | Turn the wheel; sign; drop a photo as proof | Motion |
 | A16 Companies (Super Admin) | Companies and their subscriptions | Open a company to edit it | Row lights up | Same as click | Drag a company to another plan, with undo | React Aria for the drag, Motion for the panel |
@@ -445,7 +445,7 @@ Left: orders that need someone, worst first: late, not started on time, on hold,
 
 By keyboard: arrows move in the list, Enter opens, and the drag button of an order starts a move that the arrows and Enter finish. The time marker moves with the arrow keys.
 
-An order that someone takes care of says who (see 8.8). Later: warehouse status with Phase 4b.
+An order that someone takes care of says who (see 8.8). Later: a warning here when goods of today are not in the warehouse yet; the Warehouse page already shows it.
 
 ### 8.5 The live map as built (Phase 3)
 Real streets of Dubai, light and dark, with every vehicle where it was a few seconds ago, every order at its area in the color of its stage, and the waiting orders beside it.
@@ -490,10 +490,12 @@ Mohammed asked for the main page's idea on every page, each in its own way. The 
 | Companies | A street with a district for every plan | A company is a tower with one lit window for each person; red when closed or ended; a building site where nobody is yet | Hover lights the tower and its slip; click opens |
 | People | A metro line with a station for every role | Everyone waits at their station | Hover or click someone and the train comes to their station |
 | Problems | A road with traffic lights | Red over what is new, amber over everyone who has a problem in hand, green over what is solved; every problem is a van in its stage color | Hand a problem over and its van drives to the next light |
+| Warehouse | The depot without its roof, in 3D | Every pallet is a package with its count and order number; trucks at the gates hold what comes and goes | Drag packages between trucks, docks and shelves; the forklift carries them |
 | One order | The road to the customer | The van stands as far along as the order is, a barrier when it is on hold, light in the window when delivered | Click the van to see the drive again |
 
-- **The big sentence on the main page:** "From first light to last delivery." (Arabic: "من أول ضوء إلى آخر توصيلة.") stands in the sky behind the towers. As the van drives, the night goes through it letter by letter (word by word in Arabic): blue by day, moonlight and lamp yellow by night. It is hidden on screens lower than 680 px, where the sign needs the room. The balloon and the plane keep clear of it.
-- Drawn with SVG and CSS; only the main page uses Three.js, and MapLibre draws the map. Parts used on several pages are in `web/scene/`, the colors in `web/tokens.css`.
+- **The big sentence on the main page:** "From first light to last delivery." (Arabic: "من أول ضوء إلى آخر توصيلة.") is a real sign in the 3D city (`web/city-sign.ts`): sheet-metal letters with bulbs on a steel frame that stands between the towers, above the blue sign-in sign. The first line is the blue of the arrows, the second the yellow of the cab. As the van drives into the night, the light runs through the letters in reading direction. It is hidden on low screens, where the blue sign needs the room; without WebGL it is plain text.
+- **The city goes all the way around:** drag or scroll to go around it, double click to come back to the front. Behind the depot are thirteen more rows of streets with warehouses, parks, pitches, mosques, car parks and two more groups of towers (`web/city-districts.ts`), a promenade along the highway, parcel drones and a helicopter. 230 cars and 56 vans are always on the road, at a calm speed.
+- Drawn with SVG and CSS; Three.js is on the main page, the load planner and the warehouse, and MapLibre draws the map. Parts used on several pages are in `web/scene/`, the colors in `web/tokens.css`.
 - What a drawing offers is always also in the list, table or slider under it, for keyboard and screen reader.
 - With reduced motion, everything stands where it belongs at once.
 - Building heights come from Overture Maps (release of 16 December 2026). About one Dubai building in 18 has a height there, so some towers are missing, and the Burj Khalifa is shown too low.
@@ -574,6 +576,55 @@ Everything can be undone, and works with the keyboard. A move that breaks the ve
 
 **Limits for now:** locks are only for the person planning and are gone after a reload. The search orders the stops of one driver; it does not spread orders over all drivers.
 
+### 8.12 Load planner as built (Phase 4, step 4)
+
+For the Company Admin, Operations Manager, Dispatcher and Warehouse Manager, at `/load`. It answers one question: what goes where in the vehicle, so that every stop finds its goods at the door?
+
+**Place in the city:** the depot's loading dock, in 3D (Three.js). The near walls of the vehicle are left out, so everyone can look in. Every stop has a color and a number, the same in the picture and in the list.
+
+| Do this | What happens |
+|---|---|
+| Click a vehicle | It stands at the dock with everything it carries that day |
+| Hover a piece, or a stop in the list | All pieces of that stop light up, the others fade |
+| Click a piece, or its number in the list | It is chosen: turn it, take it out or put it in |
+| Double click a piece, or press R | It turns a quarter, and moves over if it has to |
+| Drag a piece | It moves to where it fits, also on top of others. Dragged out of the door, it stands on the dock |
+| Arrow keys, Delete | The chosen piece moves to the next free place, or comes out |
+| Drag beside the vehicle, scroll | Look around it, closer or further away |
+| "Show how to load it", or the slider | The pieces go in one by one, in the order people carry them |
+| "Pack again", Undo | The computer packs it, or the last change is taken back |
+
+- **How it packs:** the last stop first, as near to the cab as it can; heavy pieces first and never on much lighter ones; a piece needs support under at least 70% of itself; nothing of a later stop may stand in the way of an earlier one. If someone moves a piece so that it does, the list says so. This is a simple method, not a perfect one: it does not try every order, and it does not check the weight on each axle.
+- **Sizes:** an order can have the number of pieces and the size of one; a vehicle can have its size inside. Both are optional. Without them the app guesses from the goods and the weight, and says that it guessed.
+- **Saved:** nothing is saved until someone moves a piece. From then on the load stays as they left it, and new orders wait on the dock.
+- **Decisions by Claude, easy to change:** the four roles above can all change a load; drivers do not see it yet.
+
+### 8.13 Warehouse as built (Phase 4b)
+
+For the Warehouse Manager (their first page), Company Admin and Operations Manager, at `/warehouse`. It answers: what is coming, where is it, and is everything ready that leaves today?
+
+**Place in the city:** the depot without its roof, in 3D (Three.js, `web/warehouse/hall.ts`). Goods arrive on the yellow truck on the left, stand on racks A to F, and leave on the white one on the right. The number of cartons on a pallet follows the count, a yellow label carries the order number, the clock on the wall shows the time of the page, and the tabs above are the company's warehouses, filled as high as their shelves are.
+
+**The way of a package:** on its way, incoming dock, shelf, outgoing dock, in the vehicle, left the building. A package is goods that stay together (a pallet, a crate) with a count. It belongs to an order, or it is stock.
+
+| Do this | What happens |
+|---|---|
+| Drag a package | Free places turn green; it snaps to a shelf, a dock or a vehicle. Undo takes it back |
+| Drag it onto the tab of another warehouse | It goes there: that warehouse expects it, with the usual driving time |
+| Double click a package, or press its button in a list | One step on: receive, store on the first free shelf, bring to the dock, load. The forklift carries it along the aisles |
+| Hover a package or its row | It lights up in the other one |
+| Click a package or its row | Its panel: count, name, expected time, order, places to move to, and its history |
+| "Take some for an order" in the panel | That many pieces go from the stock to the outgoing dock for the order |
+| Click an order under "Going out today" | The order opens. If its goods are not registered, a button enters them |
+| Drag beside the building, scroll | Look around it, closer to what is under the mouse. Double click for the whole hall |
+| "Expect a package", "Add warehouse", "Change warehouse" | A form. A warehouse has 1 to 6 racks with 12 shelves each |
+
+- **Rules** (`shared/warehouse.ts`, checked by the API as well): one package on a shelf; only goods on the outgoing dock can be loaded, and only for an order that has a driver; if a colleague moved or counted it a moment before, the second person is told. The database keeps companies apart (`009-warehouse.sql`).
+- **With the driver:** when an order goes on the road, its goods in the building leave with it. When the trip fails, they show under "Coming in" as "Coming back" until someone receives them.
+- **Counting to zero** takes a package off its shelf. Its history stays.
+- **Decisions by Claude, easy to change:** who may enter (the dispatcher does not see this page); only the Company Admin and Operations Manager add or change warehouses; an order can be loaded while some of its goods are missing, the page shows it but does not stop it; double click sends a package one step on instead of editing its count, as the first plan said, because that is done far more often.
+- **Not in it:** barcode scanning, weight limits of a shelf, minimum stock with reorder warnings, and expiry dates.
+
 ---
 
 ## 9. Performance budgets
@@ -648,8 +699,8 @@ Everything can be undone, and works with the keyboard. A move that breaks the ve
 | **1 Foundation** (done) | Docker setup, design tokens, dispatch board in light and dark with demo data | `docker compose up --watch` works on Mohammed's PC; visual direction approved |
 | **2 Core data** | **Step 1 (done):** languages, database, companies, sign-in, the seven roles, company and people lists. **Step 2 (done):** orders list and detail for every role that needs them | Each role can sign in and sees only what it should; an order can be created, edited and found |
 | **3 Dispatch** | **Step 1 (done):** dispatch board on saved orders, and Today as the Operations Manager's first screen. **Step 2 (done):** live map and simulated vehicles. **Step 3 (done):** problems | An order can be dragged to a driver and followed on the map |
-| **4 Planning** | **Step 1 (done):** driver phone view with GPS and proof of delivery. **Step 2 (done):** fleet and drivers. **Step 3 (done):** route planner on real road times. **Step 4:** 3D load planner | A route is optimized, a truck is loaded, and a driver completes a delivery |
-| **4b Warehouse** | Incoming and outgoing shipments, packages, inventory, transfers | A package is received, stored, moved and sent out |
+| **4 Planning** | **Step 1 (done):** driver phone view with GPS and proof of delivery. **Step 2 (done):** fleet and drivers. **Step 3 (done):** route planner on real road times. **Step 4 (done):** 3D load planner | A route is optimized, a truck is loaded, and a driver completes a delivery |
+| **4b Warehouse (done)** | Incoming and outgoing shipments, packages, inventory, transfers | A package is received, stored, moved and sent out |
 | **5 Customers and public site** | Customer area, notifications, P1 to P6 and tracking | A customer can request and track a real order |
 | **6 Finish** | Reports, finances, subscriptions and global analytics, settings, performance, accessibility and slop checks, production setup | All budgets and checklists pass |
 | **Later** | Card payment of subscriptions, dedicated GPS devices | Agreed separately |
