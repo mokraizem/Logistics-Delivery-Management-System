@@ -5,6 +5,7 @@ import type { SavedOrder, Stage } from '../../shared/orders.ts';
 import type { Address } from '../../shared/shipments.ts';
 import { useText } from '../lang.tsx';
 import { Skyline, useWheels, Van } from '../scene/Scene.tsx';
+import scene from '../scene/scene.module.css';
 import css from './shipments.module.css';
 
 const PLOT = 156; // the ground of one house, in pixels
@@ -56,7 +57,7 @@ export function Street({ houses, orders, onRequest, children, ...on }: Props) {
       <div className={css.scroll}>
         <div className={css.road} style={{ minWidth: YARD + PLOT * Math.max(houses.length, 1) }}>
           <svg
-            className={css.depot}
+            className={`${scene.parts} ${css.depot}`}
             width="118"
             height="70"
             viewBox="0 0 118 70"
@@ -187,7 +188,13 @@ function Coming({
 /** Three houses of the same street: a villa, a corner house with a shop, and a low one with a wind tower. */
 function House({ kind }: { kind: number }) {
   return (
-    <svg className={css.house} width="112" height="84" viewBox="0 0 112 84" aria-hidden="true">
+    <svg
+      className={`${scene.parts} ${css.house}`}
+      width="112"
+      height="84"
+      viewBox="0 0 112 84"
+      aria-hidden="true"
+    >
       {kind === 0 && (
         <>
           <path data-part="wall" d="M10 34h92v50H10z" />

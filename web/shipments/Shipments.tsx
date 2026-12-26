@@ -169,7 +169,7 @@ function Page({ data }: { data: State }) {
             </section>
             {tracked && track && (
               <Suspense>
-                <Track key={tracked.id} live={track} order={tracked} />
+                <Track key={tracked.id} live={track} town={tracked.town} />
               </Suspense>
             )}
             <section>

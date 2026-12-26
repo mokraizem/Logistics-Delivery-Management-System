@@ -52,9 +52,11 @@ async function news(tx: Tx, me: { id: string; name: string }): Promise<News[]> {
 
 /**
  * Where the vehicles are that drive to these orders right now. Customers cannot read positions or the
- * orders of others, so this looks for them, and tells only about the trip to their own door.
+ * orders of others, so this looks for them, and tells only about the trip to these doors.
  */
-async function liveFor(mine: SavedOrder[]): Promise<Live[]> {
+export async function liveFor(
+  mine: Pick<SavedOrder, 'id' | 'stage' | 'day' | 'driverId'>[],
+): Promise<Live[]> {
   const coming = mine.filter((o) => o.stage === 'moving' && o.day === today());
   const drivers = [...new Set(coming.flatMap((o) => o.driverId ?? []))];
   if (!drivers.length) return [];

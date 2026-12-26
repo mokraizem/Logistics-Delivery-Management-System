@@ -1,12 +1,15 @@
 # Routes
 
 Every address of the app and where it leads. The app runs at `http://localhost:5173`.
-A page that your role may not open sends you to your own first page.
+A page that your role may not open sends you to your own first page. `/track` and `/tour` are open to everyone.
 
 ## Pages
 
 ```
 "/"             ->  "Sign in" for every role. Once signed in: the first page of your role
+"/track"        ->  "Track a delivery": for anyone, without an account
+"/track/7F3A-92C1-B04E" ->  "One delivery": where it is now (the code is on the page of the order)
+"/tour"         ->  "A delivery's day": the story of one delivery, and how long a drive takes
 "/companies"    ->  "Companies": registered companies, their plan and end date
 "/people"       ->  "People": employees and their roles
 "/today"        ->  "Today": what needs someone now, for the Operations Manager
@@ -40,12 +43,13 @@ The first page in each line is where that role lands after signing in.
 
 ## API
 
-The pages talk to these. They answer only to someone who is signed in, except sign-in and health.
+The pages talk to these. They answer only to someone who is signed in, except sign-in, health and tracking.
 
 ```
 GET    "/api/health"                  ->  "Is the server running?"
 POST   "/api/auth/sign-in/email"      ->  "Sign in"
 POST   "/api/auth/sign-out"           ->  "Sign out"
+GET    "/api/track/:code"             ->  "Where a delivery is, without names or addresses"
 GET    "/api/me"                      ->  "Who am I, and what is my role?"
 
 GET    "/api/companies"               ->  "List the companies"

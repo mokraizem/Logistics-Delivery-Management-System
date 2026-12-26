@@ -1,0 +1,945 @@
+/* The pages that anyone can open. The page itself scrolls here, not a part of it. */
+.page {
+  min-height: 100%;
+  background: var(--ground);
+}
+
+.top.top {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+.page h1 {
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+/* ---- One field, one button ---- */
+
+.code {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) auto;
+  align-items: end;
+  gap: var(--s1) var(--s3);
+}
+
+.code label {
+  display: grid;
+  gap: var(--s1);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.code input {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--s4);
+  border: 1px solid color-mix(in srgb, var(--ink) 40%, transparent);
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.code input::placeholder {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.code button {
+  height: 44px;
+  padding: 0 var(--s6);
+  border: 0;
+  border-radius: 22px;
+  background: var(--action);
+  color: var(--on-action);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.code button:hover {
+  background: color-mix(in srgb, var(--action), var(--ink) 18%);
+}
+
+.code [role="alert"] {
+  grid-column: 1 / -1;
+  min-height: 22px;
+  color: var(--problem);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* ---- Tracking: the answer in the sky, the way to the door under it ---- */
+
+.track {
+  background: linear-gradient(
+    var(--sky-high),
+    var(--sky-low) calc(190px + max(380px, 48svh) - 80px),
+    transparent 0
+  );
+}
+
+.answer {
+  position: relative;
+  z-index: 1;
+  min-height: 190px;
+  padding: 48px clamp(24px, 6vw, 96px) 0;
+}
+
+.answer h1 {
+  max-width: 16em;
+  color: light-dark(#14377a, #ffdc97);
+  font-size: clamp(36px, 5.4vw, 64px);
+  line-height: 1.06;
+}
+
+.answer p {
+  max-width: 60ch;
+  margin-top: var(--s3);
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.journey {
+  position: relative;
+  isolation: isolate;
+  height: max(380px, 48svh);
+  overflow-x: clip;
+  background: linear-gradient(
+    transparent calc(100% - 90px),
+    var(--sand) 0,
+    var(--sand) calc(100% - 76px),
+    var(--asphalt) 0
+  );
+}
+
+.journey::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 20px;
+  z-index: -1;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #fff 0 34px, transparent 0 62px);
+}
+
+.disc {
+  position: absolute;
+  z-index: -3;
+  top: 0;
+  right: 24%;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 80px 24px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+
+.far {
+  position: absolute;
+  z-index: -2;
+  left: 0;
+  bottom: 88px;
+  scale: 1 1.5;
+  transform-origin: 0 100%;
+}
+
+.depot,
+.home {
+  position: absolute;
+  z-index: -1;
+  bottom: 80px;
+  width: 300px;
+}
+
+.depot {
+  left: -40px;
+}
+
+.home {
+  right: -8px;
+}
+
+.lane {
+  position: absolute;
+  inset: 0 150px 0 130px;
+}
+
+.lane ol {
+  position: absolute;
+  inset: 0 46px 76px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A road sign on its post. */
+.lane li {
+  position: absolute;
+  bottom: 0;
+  width: 4px;
+  height: 118px;
+  margin-left: -2px;
+  background: light-dark(#7d8b97, #8d9ab0);
+}
+
+.lane li:is(:first-child, :last-child) {
+  height: 226px;
+}
+
+.lane li button {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  min-width: 108px;
+  padding: var(--s2) var(--s3);
+  border: 2px solid light-dark(#1c1d1f, #f1f1f2);
+  border-radius: 12px;
+  background: var(--paper);
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+.lane li button b {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 650;
+}
+
+.lane li button:disabled {
+  border-style: dashed;
+  background: var(--ground);
+  color: var(--ink-2);
+}
+
+.lane li button:not(:disabled):hover,
+.lane li button[aria-pressed="true"] {
+  background: #1c4fa8;
+  color: #fff;
+}
+
+.rider {
+  position: absolute;
+  left: 0;
+  bottom: 22px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.rider:active {
+  cursor: grabbing;
+}
+
+.journey[data-held] .rider {
+  --van: var(--copy-pink);
+}
+
+.below {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s4) var(--s8);
+  padding: var(--s8) clamp(24px, 6vw, 96px);
+}
+
+.below > p {
+  display: grid;
+  padding-bottom: 34px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* The map is made for the pages behind the sign-in; here it brings only its own controls. */
+.page fieldset button {
+  height: 32px;
+  min-width: 32px;
+  padding: 0 var(--s3);
+  border: 0;
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  font-weight: 600;
+}
+
+.page fieldset button:hover {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.track > section div button {
+  padding: 0;
+  border: 0;
+  background: none;
+  filter: drop-shadow(0 1px 3px rgb(0 0 0 / 0.5));
+}
+
+.track > section {
+  height: 420px;
+  margin: 0 clamp(24px, 6vw, 96px) 64px;
+}
+
+/* ---- A delivery's day: the page scrolls, the picture stays and the road goes by ---- */
+
+.day {
+  --ground-line: 176px;
+  position: relative;
+}
+
+.stage {
+  position: sticky;
+  top: 56px;
+  isolation: isolate;
+  height: calc(100svh - 56px);
+  overflow: hidden;
+  color-scheme: light;
+}
+
+.stage [data-night] {
+  color-scheme: dark;
+}
+
+.sky,
+.sky > div {
+  position: absolute;
+  inset: 0;
+}
+
+.sky {
+  z-index: -3;
+  background: linear-gradient(#7fb6df, #b9d7e8 50%, #e2ecf0 78%);
+}
+
+.sky > [data-sky="dawn"] {
+  background: linear-gradient(#8fa9cf, #e6b7ac 44%, #ffd3a1 78%);
+}
+
+.sky > [data-sky="dusk"] {
+  background: linear-gradient(#41639b, #b98aa0 40%, #f0a083 62%, #f6b880 78%);
+}
+
+.sky > [data-sky="night"] {
+  background:
+    radial-gradient(circle, #dfe8ff 0 1px, transparent 1.5px) 0 0 / 173px 131px,
+    radial-gradient(circle, #dfe8ff 0 1px, transparent 1.5px) 61px 47px / 229px 187px,
+    radial-gradient(circle, #dfe8ff 0 1.5px, transparent 2px) 120px 90px / 397px 311px,
+    linear-gradient(#0a1122, #16233f 50%, #2c3c58 78%);
+}
+
+.sky > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: #fff3c4;
+  box-shadow:
+    0 0 0 14px rgb(255 243 196 / 0.28),
+    0 0 90px 30px rgb(255 236 170 / 0.5);
+}
+
+.sky > [data-sky="moon"] {
+  visibility: hidden;
+  opacity: 0;
+  width: 72px;
+  height: 72px;
+  background:
+    radial-gradient(circle at 34% 38%, #cdd6e8 0 12%, transparent 13%),
+    radial-gradient(circle at 66% 62%, #cdd6e8 0 9%, transparent 10%), #eef2fb;
+  box-shadow: 0 0 40px rgb(200 218 255 / 0.45);
+}
+
+.distance {
+  position: absolute;
+  z-index: -2;
+  left: 0;
+  bottom: calc(var(--ground-line) - 2px);
+  width: 200%;
+  height: 72px;
+  scale: 1.7;
+  transform-origin: 0 100%;
+}
+
+.clouds {
+  position: absolute;
+  z-index: -2;
+  top: 0;
+  left: 0;
+  width: 2600px;
+  height: 360px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 17;
+  stroke-linecap: round;
+  opacity: 0.55;
+}
+
+/* The next street, closer and faster. It is another part of the town than the one behind it. */
+.distance[data-near] {
+  left: -640px;
+  width: 340%;
+  scale: 2.5;
+  filter: brightness(0.94);
+}
+
+.distance > div {
+  position: absolute;
+  inset: 0;
+}
+
+.asphalt,
+.asphalt > div {
+  background: linear-gradient(var(--sand) 14px, var(--asphalt) 0);
+}
+
+.asphalt {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: var(--ground-line);
+}
+
+.asphalt > div {
+  height: 100%;
+}
+
+.world {
+  position: absolute;
+  inset: 0;
+}
+
+/* The middle of the road goes by with everything else. */
+.world::after {
+  content: "";
+  position: absolute;
+  bottom: 108px;
+  left: 0;
+  width: 600%;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #fff 0 44px, transparent 0 84px);
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.layer > div {
+  position: absolute;
+  bottom: calc(var(--ground-line) - 10px);
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  padding-right: 5vw;
+}
+
+.layer svg {
+  width: min(620px, 50vw, 78svh);
+  overflow: visible;
+}
+
+.stage text,
+.pictures text {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+/* A lamp at the side of the road. */
+.layer > i {
+  position: absolute;
+  z-index: -1;
+  bottom: calc(var(--ground-line) - 12px);
+  width: 4px;
+  height: 200px;
+  background: light-dark(#8d959d, #59647a);
+}
+
+.layer > i::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    light-dark(#8d959d, #59647a) 60%,
+    light-dark(#d5dde3, #ffe2a0) 0
+  );
+}
+
+.title {
+  position: absolute;
+  top: 9svh;
+  left: clamp(24px, 8vw, 140px);
+  width: min(900px, 86vw);
+  color: #12306b;
+}
+
+.title h1 {
+  font-size: clamp(42px, 8vw, 112px);
+  line-height: 1;
+  font-weight: 800;
+}
+
+.title h1 span {
+  display: block;
+}
+
+.title p {
+  max-width: 34em;
+  margin-top: var(--s5);
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.stop {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  pointer-events: none;
+}
+
+.stop > * {
+  pointer-events: auto;
+}
+
+/* The motorway sign of the main page, over the road. */
+.sign {
+  --radius: 28px;
+  position: relative;
+  width: min(420px, 86vw);
+  padding: 30px 32px 32px;
+  border-radius: var(--radius);
+  background: #1c4fa8;
+  color: #fff;
+}
+
+.stop .sign {
+  position: absolute;
+  top: 6svh;
+  left: clamp(16px, 5vw, 96px);
+}
+
+.sign::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border: 3px solid #fff;
+  border-radius: calc(var(--radius) - 8px);
+  pointer-events: none;
+}
+
+.sign time {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 650;
+  color: #f6e27a;
+}
+
+.sign h2 {
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 700;
+  text-wrap: balance;
+}
+
+.sign p {
+  margin-top: var(--s3);
+  font-size: 17px;
+  line-height: 25px;
+}
+
+/* Over the building: pointing at it tells whose work this is. */
+.stop > button {
+  position: absolute;
+  right: 5vw;
+  bottom: var(--ground-line);
+  width: min(620px, 50vw, 78svh);
+  aspect-ratio: 520 / 330;
+  border: 0;
+  border-radius: 20px;
+  background: none;
+}
+
+.stop > button:active {
+  scale: 1;
+}
+
+.stop > button:focus-visible {
+  outline: 3px solid #f6e27a;
+}
+
+.stop > button span {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  padding: var(--s2) var(--s4);
+  border-radius: 12px;
+  background: #1c1d1f;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  translate: -50% 8px;
+  opacity: 0;
+  transition:
+    opacity 120ms,
+    translate 120ms;
+}
+
+.stop > button:is(:hover, :focus-visible) span {
+  translate: -50% 0;
+  opacity: 1;
+}
+
+.van {
+  position: absolute;
+  bottom: 104px;
+  left: max(24px, 20vw);
+}
+
+.van > div {
+  position: absolute;
+  inset: 0;
+}
+
+.carton {
+  position: absolute;
+  opacity: 0;
+  visibility: hidden;
+  bottom: calc(var(--ground-line) - 32px);
+  left: 0;
+  width: 40px;
+}
+
+.carton path {
+  fill: #d9ab6c;
+}
+
+.carton path + path {
+  fill: #b98a4c;
+}
+
+.control {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--s6);
+  height: 96px;
+  padding: var(--s3) clamp(16px, 5vw, 96px) 0;
+  background: #1c1d1f;
+  color: #fff;
+}
+
+.control output {
+  min-width: 82px;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 700;
+}
+
+.control > div {
+  position: relative;
+}
+
+.control input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(#fff 0 0) 0 50% / 100% 2px no-repeat;
+  cursor: grab;
+}
+
+.control input:active {
+  cursor: grabbing;
+}
+
+/* The same carton that travels through the picture. */
+.control input::-webkit-slider-thumb {
+  appearance: none;
+  width: 34px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background:
+    linear-gradient(#b98a4c, #b98a4c) 50% 0 / 7px 14px no-repeat,
+    linear-gradient(#b98a4c 8px, #d9ab6c 0);
+}
+
+.control input::-moz-range-thumb {
+  width: 34px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background:
+    linear-gradient(#b98a4c, #b98a4c) 50% 0 / 7px 14px no-repeat,
+    linear-gradient(#b98a4c 8px, #d9ab6c 0);
+}
+
+.control :focus-visible {
+  outline: 3px solid #f6e27a;
+}
+
+/* The handle's middle travels 17 pixels less on both sides. */
+.control ol {
+  position: absolute;
+  inset: 38px 17px auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.control li {
+  position: absolute;
+  translate: -50% 0;
+}
+
+.control li button {
+  display: block;
+  height: 32px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  white-space: nowrap;
+}
+
+.control li button time {
+  display: none;
+}
+
+.control li button:hover,
+.control li button[aria-current] {
+  background: #f6e27a;
+  color: #1c1d1f;
+}
+
+.pictures {
+  display: grid;
+  gap: 64px;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 64px var(--s6);
+}
+
+.pictures h1 {
+  font-size: clamp(40px, 7vw, 72px);
+  line-height: 1.04;
+}
+
+.pictures section {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  align-items: end;
+  gap: var(--s8);
+}
+
+/* ---- Where, and how long ---- */
+
+.coverage {
+  min-height: 760px;
+  padding: 96px clamp(16px, 5vw, 96px) 0;
+}
+
+.coverage h2,
+.ask h2 {
+  max-width: 22em;
+  font-size: clamp(28px, 4vw, 48px);
+  line-height: 1.25;
+  font-weight: 700;
+}
+
+.coverage select {
+  field-sizing: content;
+  max-width: 100%;
+  padding: 0 var(--s2);
+  border: 0;
+  border-bottom: 3px solid var(--action);
+  border-radius: 8px 8px 0 0;
+  background: none;
+  color: var(--action);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.coverage select:hover {
+  background: var(--surface);
+}
+
+.coverage option {
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.coverage p {
+  max-width: 60ch;
+  margin: var(--s3) 0 var(--s8);
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.map {
+  height: min(600px, 74svh);
+  border-radius: 28px;
+}
+
+.area {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  height: 28px;
+  padding: 0 var(--s2);
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  font-weight: 600;
+  line-height: 28px;
+  white-space: nowrap;
+}
+
+.area:is(:hover, :focus-visible, [data-over]) {
+  background: var(--action);
+  color: var(--on-action);
+}
+
+.area small {
+  position: absolute;
+  top: calc(100% + 2px);
+  padding: 0 var(--s2);
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--ground);
+  font-size: 13px;
+  line-height: 24px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.area:is(:hover, :focus-visible, [data-over]) small {
+  opacity: 1;
+}
+
+.end {
+  translate: 0 -30px;
+  cursor: grab;
+  filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.4));
+}
+
+.end:active {
+  cursor: grabbing;
+}
+
+.end > svg path[d^="M19"] {
+  fill: #f6e27a;
+}
+
+.end > svg path[d^="M15"] {
+  fill: #1c4fa8;
+}
+
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--s8);
+  padding: 96px clamp(16px, 5vw, 96px) 72px;
+}
+
+@media (max-width: 700px) {
+  .day {
+    --ground-line: 176px;
+  }
+
+  .layer svg,
+  .stop > button {
+    width: min(82vw, 46svh);
+  }
+
+  .stop .sign {
+    top: 2svh;
+    padding: 22px 26px 24px;
+  }
+
+  .sign h2 {
+    font-size: 24px;
+    line-height: 28px;
+  }
+
+  .sign p {
+    font-size: 15px;
+    line-height: 21px;
+  }
+
+  .control {
+    gap: var(--s4);
+  }
+
+  .control output {
+    min-width: 58px;
+    font-size: 22px;
+  }
+
+  .control li button span {
+    display: none;
+  }
+
+  .control li button time {
+    display: block;
+    font-size: 11px;
+  }
+
+  .control li button {
+    padding: 0 3px;
+  }
+
+  .area {
+    height: 20px;
+    padding: 0 4px;
+    font-size: 11px;
+    line-height: 20px;
+  }
+
+  .depot,
+  .home {
+    width: 210px;
+  }
+
+  .depot {
+    left: -100px;
+  }
+
+  .home {
+    right: -80px;
+  }
+
+  .lane {
+    inset-inline: 16px;
+  }
+
+  .lane li button {
+    min-width: 0;
+    padding: var(--s1) 6px;
+  }
+
+  .lane li button b {
+    font-size: 13px;
+  }
+
+  .lane li:nth-child(even) {
+    height: 72px;
+  }
+}

@@ -58,6 +58,8 @@ export type SavedOrder = OrderDetails & {
   /** Planned arrival, in minutes after midnight. */
   start: number | null;
   hold: string | null;
+  /** For the page where anyone with it can follow the delivery. */
+  code: string;
 };
 /** Everything the board and Today show about one day. */
 export type BoardDay = {

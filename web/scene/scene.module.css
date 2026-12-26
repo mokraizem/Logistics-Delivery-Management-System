@@ -120,3 +120,83 @@
 .skyline [data-part="beacon"] {
   fill: light-dark(#c9564b, #ff6a5c);
 }
+
+/* Buildings close to the road, wherever they stand. */
+.parts [data-part="wall"] {
+  fill: light-dark(#f1ece1, #5a6680);
+}
+
+.parts [data-part="shade"] {
+  fill: rgb(20 40 66 / 0.14);
+}
+
+.parts [data-part="roof"] {
+  fill: light-dark(#c98a62, #7b4e3a);
+}
+
+.parts [data-part="band"] {
+  fill: #1c4fa8;
+}
+
+.parts [data-part="gate"] {
+  fill: light-dark(#8d959d, #3a4150);
+}
+
+.parts [data-part="glass"] {
+  fill: light-dark(#8fb2c8, #ffd48a);
+}
+
+.parts [data-part="door"] {
+  fill: light-dark(#4f6a5c, #2a374b);
+}
+
+.parts [data-part="awning"] {
+  fill: light-dark(#f0c23a, #b98f2b);
+}
+
+.parts [data-part="trim"] {
+  fill: light-dark(#9fa9b0, #aab4c2);
+}
+
+.parts [data-part="line"] {
+  fill: none;
+  stroke: rgb(20 40 66 / 0.26);
+}
+
+.parts [data-part="green"] {
+  fill: light-dark(#5d8c56, #3a5a4a);
+}
+
+.parts [data-part="white"] {
+  fill: light-dark(#fff, #c9d2e2);
+}
+
+.parts [data-part="yellow"] {
+  fill: light-dark(#f6e27a, #c9ae3f);
+}
+
+.parts [data-part="pink"] {
+  fill: light-dark(#f3bfcb, #b77f8f);
+}
+
+.parts [data-part="blue"] {
+  fill: light-dark(#bfd9ee, #6f94b4);
+}
+
+.parts [data-part="skin"] {
+  fill: light-dark(#b98360, #8a6249);
+}
+
+.parts [data-part="dark"] {
+  fill: light-dark(#33404d, #131a28);
+}
+
+.parts [data-part="lamp"] {
+  fill: light-dark(#d5dde3, #ffe2a0);
+}
+
+.parts [data-part="wire"] {
+  fill: none;
+  stroke: light-dark(#7d8b97, #8d9ab0);
+  stroke-width: 3;
+}

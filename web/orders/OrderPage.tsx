@@ -14,6 +14,7 @@ import {
   type Team,
 } from '../../shared/orders.ts';
 import { PLACES } from '../../shared/places.ts';
+import { showCode } from '../../shared/tracking.ts';
 import { api, problemOf, queries, useMe } from '../api.ts';
 import { clock } from '../board/plan.ts';
 import { Mark } from '../board/Slip.tsx';
@@ -132,6 +133,12 @@ export function OrderPage({ id, team, draft, onOpen }: Props) {
                 {t.planned(o.start)}
               </>
             )}
+          </dd>
+          <dt>{t.tracking}</dt>
+          <dd>
+            <Link to="/track/$code" params={{ code: showCode(o.code) }} target="_blank">
+              {showCode(o.code)}
+            </Link>
           </dd>
         </dl>
         {o.hold && <p className={css.why}>{text.hold(o.hold)}</p>}

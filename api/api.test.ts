@@ -5,9 +5,10 @@ import pg from 'pg';
 import { today } from '../shared/api.ts';
 import type { Fleet, Vehicle } from '../shared/fleet.ts';
 import type { Load } from '../shared/load.ts';
-import type { BoardDay, MyDay, Positions } from '../shared/orders.ts';
+import type { BoardDay, MyDay, OrderList, Positions } from '../shared/orders.ts';
 import { road } from '../shared/roads.ts';
 import type { Shipments } from '../shared/shipments.ts';
+import type { Tracking } from '../shared/tracking.ts';
 import type { ParcelEvent, Spot, Stock } from '../shared/warehouse.ts';
 import { orders } from '../web/board/demo.ts';
 import { trip } from '../web/board/plan.ts';
@@ -725,4 +726,36 @@ test('a customer keeps addresses, hears what happens, and sees only the van that
   assert.equal((await clinic.call('PUT', `/api/addresses/${id}`, moved)).status, 200);
   assert.equal((await mine()).addresses.find((a) => a.id === id)?.address, 'Shop 5');
   assert.equal((await clinic.call('DELETE', `/api/addresses/${id}`)).status, 200);
+});
+
+test('anyone with the code can follow a delivery, and learns nothing else', async () => {
+  const staff = await signIn('dispatcher@quoz.test');
+  await drive();
+  const { orders } = (await staff.call('GET', '/api/orders?stage=moving')).body as OrderList;
+  const codes = orders.map((o) => o.code);
+  assert.ok(codes.length > 1 && new Set(codes).size === codes.length);
+  const track = async (code: string) => {
+    const { statusCode, body } = await server.inject(`/api/track/${code}`);
+    return { status: statusCode, body, seen: JSON.parse(body) as Tracking };
+  };
+  let live = 0;
+  for (const o of orders) {
+    const { status, body, seen } = await track(o.code.toLowerCase());
+    assert.equal(status, 200);
+    assert.deepEqual([seen.order, seen.town, seen.stage], [o.id, o.town, 'moving']);
+    assert.equal(seen.events[0]?.what, 'created');
+    for (const secret of [
+      o.customer,
+      o.phone,
+      o.address,
+      o.goods,
+      o.driver ?? '',
+      o.driverId ?? '',
+    ])
+      assert.ok(!body.includes(secret), secret);
+    if (seen.live) live += Number(seen.live.order === o.id);
+  }
+  assert.ok(live > 0);
+  assert.equal((await track(String(orders[0]?.id))).status, 404);
+  assert.equal((await track('000000000000')).status, 404);
 });

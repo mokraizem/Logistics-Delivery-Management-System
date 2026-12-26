@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
@@ -105,6 +106,7 @@ export const order = pgTable('order', {
   start: integer(),
   hold: text(),
   handlerId: text('handler_id'),
+  code: text().notNull().default(sql`upper(left(replace(gen_random_uuid()::text, '-', ''), 12))`),
   createdAt: at('created_at').notNull().defaultNow(),
 });
 

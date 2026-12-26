@@ -148,51 +148,6 @@
   opacity: 0.62;
 }
 
-.street [data-part="wall"] {
-  fill: light-dark(#f1ece1, #5a6680);
-}
-
-.street [data-part="shade"] {
-  fill: rgb(20 40 66 / 0.14);
-}
-
-.street [data-part="roof"] {
-  fill: light-dark(#c98a62, #7b4e3a);
-}
-
-.street [data-part="band"] {
-  fill: #1c4fa8;
-}
-
-.street [data-part="gate"] {
-  fill: light-dark(#8d959d, #3a4150);
-}
-
-.street [data-part="glass"] {
-  fill: light-dark(#8fb2c8, #ffd48a);
-}
-
-.street [data-part="door"] {
-  fill: light-dark(#4f6a5c, #2a374b);
-}
-
-.street [data-part="awning"] {
-  fill: light-dark(#f0c23a, #b98f2b);
-}
-
-.street [data-part="trim"] {
-  fill: light-dark(#9fa9b0, #aab4c2);
-}
-
-.street [data-part="line"] {
-  fill: none;
-  stroke: rgb(20 40 66 / 0.26);
-}
-
-.street [data-part="green"] {
-  fill: light-dark(#5d8c56, #3a5a4a);
-}
-
 .page.page :is(.van, .fresh) {
   position: absolute;
   bottom: 14px;

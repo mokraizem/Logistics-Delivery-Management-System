@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Plan, Problem, Role } from '../shared/api.ts';
 import type { Size } from '../shared/load.ts';
 import { REASONS, type Reason, type Stage } from '../shared/orders.ts';
@@ -547,6 +548,81 @@ const en = {
     to: (town: string) => `Delivery to ${town}`,
   },
 
+  site: {
+    // The name of the product stands only here and in the Arabic text below.
+    name: 'Logistics',
+    track: 'Track a delivery',
+    tour: "A delivery's day",
+    signIn: 'Sign in',
+    code: 'Tracking code',
+    find: 'Find it',
+    badCode: 'A code has 12 signs, 0 to 9 and A to F, such as 7F3A-92C1-B04E.',
+    missing: 'No delivery has this code',
+    looking: 'Looking for your delivery',
+    where: 'Where is my delivery?',
+    whereHelp: 'Type the code from the company that sends it. You do not need an account.',
+    from: (company: string) => `From ${company}`,
+    held: 'The company knows and is working on it.',
+    drive: 'Drive the van back to see an earlier step',
+    step: {
+      created: 'Ordered',
+      assigned: 'Driver found',
+      moving: 'On the road',
+      delivered: 'Delivered',
+    },
+    stepHelp: {
+      created: 'The company has the order, with its address and time.',
+      assigned: 'A driver has it on the list, with a planned time.',
+      moving: 'Now you see the van on the map, and the minutes it still needs.',
+      delivered: 'Handed over, with a signature or a photo.',
+    },
+    title: ['From first light', 'to last delivery.'],
+    titleHelp:
+      'Scroll, or drag the carton along the road below, and follow one delivery through its day.',
+    along: 'Time of the day',
+    stops: [
+      {
+        name: 'An order comes in',
+        says: 'A customer drags a van onto their address, or the office types it in. It is on the dispatch board at once.',
+      },
+      {
+        name: 'The warehouse gets it ready',
+        says: 'The goods are received, get a shelf, and stand at the dock before their van leaves.',
+      },
+      {
+        name: 'A driver gets the route',
+        says: 'The dispatcher drops the order on a driver. The stops go in the order with the least driving.',
+      },
+      {
+        name: 'Everyone sees it coming',
+        says: 'The office follows the van on the live map. The person who waits sees the minutes that are left.',
+      },
+      {
+        name: 'Handed over, with proof',
+        says: 'A signature or a photo at the door closes the order. The office knows before the van turns around.',
+      },
+    ],
+    again: 'Double click to see it again',
+    drives: (from: ReactNode, to: ReactNode, time: ReactNode) => [
+      'From ',
+      from,
+      ' to ',
+      to,
+      ' takes about ',
+      time,
+      '.',
+    ],
+    same: 'a few minutes',
+    minutes: (n: number) => `${n} minutes`,
+    start: 'Start',
+    end: 'Destination',
+    coverage:
+      'Drag the van or the house to another area, or press the name of one. The times are for the usual traffic by day.',
+    swap: 'Swap them',
+    all: 'All areas',
+    ask: 'Something on its way to you?',
+  },
+
   nav: {
     label: 'Main',
     today: 'Today',
@@ -625,6 +701,7 @@ const en = {
     fixed: (id: number, stage: string) => `Order ${id} is ${stage.toLowerCase()} and cannot move.`,
     label: (id: number) => `Order ${id}`,
     phone: 'Phone',
+    tracking: 'Tracking code',
     address: 'Address',
     area: 'Area',
     account: 'Customer account that can follow it',
@@ -1268,6 +1345,71 @@ const ar: Text = {
     to: (town) => `توصيل إلى ${town}`,
   },
 
+  site: {
+    name: 'Logistics',
+    track: 'تتبّع توصيلة',
+    tour: 'يوم توصيلة',
+    signIn: 'تسجيل الدخول',
+    code: 'رمز التتبّع',
+    find: 'ابحث',
+    badCode: 'الرمز من 12 خانة، من 0 إلى 9 ومن A إلى F، مثل \u20687F3A-92C1-B04E\u2069.',
+    missing: 'لا توجد توصيلة بهذا الرمز',
+    looking: 'نبحث عن توصيلتك',
+    where: 'أين توصيلتي؟',
+    whereHelp: 'اكتب الرمز الذي وصلك من الشركة المرسلة. لا تحتاج إلى حساب.',
+    from: (company) => `من ${q(company)}`,
+    held: 'الشركة على علم بذلك وتعمل على حله.',
+    drive: 'أعد الشاحنة إلى الخلف لترى خطوة سابقة',
+    step: {
+      created: 'تم الطلب',
+      assigned: 'وُجد سائق',
+      moving: 'في الطريق',
+      delivered: 'تم التسليم',
+    },
+    stepHelp: {
+      created: 'الطلب لدى الشركة، مع عنوانه وموعده.',
+      assigned: 'الطلب في قائمة سائق، وله موعد مخطط.',
+      moving: 'ترى الآن الشاحنة على الخريطة والدقائق المتبقية.',
+      delivered: 'سُلّم بتوقيع أو صورة.',
+    },
+    title: ['من أول ضوء', 'إلى آخر توصيلة.'],
+    titleHelp: 'مرّر الصفحة، أو اسحب الصندوق على الطريق في الأسفل، وتابع توصيلة واحدة طوال يومها.',
+    along: 'وقت اليوم',
+    stops: [
+      {
+        name: 'يصل طلب جديد',
+        says: 'يسحب العميل شاحنة إلى عنوانه، أو يكتبه المكتب. فيظهر فورًا على لوحة التوزيع.',
+      },
+      {
+        name: 'المستودع يجهّزه',
+        says: 'تُستلم البضاعة وتأخذ رفًا، ثم تقف عند الرصيف قبل أن تغادر شاحنتها.',
+      },
+      {
+        name: 'السائق يستلم المسار',
+        says: 'يضع منسّق التوزيع الطلب على سائق. وتُرتّب المحطات بأقل مسافة قيادة.',
+      },
+      {
+        name: 'الجميع يراه قادمًا',
+        says: 'يتابع المكتب الشاحنة على الخريطة المباشرة، ويرى من ينتظر الدقائق المتبقية.',
+      },
+      {
+        name: 'تسليم مع إثبات',
+        says: 'توقيع أو صورة عند الباب يُغلق الطلب. ويعرف المكتب قبل أن تستدير الشاحنة.',
+      },
+    ],
+    again: 'انقر مرتين لتراه من جديد',
+    drives: (from, to, time) => ['من ', from, ' إلى ', to, ' يستغرق الطريق نحو ', time, '.'],
+    same: 'بضع دقائق',
+    minutes: (n) => minutes(n),
+    start: 'البداية',
+    end: 'الوجهة',
+    coverage:
+      'اسحب الشاحنة أو البيت إلى منطقة أخرى، أو اضغط على اسم منطقة. الأوقات لحركة السير المعتادة نهارًا.',
+    swap: 'بدّل بينهما',
+    all: 'كل المناطق',
+    ask: 'هل هناك شيء في الطريق إليك؟',
+  },
+
   nav: {
     label: 'الرئيسية',
     today: 'اليوم',
@@ -1349,6 +1491,7 @@ const ar: Text = {
     fixed: (id, stage) => `لا يمكن نقل الطلب ${id} لأنه ${stage}.`,
     label: (id) => `الطلب ${id}`,
     phone: 'الهاتف',
+    tracking: 'رمز التتبّع',
     address: 'العنوان',
     area: 'المنطقة',
     account: 'حساب العميل الذي يمكنه متابعته',

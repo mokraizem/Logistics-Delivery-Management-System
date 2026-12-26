@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { isDark } from '../appearance.ts';
 import { type LonLat, makeChart } from './chart.ts';
 
 const darkness = matchMedia('(prefers-color-scheme: dark)');
@@ -18,12 +19,12 @@ export function useChart(
   onArea: (inside: (at: LonLat) => boolean) => void = () => {},
 ) {
   const [map, setMap] = useState<MapLibre | null>(null);
-  const [dark, setDark] = useState(darkness.matches);
+  const [dark, setDark] = useState(isDark);
   const area = useRef(onArea);
   area.current = onArea;
 
   useEffect(() => {
-    const change = () => setDark(darkness.matches);
+    const change = () => setDark(isDark());
     darkness.addEventListener('change', change);
     return () => darkness.removeEventListener('change', change);
   }, []);

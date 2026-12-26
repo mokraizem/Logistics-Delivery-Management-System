@@ -1,7 +1,6 @@
 import { animate } from 'animejs';
 import type { Marker } from 'maplibre-gl';
 import { useCallback, useEffect, useRef } from 'react';
-import type { SavedOrder } from '../../shared/orders.ts';
 import type { Live } from '../../shared/shipments.ts';
 import { useText } from '../lang.tsx';
 import { draw, type LonLat, spot } from '../map/chart.ts';
@@ -11,7 +10,7 @@ import { Van } from '../scene/Scene.tsx';
 import css from './shipments.module.css';
 
 /** The van and the road it still has ahead, on the streets of Dubai. */
-export function Track({ live, order }: { live: Live; order: SavedOrder }) {
+export function Track({ live, town }: { live: Live; town: string }) {
   const text = useText();
   const t = text.shipments;
   const box = useRef<HTMLDivElement>(null);
@@ -21,7 +20,7 @@ export function Track({ live, order }: { live: Live; order: SavedOrder }) {
     pin.current = it;
   }, []);
   const { lon, lat } = live;
-  const home = spot(order.town);
+  const home = spot(town);
 
   function show() {
     const all: LonLat[] = [[lon, lat], home, ...live.ahead];
@@ -60,7 +59,7 @@ export function Track({ live, order }: { live: Live; order: SavedOrder }) {
         <>
           <Pin map={map} at={home}>
             <div className={mapCss.town} data-depot>
-              <span>{text.place(order.town)}</span>
+              <span>{text.place(town)}</span>
             </div>
           </Pin>
           <Pin map={map} at={[lon, lat]} front keep={keep}>

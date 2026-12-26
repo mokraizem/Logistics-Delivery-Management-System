@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Next:** Phase 5, step 2, the public site and public tracking.
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Next:** Phase 6.
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -45,7 +45,9 @@ This file is the single source of truth. Update it at the end of every step, bef
 | # | Question | What I assume until answered |
 |---|---|---|
 | Q5 | What is moved: parcels, pallets, full trucks, food? | Parcels and pallets, own fleet, last-mile and regional |
-| Q7 | Is there a company name, logo or brand color? | None; the direction in 6.1 is used |
+| Q7 | Is there a company name, logo or brand color? | None; the direction in 6.1 is used, and the site is called "Logistics" for now (`site.name` in `web/text.ts`) |
+| Q12 | May someone without an account request a delivery, and from which company? | No; customers get an account from their company |
+| Q13 | Which phone number, e-mail, address and opening hours belong on the public site? | None shown until answered, so P6 is not built |
 | Q8 | Are real GPS devices or driver phones available? | No; a simulator produces vehicle positions |
 | Q9 | Where will it be hosted? | Undecided; the Docker setup keeps this open |
 | Q10 | Should companies pay their subscription by card inside the system? | No; the Super Admin sets each company's plan and end date by hand |
@@ -322,7 +324,7 @@ anime.js, Motion and GSAP can all animate the same element, and two libraries wr
 
 ### 7.2 Hard rules
 1. **One element, one owner.** Each animated element belongs to one library. If two effects are needed, nest two elements.
-2. **One clock.** GSAP's ticker drives Lenis (`autoRaf` off), as Lenis documents. anime.js has `useDefaultMainLoop = false` and `engine.update()`, so it joins the same ticker. **Tested on 26 December 2026:** GSAP's ticker drove Lenis and anime.js together correctly. The code is added with the first scrolling page, because the board does not scroll the page. Motion keeps its own loop because it can hand work to the browser compositor.
+2. **One clock.** GSAP's ticker drives Lenis (`autoRaf` off), as Lenis documents. anime.js has `useDefaultMainLoop = false` and `engine.update()`, so it joins the same ticker. **Tested on 26 December 2026:** GSAP's ticker drove Lenis and anime.js together correctly. The code is in `web/site/scroll.ts`. Motion keeps its own loop because it can hand work to the browser compositor.
 3. **Only `transform` and `opacity`** for anything moving often. Never animate width, height, blur or CSS variables. Large layout changes go through Motion's layout feature.
 4. **Tables are the exception for dragging.** Rows dragged out of a table use React Aria, which includes the keyboard path.
 5. **Clean up.** GSAP through `useGSAP` with a scope, and `contextSafe` for handlers. anime.js through `createScope().revert()`. Three.js by disposing geometries, materials, textures and render targets.
@@ -374,7 +376,7 @@ GSAP is free for commercial use. Its license forbids using it inside a tool that
 | P5 Request a delivery | Short form with live estimate | Choose size and time | Size compares to a familiar object | Fill with the last address | Drag pickup and drop-off to swap them; drag stops to reorder | Motion |
 | P6 Contact and footer | Reach a person | Open contact options | Depot shows opening hours | Copy the phone number or address | Drag the day slider to see opening hours | Motion |
 
-P1 loads as a still image first, then becomes interactive, so the page is fast.
+P1 loads as a still image first, then becomes interactive, so the page is fast. **What of this is built, and how, is in section 8.15.**
 
 ### 8.2 The system
 | Section | Purpose | Click | Hover | Double click | Drag | Libraries |
@@ -491,6 +493,8 @@ Mohammed asked for the main page's idea on every page, each in its own way. The 
 | People | A metro line with a station for every role | Everyone waits at their station | Hover or click someone and the train comes to their station |
 | Problems | A road with traffic lights | Red over what is new, amber over everyone who has a problem in hand, green over what is solved; every problem is a van in its stage color | Hand a problem over and its van drives to the next light |
 | Warehouse | The depot without its roof, in 3D | Every pallet is a package with its count and order number; trucks at the gates hold what comes and goes | Drag packages between trucks, docks and shelves; the forklift carries them |
+| Track a delivery | The road from the depot to the door | A road sign for every step with its time; the van stands as far along as the real one | Drive the van back to look at an earlier step; double click it to see the whole way again |
+| A delivery's day | The whole city along one road, from sunrise to moonlight | A shop, the warehouse, the dispatcher's room, the motorway under the metro and the customer's house | Scroll, or drag the carton along the bar, to drive through the day |
 | My deliveries | The customer's own street | Every saved address is a house; vans stand as far along as they really are | Drag the waiting van onto a house to request a delivery; click a house to change it |
 | One order | The road to the customer | The van stands as far along as the order is, a barrier when it is on hold, light in the window when delivered | Click the van to see the drive again |
 
@@ -644,6 +648,22 @@ The customer's first page, at `/shipments`. It answers: when is it here, and how
 - **Libraries:** Motion drags and drives the vans; anime.js moves the van on the map between two reports. Lenis comes with the public site, because this page is short.
 - **Chosen by Claude, easy to change:** news appears inside the app only. E-mail, SMS or WhatsApp need a paid provider and are not built.
 
+### 8.15 The public site as built (Phase 5, step 2)
+
+Two pages that need no account, both linked from the main page. The 3D city with the sign-in stays the main page and is the opening (P1), because Mohammed shaped it.
+
+**Tracking (`/track`, P4).** Every order has a code such as `7F3A-92C1-B04E`, shown as a link on the order's page for the office and the customer. Whoever has it sees, in one big sentence, when the delivery arrives, and the live map while the van is on its way to them.
+- **What stays private:** no name, phone, street, goods, driver or reason for a hold. Only the company, the area, the time window and the steps. The order number is shown, but does not open anything.
+- The codes are random (48 bits), not counted up like order numbers, so nobody can guess one. Orders from before got one too (migration 011).
+
+**A delivery's day (`/tour`, P2 and P3).** Scrolling drives one van through one day: sunrise at 05:40, the shop, the warehouse, the dispatcher, the motorway, and the last door at 19:20 under the moon. It is the sentence of the main page, told in full.
+- Click a stop to drive there, double click a building to see it again, point at it to see whose work it is, drag the carton to choose the hour.
+- Under it, the map says how long a drive takes between any two areas: drag the van or the house, press an area, or choose in the sentence. The times are the ones the planner uses.
+- **Libraries:** Lenis smooths the scroll, GSAP ScrollTrigger ties the scene to it, anime.js draws the route, Motion drags the van on the tracking page. GSAP's ticker is the one clock. This page downloads 54 KB of its own, and the map only when someone scrolls near it.
+- With reduced motion it is a page of still pictures with the same words.
+
+**Not built, waiting for Mohammed:** requests without an account (Q12), and contact details (Q13). Nothing is invented in their place.
+
 ## 9. Performance budgets
 
 | Measure | Public site | System |
@@ -718,7 +738,7 @@ The customer's first page, at `/shipments`. It answers: when is it here, and how
 | **3 Dispatch** | **Step 1 (done):** dispatch board on saved orders, and Today as the Operations Manager's first screen. **Step 2 (done):** live map and simulated vehicles. **Step 3 (done):** problems | An order can be dragged to a driver and followed on the map |
 | **4 Planning** | **Step 1 (done):** driver phone view with GPS and proof of delivery. **Step 2 (done):** fleet and drivers. **Step 3 (done):** route planner on real road times. **Step 4 (done):** 3D load planner | A route is optimized, a truck is loaded, and a driver completes a delivery |
 | **4b Warehouse (done)** | Incoming and outgoing shipments, packages, inventory, transfers | A package is received, stored, moved and sent out |
-| **5 Customers and public site** | Customer area, notifications, P1 to P6 and tracking | A customer can request and track a real order |
+| **5 Customers and public site** | **Step 1 (done):** customer area and news. **Step 2 (done):** public tracking and the public site, without contact details and requests from strangers | A customer can request and track a real order |
 | **6 Finish** | Reports, finances, subscriptions and global analytics, settings, performance, accessibility and slop checks, production setup | All budgets and checklists pass |
 | **Later** | Card payment of subscriptions, dedicated GPS devices | Agreed separately |
 

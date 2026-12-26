@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import {
   animate,
   type MotionValue,
@@ -46,6 +47,8 @@ export function SignIn({ closed }: { closed: boolean }) {
       <CityView time={time} lines={t.sentence} />
       <p className={css.sentence}>{t.sentence.join(' ')}</p>
       <div className={css.language}>
+        <Link to="/track">{text.site.track}</Link>
+        <Link to="/tour">{text.site.tour}</Link>
         <LanguageButton />
       </div>
       <form className={css.sign} onSubmit={onSubmit} data-problem={!!problem || undefined}>

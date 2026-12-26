@@ -8,6 +8,7 @@ import {
   Navigate,
   Outlet,
   RouterProvider,
+  useLocation,
 } from '@tanstack/react-router';
 import * as m from 'motion/react-m';
 import type { ComponentType } from 'react';
@@ -61,6 +62,10 @@ const PAGES: Record<Role, [Page, ...Page[]]> = {
   driver: ['drive', 'orders'],
   customer: ['shipments', 'orders'],
 };
+
+/** Pages for people without an account. They bring their own frame. */
+const OPEN = /^\/(track|tour)(\/|$)/;
+const Shell = () => (OPEN.test(useLocation().pathname) ? <Outlet /> : <Frame />);
 
 function Frame() {
   const t = useText();
@@ -134,7 +139,7 @@ function only(page: Page, Screen: ComponentType) {
   };
 }
 
-const root = createRootRoute({ component: Frame, notFoundComponent: () => <Navigate to="/" /> });
+const root = createRootRoute({ component: Shell, notFoundComponent: () => <Navigate to="/" /> });
 const orders = createRoute({
   getParentRoute: () => root,
   path: '/orders',
@@ -154,9 +159,17 @@ const drive = createRoute({
   ),
 });
 const oneStop = createRoute({ getParentRoute: () => drive, path: '$id' });
+const TrackPage = lazyRouteComponent(() => import('./site/TrackPage.tsx'), 'TrackPage');
 const router = createRouter({
   routeTree: root.addChildren([
     createRoute({ getParentRoute: () => root, path: '/', component: Home }),
+    createRoute({ getParentRoute: () => root, path: '/track', component: TrackPage }),
+    createRoute({ getParentRoute: () => root, path: '/track/$code', component: TrackPage }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/tour',
+      component: lazyRouteComponent(() => import('./site/Tour.tsx'), 'Tour'),
+    }),
     orders.addChildren([oneOrder]),
     drive.addChildren([oneStop]),
     createRoute({
