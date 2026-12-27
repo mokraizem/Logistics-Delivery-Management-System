@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Step 6 done:** finances of a company with example prices (section 8.19). **27 December:** registering for customers and companies, and the day or night road on every page (section 8.20). Every planned step is built, except what waits for an answer in section 2. **Online** on Vercel (section 5). **A portfolio project**, not a real business (Mohammed, 27 December): names and details are made up, and it stays on free plans. **Name, contact page, and the hour of the van on every page** (section 8.21).
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Step 6 done:** finances of a company with example prices (section 8.19). **27 December:** registering for customers and companies, and the day or night road on every page (section 8.20). Every planned step is built, except what waits for an answer in section 2. **Online** on Vercel (section 5). **A portfolio project**, not a real business (the owner, 27 December): names and details are made up, and it stays on free plans. **Name, contact page, and the hour of the van on every page** (section 8.21).
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -9,17 +9,17 @@ This file is the single source of truth. Update it at the end of every step, bef
 
 ---
 
-## 1. Project rules (set by Mohammed)
+## 1. Project rules (set by the owner)
 
-1. All project files live in `E:\Calude Work\Logistics System`.
-2. Claude never runs a git command. Every step ends with the exact commands for Mohammed to run.
+1. All project files live in one folder on the owner's PC.
+2. Claude never runs a git command. Every step ends with the exact commands for the owner to run.
 3. Plan the front-end and select the stack before building. Keep this file current.
 4. Cards, spacing and borders follow Apple's latest design system.
 5. Every section is interactive with the mouse: click, hover, double click, drag and drop, and so on.
 6. anime.js, Motion, GSAP, Lenis and Three.js are all used, each optimized and deliberately placed.
 7. Docker, and only Docker. Nothing is installed on the PC except Docker Desktop, git and an editor.
 8. The work must be nowhere near "AI slop".
-9. Use the ponytail skill: the smallest change that fully solves the task. No unrequested features, no spare abstractions, no dependency where the platform or an installed library already does the job. It never cuts validation, security, accessibility or anything Mohammed asked for.
+9. Use the ponytail skill: the smallest change that fully solves the task. No unrequested features, no spare abstractions, no dependency where the platform or an installed library already does the job. It never cuts validation, security, accessibility or anything the owner asked for.
 
 **Definition of done for any step:** it runs with Docker alone, the interactions listed for its sections work, the budgets in section 9 pass, the checklist in section 10 passes, this file is updated, and git commands are provided.
 
@@ -35,14 +35,14 @@ This file is the single source of truth. Update it at the end of every step, bef
 | 26 Dec 2026 | Repository: github.com/mokraizem/Logistics-Delivery-Management-System |
 | 26 Dec 2026 | The dispatch board is the first real screen, because it has the most mouse interaction |
 | 26 Dec 2026 | Look approved ("the design is good"), with more styling and interaction wanted. Added in section 8.3 |
-| 26 Dec 2026 | Seven roles, set by Mohammed (section 3). Nobody adds or removes a role without asking Mohammed first. An Accountant role was offered and declined |
-| 26 Dec 2026 | Many companies share one system, each with a subscription. Confirmed by Mohammed |
+| 26 Dec 2026 | Seven roles, set by the owner (section 3). Nobody adds or removes a role without asking the owner first. An Accountant role was offered and declined |
+| 26 Dec 2026 | Many companies share one system, each with a subscription. Confirmed by the owner |
 | 26 Dec 2026 | Operates in Dubai, UAE: Dubai time, dirhams (AED), +971 phone numbers, UAE map and routing data |
-| 26 Dec 2026 | Arabic and English. **Changed the same day by Mohammed: the layout stays left to right in both languages.** Only the words change. Western digits (14:00, not ١٤:٠٠) so times and order numbers read the same in both |
+| 26 Dec 2026 | Arabic and English. **Changed the same day by the owner: the layout stays left to right in both languages.** Only the words change. Western digits (14:00, not ١٤:٠٠) so times and order numbers read the same in both |
 | 26 Dec 2026 | The app starts from the accounts in `accounts.txt`: one Super Admin, five of every other role, and orders in every stage. The file never goes to GitHub |
 | 26 Dec 2026 | A public website is wanted, as well as the internal system |
 
-### Waiting for Mohammed
+### Waiting for the owner
 | # | Question | What I assume until answered |
 |---|---|---|
 | Q5 | What is moved: parcels, pallets, full trucks, food? | Parcels and pallets, own fleet, last-mile and regional |
@@ -59,7 +59,7 @@ This file is the single source of truth. Update it at the end of every step, bef
 
 ## 3. Scope (roles decided, the rest assumed)
 
-### Roles (set by Mohammed)
+### Roles (set by the owner)
 | Role | Sees | Duties |
 |---|---|---|
 | **Super Admin** | The whole platform | Controls the platform; manages registered companies, platform users, subscriptions and global analytics |
@@ -244,7 +244,7 @@ docker compose -f compose.production.yaml --env-file .env.production start api
 - Checked on 26 December 2026 on a test machine at `https://localhost`: sign-in, 15 of the pages under the security headers (not Today, My day and My deliveries), slowing down of wrong passwords, a backup and bringing it back. Not checked: a real address with a public certificate.
 
 ### Demo accounts
-**On Mohammed's PC** the accounts come from `accounts.txt` in the project folder: one Super Admin and five accounts for each other role, with easy emails and passwords. Git ignores that file, and the passwords stand nowhere else. The 30 below the Super Admin belong to one company, Marsa Road Delivery, so the roles can be tried together. An empty database is filled from it with five vehicles, two spares, fifteen addresses, today's orders in every stage (a random number each time) and three months of finished ones (`api/accounts.ts`). To change accounts, edit the file and empty the app again:
+**On the owner's PC** the accounts come from `accounts.txt` in the project folder: one Super Admin and five accounts for each other role, with easy emails and passwords. Git ignores that file, and the passwords stand nowhere else. The 30 below the Super Admin belong to one company, Marsa Road Delivery, so the roles can be tried together. An empty database is filled from it with five vehicles, two spares, fifteen addresses, today's orders in every stage (a random number each time) and three months of finished ones (`api/accounts.ts`). To change accounts, edit the file and empty the app again:
 
 ```
 docker compose down -v
@@ -316,7 +316,7 @@ The look comes from the paperwork and signage of transport:
 - **Type from road signs.** Overpass is an open-source family inspired by Highway Gothic, the lettering of US road signs. It has a variable weight, suits numbers and place names, and may be shipped with the site.
 - **Why not Apple's San Francisco font?** The license quoted on Apple's developer forum limits it to mock-ups of interfaces for Apple software. Using the system font instead would show a different typeface on Windows than on a Mac.
 - **Arabic uses Readex Pro.** Compared on screen with Noto Kufi, Cairo and IBM Plex Sans Arabic, its weight and proportions sit closest to Overpass. Browsers download it only when Arabic text appears.
-- **No mirroring.** The layout, the timeline and the trucks stay left to right in Arabic too (Mohammed, 26 December 2026). Arabic sentences still read correctly inside it.
+- **No mirroring.** The layout, the timeline and the trucks stay left to right in Arabic too (the owner, 26 December 2026). Arabic sentences still read correctly inside it.
 
 Working colors, contrast calculated; the source of truth is `web/tokens.css`:
 
@@ -539,7 +539,7 @@ Only four places get a memorable animation; the rest stays quiet:
 3. **A6:** after optimization, the old route redraws into the new one, so the saving is visible.
 
 ### 8.7 One city, a different place on every page (built 26 December 2026)
-Mohammed asked for the main page's idea on every page, each in its own way. The rule: **every page is a place in the same Dubai, and what is drawn there is real data and a control.** Light is day with a sun, dark is night with a moon and lit windows.
+The owner asked for the main page's idea on every page, each in its own way. The rule: **every page is a place in the same Dubai, and what is drawn there is real data and a control.** Light is day with a sun, dark is night with a moon and lit windows.
 
 | Page | The place | What it shows | With the mouse |
 |---|---|---|---|
@@ -564,7 +564,7 @@ Mohammed asked for the main page's idea on every page, each in its own way. The 
 - With reduced motion, everything stands where it belongs at once.
 - Building heights come from Overture Maps (release of 16 December 2026). About one Dubai building in 18 has a height there, so some towers are missing, and the Burj Khalifa is shown too low.
 
-**More detail on the buildings (26 Dec, asked for by Mohammed):**
+**More detail on the buildings (26 Dec, asked for by the owner):**
 - **Skyline of every page** (`web/scene/houses.ts`): four kinds of fronts (windows, glass bands, tall fins, flats with balconies), shaded sides, ledges, tanks, cooling units, masts with a red lamp, shops with awnings, wind towers of the old town, mosques, a tower under construction, palms, and landmarks with their floors and ribs. It is drawn as eleven shapes, fewer than before.
 - **Sign-in city:** the same four kinds of fronts in 3D, shops on the street floor, roofs with ledges, masts, tanks and terraces, writing on the ring, shutters and skylights on the depot. After dark the rooms, shops and the writing light up.
 - **Company towers, depot and customer's house:** roofs, floors, doors, awnings, plants.
@@ -577,7 +577,7 @@ The same problems as on Today, sorted by who takes care of them: New, one list f
 - **Suggested fix**, one click: for an order without a driver or time, not started, or planned with a conflict, the first driver who can take it without a warning, with the hour; for an order on hold, release the hold. Late orders and orders left over from an earlier day have no automatic fix: click them to open the order.
 - Handing over is saved for everyone, checked against a colleague doing the same at that moment, and written in the order's history. Customers, drivers and the warehouse do not see it.
 - By keyboard: the drag button of a card, then arrows and Enter.
-- Choices made for Mohammed, easy to change: the screen is called Problems; all three planning roles see it and can hand problems to each other.
+- Choices made for the owner, easy to change: the screen is called Problems; all three planning roles see it and can hand problems to each other.
 - What a driver reports from the door, such as damaged goods, appears here at once, with the reason.
 
 ### 8.9 My day as built (Phase 4, step 1)
@@ -709,7 +709,7 @@ The customer's first page, at `/shipments`. It answers: when is it here, and how
 
 ### 8.15 The public site as built (Phase 5, step 2)
 
-Two pages that need no account, both linked from the main page. The 3D city with the sign-in stays the main page and is the opening (P1), because Mohammed shaped it.
+Two pages that need no account, both linked from the main page. The 3D city with the sign-in stays the main page and is the opening (P1), because the owner shaped it.
 
 **Tracking (`/track`, P4).** Every order has a code such as `7F3A-92C1-B04E`, shown as a link on the order's page for the office and the customer. Whoever has it sees, in one big sentence, when the delivery arrives, and the live map while the van is on its way to them.
 - **What stays private:** no name, phone, street, goods, driver or reason for a hold. Only the company, the area, the time window and the steps. The order number is shown, but does not open anything.
@@ -721,7 +721,7 @@ Two pages that need no account, both linked from the main page. The 3D city with
 - **Libraries:** Lenis smooths the scroll, GSAP ScrollTrigger ties the scene to it, anime.js draws the route, Motion drags the van on the tracking page. GSAP's ticker is the one clock. This page downloads 54 KB of its own, and the map only when someone scrolls near it.
 - With reduced motion it is a page of still pictures with the same words.
 
-**Not built, waiting for Mohammed:** requests without an account (Q12), and contact details (Q13). Nothing is invented in their place.
+**Not built, waiting for the owner:** requests without an account (Q12), and contact details (Q13). Nothing is invented in their place.
 
 ### 8.16 Reports as built (Phase 6, step 1)
 
@@ -744,7 +744,7 @@ The page is a street in Dubai where **every day is a tower and every delivery a 
 
 Each change is saved at once, and all but the password have Undo. The board, the routes, the live map, the problems, the simulated vehicles and the driver's view use these values (migration 012), so another depot changes their driving times the same moment.
 
-**Left out on purpose:** your own zones and price rules, because orders have an area and no price; changing what a role may do, because Mohammed decides about roles.
+**Left out on purpose:** your own zones and price rules, because orders have an area and no price; changing what a role may do, because the owner decides about roles.
 
 ### 8.18 Subscriptions as built (Phase 6, step 5)
 
@@ -754,7 +754,7 @@ Each change is saved at once, and all but the password have Undo. The board, the
 - Open a company to write down a payment: 1, 3, 6 or 12 months, with the amount filled in from the price. The end date moves with it, counted from today when the subscription had ended. Undo takes the payment back while the end date is still the same.
 - The top says what the running subscriptions bring in per month. A company that has more than its plan allows says so.
 
-**Settings, for the Company Admin:** the plan is a **fuel station** with a pump each for staff, vehicles and new orders this month. Its needle shows how much is used, the van drives to the pump you point at, and a click opens the page it is about. Beside it stands the **gatehouse** for the own password: when a new one is saved, the barrier opens and the van drives through. Everyone without a plan has the gatehouse alone, in the middle of a street that fills the page (Mohammed asked for both, centered, on 26 December).
+**Settings, for the Company Admin:** the plan is a **fuel station** with a pump each for staff, vehicles and new orders this month. Its needle shows how much is used, the van drives to the pump you point at, and a click opens the page it is about. Beside it stands the **gatehouse** for the own password: when a new one is saved, the barrier opens and the van drives through. Everyone without a plan has the gatehouse alone, in the middle of a street that fills the page (the owner asked for both, centered, on 26 December).
 
 **The limits are real.** The server refuses one more staff member, vehicle or order when the plan is full, also when two people try at the same moment. Customers do not count as staff. What a company has already always stays, also on a smaller plan.
 
@@ -774,11 +774,11 @@ Each change is saved at once, and all but the password have Undo. The board, the
 
 **The prices, AED 25 up to 50 kg and AED 2 for each further 10 kg, are examples** and say so until somebody saves real ones. The demo costs are examples too.
 
-**Left out on purpose:** paying online (Q10); prices by distance or area, until Mohammed wants them.
+**Left out on purpose:** paying online (Q10); prices by distance or area, until the owner wants them.
 
 ### 8.20 Registering, and day or night everywhere (built 27 December 2026)
 
-Asked for by Mohammed on 27 December 2026.
+Asked for by the owner on 27 December 2026.
 
 - **Register** stands under Sign in on the blue sign. First comes a question with two exits: the customer's shop or the company's depot. A van drives up to the one under the mouse. Then the form that fits the answer. The city stays behind all of it; the big sentence makes room for the taller signs.
 - **A customer** gives a name, an email, a password and the company that delivers for them. The list shows only companies that are open and paid.
@@ -787,7 +787,8 @@ Asked for by Mohammed on 27 December 2026.
 - At most 20 tries an hour from one connection.
 - **Day or night:** the road with the van from the main page lies at the foot of every page, a little smaller. The same 9 seconds from end to end, and the screen changes halfway. The map and the 3D rooms are built again in the new light.
 - **The maker's sign:** at the right of the main page stands a small road sign with "© 2026 Eng.mokraizem" and three symbols: phone, email and GitHub. Only the name is written out; the rest shows when the mouse is on its symbol.
-- `public-accounts.txt` holds the second account of every role but the Super Admin. Since 27 December it is on GitHub, as Mohammed decided. `accounts.txt` and every `.env` file stay out; a check of all 20 commits of that day found none of them, and no password of an account.
+- `public-accounts.txt` holds the second account of every role but the Super Admin. Since 27 December it is on GitHub, as the owner decided. `accounts.txt` and every `.env` file stay out; a check of all 20 commits of that day found none of them, and no password of an account that is not public.
+- `plan.md` is on GitHub without the first name of the owner and without the folder on the PC. The full one is `plan.local.md`, which git ignores.
 
 **Left out on purpose:** checking the licence with the authorities, and approval by a Super Admin.
 
@@ -795,7 +796,7 @@ Asked for by Mohammed on 27 December 2026.
 
 **Name and icon.** Dawnhaul: dawn, and hauling goods. It fits "From first light to last delivery." The icon is a rising sun shaped as a D, and the arrow of the road. It stands in the browser tab, on every top bar, on the sign-in page and on the side of every van (`web/scene/Mark.tsx`). A web search on 27 December found no delivery company with this name; that is not a trademark check.
 
-**The van sets the hour of everything** (asked for by Mohammed on 27 December). `web/appearance.ts` holds one number from 0 (day) to 1 (night), and the page gets it in whole percents:
+**The van sets the hour of everything** (asked for by the owner on 27 December). `web/appearance.ts` holds one number from 0 (day) to 1 (night), and the page gets it in whole percents:
 - `--night` for everything drawn: skies, sea, sand, buildings, windows, vehicles, containers, shops.
 - `--turn` for cards, panels and buttons. It moves in the middle third of the way, so words stay readable.
 - `--flip` for ink. It changes at once, half way.
@@ -809,7 +810,7 @@ Asked for by Mohammed on 27 December 2026.
 **Contact** (`/contact`). Phone, email and address are signs beside the depot; one click copies. The gate is open at the hours when someone answers, and the clock below it can be dragged. The details are made up and the page says so (`.example` is an ending that can never be a real address).
 
 ### 8.22 Emails (built 27 December 2026)
-Mohammed wanted emails only if a free and easy way exists. It does: a normal Gmail account sends them, up to about 500 people a day, without a domain and without paying. Services such as Brevo ask for an own domain first.
+The owner wanted emails only if a free and easy way exists. It does: a normal Gmail account sends them, up to about 500 people a day, without a domain and without paying. Services such as Brevo ask for an own domain first.
 
 - **Two letters, each in English and Arabic:** confirm your address after registering, and choose a new password. Each link works for one hour, a password link only once.
 - **Registering:** the account opens after the link in the letter was opened. Accounts that an admin adds, and the demo accounts, do not have to confirm.
@@ -836,7 +837,7 @@ Mohammed wanted emails only if a free and easy way exists. It does: a normal Gma
 **Left out on purpose:** credit notes (the way to correct an invoice), sending it by email, choosing single deliveries, and the electronic invoices of the UAE.
 
 ### 8.24 Five example companies (built 27 December 2026)
-Mohammed wanted five Dubai companies, so the platform looks alive. **They are made up**, modelled on kinds of delivery companies that work in Dubai, because the names of real ones on a public site would look like they use this app. A web search found no company with these names; that is not a trademark check.
+The owner wanted five Dubai companies, so the platform looks alive. **They are made up**, modelled on kinds of delivery companies that work in Dubai, because the names of real ones on a public site would look like they use this app. A web search found no company with these names; that is not a trademark check.
 
 | Company | Carries | Depot | Plan |
 |---|---|---|---|
@@ -869,7 +870,7 @@ Mohammed wanted five Dubai companies, so the platform looks alive. **They are ma
 - These are our own targets. **Phase 2, step 1**, gzipped: 149 KB for sign-in, then 75 KB for the board or 78 KB for the lists, and 24 KB of animation code after the first paint. The board page is 4 KB over the 220 KB budget; the shared libraries are the first place to look when the router and orders are in.
 - **Phase 2, step 2, orders list**, production build, processor slowed 4 times, 100 rows: about 265 KB of JavaScript, 45 KB over the budget, nearly all of it React Aria's table and drag and drop. Slowest key while searching 384 ms, opening an order 312 ms, sorting 728 ms, so it misses the 200 ms goal on a slow computer. The list draws only the rows in view and shows the first 100 results. Next thing to try if it feels slow on a real PC: a plain table.
 - Earlier measurements: **Dispatch board with the map**, measured the same way as below: first JavaScript 153 KB plus 42 KB after; largest paint 0.4 s; slowest click 72 ms; median frame 17 ms while dragging, zooming and playing the day, 95% under 31, 31 and 39 ms; layout shift 0.002.
-- **First version of the board**, production build in headless Chrome on the test machine with the processor slowed 4 times: first JavaScript 133 KB plus 42 KB of animation code loaded after; largest paint 0.4 s from a local server; slowest click 80 ms; dragging at 60 frames per second (median 16.6 ms, 95% under 22 ms); layout shift 0.003. To be repeated on Mohammed's PC.
+- **First version of the board**, production build in headless Chrome on the test machine with the processor slowed 4 times: first JavaScript 133 KB plus 42 KB of animation code loaded after; largest paint 0.4 s from a local server; slowest click 80 ms; dragging at 60 frames per second (median 16.6 ms, 95% under 22 ms); layout shift 0.003. To be repeated on the owner's PC.
 - Three.js and MapLibre never sit in the first download.
 - Vehicles move on the map every frame without React; the words beside them change once a second.
 - Long lists use React Aria's virtualizer.
@@ -930,8 +931,8 @@ Mohammed wanted five Dubai companies, so the platform looks alive. **They are ma
 
 | Phase | Result | Finished when |
 |---|---|---|
-| **0 Plan** (done) | This file | Mohammed approves the stack and answers what he can |
-| **1 Foundation** (done) | Docker setup, design tokens, dispatch board in light and dark with demo data | `docker compose up --watch` works on Mohammed's PC; visual direction approved |
+| **0 Plan** (done) | This file | The owner approves the stack and answers what they can |
+| **1 Foundation** (done) | Docker setup, design tokens, dispatch board in light and dark with demo data | `docker compose up --watch` works on the owner's PC; visual direction approved |
 | **2 Core data** | **Step 1 (done):** languages, database, companies, sign-in, the seven roles, company and people lists. **Step 2 (done):** orders list and detail for every role that needs them | Each role can sign in and sees only what it should; an order can be created, edited and found |
 | **3 Dispatch** | **Step 1 (done):** dispatch board on saved orders, and Today as the Operations Manager's first screen. **Step 2 (done):** live map and simulated vehicles. **Step 3 (done):** problems | An order can be dragged to a driver and followed on the map |
 | **4 Planning** | **Step 1 (done):** driver phone view with GPS and proof of delivery. **Step 2 (done):** fleet and drivers. **Step 3 (done):** route planner on real road times. **Step 4 (done):** 3D load planner | A route is optimized, a truck is loaded, and a driver completes a delivery |

@@ -8,4 +8,6 @@ test-results/
 !.env.example
 # Emails and passwords of all demo accounts. public-accounts.txt may be read by anyone.
 /accounts.txt
+# The plan with private details. plan.md is the same without them.
+plan.local.md
 backups/

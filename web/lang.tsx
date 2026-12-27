@@ -20,7 +20,7 @@ const Context = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({
   setLang: () => {},
 });
 
-// The layout stays left to right in both languages; only the words change. Mohammed's decision.
+// The layout stays left to right in both languages; only the words change. The owner's decision.
 function remember(lang: Lang) {
   document.documentElement.lang = lang;
   localStorage.setItem('language', lang);

@@ -2,7 +2,7 @@
 import type { Base } from './places.ts';
 import type { Used } from './subscription.ts';
 
-/** The six roles inside a company. Mohammed decides which roles exist. */
+/** The six roles inside a company. The owner decides which roles exist. */
 export const COMPANY_ROLES = [
   'company_admin',
   'operations_manager',

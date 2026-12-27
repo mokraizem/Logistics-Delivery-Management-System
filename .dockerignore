@@ -4,6 +4,7 @@ dist
 .pnpm-store
 test-results
 plan.md
+plan.local.md
 .env
 .auth
 .env.production
