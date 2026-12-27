@@ -705,7 +705,7 @@ The customer's first page, at `/shipments`. It answers: when is it here, and how
 - **Rules:** a customer sees only their own addresses and orders (row-level security), and the position of a van only while it is carrying something for them.
 - **Freshness:** every 5 seconds while something is on the road, otherwise every 20.
 - **Libraries:** Motion drags and drives the vans; anime.js moves the van on the map between two reports. Lenis comes with the public site, because this page is short.
-- **Chosen by Claude, easy to change:** news appears inside the app only. E-mail, SMS or WhatsApp need a paid provider and are not built.
+- **Chosen by Claude, easy to change:** news appears inside the app only. SMS and WhatsApp need a paid provider. News by e-mail is possible since 8.22, but not built.
 
 ### 8.15 The public site as built (Phase 5, step 2)
 
@@ -789,7 +789,7 @@ Asked for by Mohammed on 27 December 2026.
 - **The maker's sign:** at the right of the main page stands a small road sign with "© 2026 Eng.mokraizem" and three symbols: phone, email and GitHub. Only the name is written out; the rest shows when the mouse is on its symbol.
 - `public-accounts.txt` holds the second account of every role but the Super Admin. It is in `.gitignore` until Mohammed decides whether it goes to GitHub.
 
-**Left out on purpose:** confirming the email address (there is no mail service yet, so somebody can register with an address that is not theirs), a forgotten password, checking the licence with the authorities, and approval by a Super Admin.
+**Left out on purpose:** checking the licence with the authorities, and approval by a Super Admin.
 
 ### 8.21 Dawnhaul, one hour for every page, and contact (built 27 December 2026)
 
@@ -807,6 +807,19 @@ Asked for by Mohammed on 27 December 2026.
 - Main page: the sun and the moon go down behind the towers of Downtown. The far sea turns into air, so its edge no longer cuts them.
 
 **Contact** (`/contact`). Phone, email and address are signs beside the depot; one click copies. The gate is open at the hours when someone answers, and the clock below it can be dragged. The details are made up and the page says so (`.example` is an ending that can never be a real address).
+
+### 8.22 Emails (built 27 December 2026)
+Mohammed wanted emails only if a free and easy way exists. It does: a normal Gmail account sends them, up to about 500 people a day, without a domain and without paying. Services such as Brevo ask for an own domain first.
+
+- **Two letters, each in English and Arabic:** confirm your address after registering, and choose a new password. Each link works for one hour, a password link only once.
+- **Registering:** the account opens after the link in the letter was opened. Accounts that an admin adds, and the demo accounts, do not have to confirm.
+- **A forgotten password** (`/forgot`, a link under the sign-in button): the link goes only to an address that was confirmed by email. Demo accounts use addresses that may belong to strangers, so they never get mail. The page never says whether an account exists. A new password signs the person out everywhere else.
+- **To turn it on:** turn on 2-Step Verification for the Gmail account, make an app password at https://myaccount.google.com/apppasswords, and put both in `.env` as `MAIL_USER` and `MAIL_PASSWORD`, and in Vercel under Settings, Environment Variables. Letters come from that Gmail address, so everyone who gets one sees it.
+- **Left empty:** everything works as before. People who register sign in at once, and `/forgot` says that this server cannot send emails.
+- **Run the browser tests with both left empty.** They register made-up people, and those must not get letters.
+- Another mail server can be named in `MAIL_SERVER` when the server is started without Docker Compose.
+
+**Left out on purpose:** news about deliveries by email, and letters in only the reader's language (the server does not know which one it is).
 
 ## 9. Performance budgets
 
@@ -912,7 +925,7 @@ The public site comes after the system so it can show the real product instead o
 | Map and routing data can be large and memory-hungry | Only Dubai and its neighbors; its size is measured before we commit |
 | Apple's look copied too literally | We use its rules for structure; color and type come from transport |
 | "Every section interactive" turns into noise | Every interaction in section 8 must have a purpose |
-| First passwords are chosen by an admin and passed on by hand | Add a one-time link by email once a mail service is chosen; until then, use a different password for each person |
+| First passwords are chosen by an admin and passed on by hand | Someone whose address is confirmed can choose a new one by email (8.22); use a different first password for each person |
 | One company sees another's data | Company rule in the API and again in the database, with a test per role |
 | Seven roles make the scope larger | Phases deliver something usable each time |
 

@@ -2,9 +2,10 @@
 import { and, eq, gte, sql } from 'drizzle-orm';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { type Deliverer, today } from '../shared/api.ts';
-import { addUser, Refused } from './auth.ts';
+import { addUser, auth, Refused } from './auth.ts';
 import { platform } from './db.ts';
 import { NewCustomer, RegisterCompany } from './forms.ts';
+import { canMail } from './mail.ts';
 import { company } from './schema.ts';
 
 const MOST = 20;
@@ -25,6 +26,13 @@ function count(req: FastifyRequest) {
   if (n > MOST) throw new Refused(429, 'slow');
 }
 
+const askToConfirm = (email: string) =>
+  auth.api.sendVerificationEmail({ body: { email, callbackURL: '/' } });
+/** The account exists already. When the mail does not go out, the next page can send it again. */
+async function welcome(req: FastifyRequest, email: string) {
+  if (canMail) await askToConfirm(email).catch((e) => req.log.error(e));
+}
+
 const open = () => and(eq(company.active, true), gte(company.paidUntil, today()));
 
 export function registerRoutes(server: FastifyInstance) {
@@ -43,8 +51,9 @@ export function registerRoutes(server: FastifyInstance) {
         .from(company)
         .where(and(eq(company.id, companyId), open()));
       if (!found) throw new Refused(404, 'not_found');
-      return addUser(tx, { ...person, role: 'customer', companyId }, password);
+      return addUser(tx, { ...person, role: 'customer', companyId, unconfirmed: true }, password);
     });
+    await welcome(req, person.email);
     return reply.code(201).send({ id });
   });
 
@@ -59,9 +68,21 @@ export function registerRoutes(server: FastifyInstance) {
         .values({ ...details, ...shift, paidUntil: sql`current_date + 30` })
         .returning({ id: company.id });
       const { id: companyId } = made as { id: string };
-      await addUser(tx, { name: adminName, email, role: 'company_admin', companyId }, password);
+      const admin = { name: adminName, email, role: 'company_admin' as const, companyId };
+      await addUser(tx, { ...admin, unconfirmed: true }, password);
       return companyId;
     });
+    await welcome(req, email);
     return reply.code(201).send({ id });
+  });
+
+  /** Once more to the same address, for whoever just signed in with it. */
+  server.post('/api/register/again', async (req) => {
+    count(req);
+    const headers = new Headers({ cookie: req.headers.cookie ?? '' });
+    const found = await auth.api.getSession({ headers });
+    if (!found || !canMail) throw new Refused(401, 'signed_out');
+    await askToConfirm(found.user.email);
+    return { ok: true };
   });
 }

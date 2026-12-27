@@ -2,6 +2,7 @@ import { Link, useLocation } from '@tanstack/react-router';
 import { useReducedMotion, useTransform } from 'motion/react';
 import * as m from 'motion/react-m';
 import { type FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react';
+import type { Problem } from '../shared/api.ts';
 import { signIn } from './api.ts';
 import { night as time } from './appearance.ts';
 import { Credit } from './Credit.tsx';
@@ -12,6 +13,10 @@ import { Mark } from './scene/Mark.tsx';
 import { Road } from './scene/Road.tsx';
 import css from './sign-in.module.css';
 
+const forgot = () => import('./register/Forgot.tsx');
+const Forgot = lazy(() => forgot().then((m) => ({ default: m.Forgot })));
+const Reset = lazy(() => forgot().then((m) => ({ default: m.Reset })));
+const Confirm = lazy(() => forgot().then((m) => ({ default: m.Confirm })));
 const Register = lazy(() =>
   import('./register/Register.tsx').then((m) => ({ default: m.Register })),
 );
@@ -19,11 +24,12 @@ const Register = lazy(() =>
 const NOTHING: string[] = [];
 
 /** The way in, with the city behind it. Registering is another sign in front of the same city. */
-export function SignIn({ closed }: { closed: boolean }) {
+export function SignIn({ problem }: { problem: Problem }) {
   const text = useText();
   const t = text.signIn;
   const [, first, who] = useLocation().pathname.split('/');
-  const registering = first === 'register';
+  const unconfirmed = problem === 'unconfirmed';
+  const registering = first === 'register' && !unconfirmed;
   return (
     <main className={css.page}>
       <Sky />
@@ -39,16 +45,20 @@ export function SignIn({ closed }: { closed: boolean }) {
         <Link to="/tour">{text.site.tour}</Link>
         <LanguageButton />
       </div>
-      {registering ? (
-        <Suspense fallback={<div />}>
+      <Suspense fallback={<div />}>
+        {unconfirmed ? (
+          <Confirm />
+        ) : registering ? (
           <Register who={who} />
-        </Suspense>
-      ) : (
-        <>
-          <SignInForm closed={closed} />
-          <Credit />
-        </>
-      )}
+        ) : first === 'forgot' ? (
+          <Forgot />
+        ) : first === 'reset' ? (
+          <Reset />
+        ) : (
+          <SignInForm closed={problem === 'closed'} />
+        )}
+      </Suspense>
+      {!registering && <Credit />}
       <Road />
     </main>
   );
@@ -84,6 +94,9 @@ function SignInForm({ closed }: { closed: boolean }) {
         {t.submit}
       </button>
       <Link to="/register">{text.register.open}</Link>
+      <Link to="/forgot" data-small>
+        {text.forgot.open}
+      </Link>
       <p role="alert">{problem ?? (closed ? text.problem.closed : null)}</p>
     </form>
   );

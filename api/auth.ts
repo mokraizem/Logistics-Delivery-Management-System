@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import { type Problem, type Role, type Settings, today } from '../shared/api.ts';
 import { env, platform, type Tx } from './db.ts';
+import { canMail, mail } from './mail.ts';
 import * as schema from './schema.ts';
 
 export const auth = betterAuth({
@@ -12,7 +13,23 @@ export const auth = betterAuth({
   secret: env('AUTH_SECRET'),
   database: drizzleAdapter(platform, { provider: 'pg', schema }),
   // Accounts are made by an admin or in register.ts, which also decides the role and the company.
-  emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 12 },
+  emailAndPassword: {
+    enabled: true,
+    disableSignUp: true,
+    minPasswordLength: 12,
+    revokeSessionsOnPasswordReset: true,
+    ...(canMail && {
+      // An address that nobody confirmed may belong to a stranger, such as those of the demo accounts.
+      sendResetPassword: async ({ user, token }) => {
+        if (user.emailVerified)
+          await mail(user.email, 'reset', `${env('APP_URL')}/reset?token=${token}`);
+      },
+    }),
+  },
+  emailVerification: {
+    autoSignInAfterVerification: true,
+    ...(canMail && { sendVerificationEmail: ({ user, url }) => mail(user.email, 'confirm', url) }),
+  },
   user: { additionalFields: { role: { type: 'string', required: true, input: false } } },
   // Names, roles and companies change through our own routes only.
   disabledPaths: ['/update-user', '/change-email', '/delete-user'],
@@ -42,6 +59,7 @@ export async function whoIs(req: FastifyRequest) {
   if (!row) throw new Refused(401, 'signed_out');
   const { user, company } = row;
 
+  if (canMail && user.unconfirmed && !user.emailVerified) throw new Refused(403, 'unconfirmed');
   if (!user.active || (company && (!company.active || company.paidUntil < today())))
     throw new Refused(403, 'closed');
   const { depot, traffic, shiftFrom: from, shiftTo: to } = company ?? {};
@@ -69,6 +87,8 @@ type NewUser = {
   companyId: string | null;
   shiftFrom?: number;
   shiftTo?: number;
+  /** Made by the person, not by an admin. */
+  unconfirmed?: boolean;
 };
 
 export async function addUser(tx: Tx, person: NewUser, password: string) {

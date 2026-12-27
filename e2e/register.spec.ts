@@ -76,3 +76,11 @@ test.describe('Warehouse Manager', () => {
     await expect(van).toBeChecked();
   });
 });
+
+test('a forgotten password: a server without a mail account says so', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Forgot your password?' }).click();
+  await page.getByLabel('Email').fill('customer@quoz.test');
+  await page.getByRole('button', { name: 'Send me a link' }).click();
+  await expect(page.getByRole('status')).toContainText('This server cannot send emails yet');
+});

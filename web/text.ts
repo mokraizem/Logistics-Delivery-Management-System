@@ -188,6 +188,7 @@ export const en = {
 
   problem: {
     signed_out: 'You are signed out. Sign in again to continue.',
+    unconfirmed: 'Open the link in the email we sent you first.',
     closed: 'This account is closed. Ask your administrator to open it again.',
     forbidden: 'Your role does not allow this.',
     invalid: 'Some details are missing or not valid. Check the form and try again.',
@@ -829,6 +830,26 @@ export const en = {
     call: (phone: string) => `Call ${phone}`,
     write: (email: string) => `Write to ${email}`,
     sentence: ['From first light', 'to last delivery.'],
+  },
+
+  forgot: {
+    open: 'Forgot your password?',
+    title: 'A new password',
+    send: 'Send me a link',
+    sent: 'If this account was confirmed by email, a link is on its way. Otherwise ask the admin of your company.',
+    noMail: 'This server cannot send emails yet. Ask the admin of your company for help.',
+    fresh: 'Choose a new password',
+    save: 'Save password',
+    changed: 'Your new password is saved. Sign in with it now.',
+    old: 'This link was used already or is more than an hour old. Ask for a new one.',
+    back: 'Back to sign in',
+    confirm: 'Confirm your email',
+    confirmHelp:
+      'We sent you a link. Open it within an hour to start. Look in the spam folder too.',
+    done: 'I opened the link',
+    again: 'Send it again',
+    sentAgain: 'A new link is on its way.',
+    other: 'Use another account',
   },
 
   register: {

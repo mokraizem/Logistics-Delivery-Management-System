@@ -313,7 +313,7 @@
 }
 
 /* The other way in, on the same sign. */
-.sign > a {
+.sign > :is(a, [data-quiet]) {
   display: grid;
   place-items: center;
   margin-top: calc(-1 * var(--s1));
@@ -323,15 +323,24 @@
   text-decoration: none;
 }
 
-.sign > a:hover {
+.sign > :is(a, [data-quiet]):hover {
   background: rgb(255 255 255 / 0.16);
 }
 
-.sign > button:hover {
+.sign > a[data-small] {
+  justify-self: start;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sign > button:not([data-quiet]):hover {
   background: #fbefab;
 }
 
-.sign > button:active {
+.sign > button:not([data-quiet]):active {
   background: #e6d05c;
 }
 

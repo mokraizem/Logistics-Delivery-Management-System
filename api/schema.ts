@@ -75,6 +75,7 @@ export const user = pgTable('user', {
   name: text().notNull(),
   email: text().notNull(),
   emailVerified: boolean('email_verified').notNull().default(false),
+  unconfirmed: boolean().notNull().default(false),
   image: text(),
   companyId: uuid('company_id'),
   role: text({ enum: ROLES }).notNull(),

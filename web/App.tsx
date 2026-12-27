@@ -80,7 +80,7 @@ function Frame() {
   if (me.isPending) return null;
   if (!me.data) {
     const problem = problemOf(me.error);
-    if (problem !== 'failed') return <SignIn closed={problem === 'closed'} />;
+    if (problem !== 'failed') return <SignIn problem={problem} />;
     return (
       <p role="alert" className={css.message}>
         {t.problem.failed}
@@ -195,6 +195,8 @@ const router = createRouter({
     // Signed out, the sign-in page reads these itself. Signed in, there is nothing to register.
     createRoute({ getParentRoute: () => root, path: '/register', component: Home }),
     createRoute({ getParentRoute: () => root, path: '/register/$who', component: Home }),
+    createRoute({ getParentRoute: () => root, path: '/forgot', component: Home }),
+    createRoute({ getParentRoute: () => root, path: '/reset', component: Home }),
     orders.addChildren([oneOrder]),
     drive.addChildren([oneStop]),
     createRoute({

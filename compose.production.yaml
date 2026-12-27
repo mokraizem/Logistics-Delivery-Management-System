@@ -32,6 +32,8 @@ services:
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?Fill in .env.production first}
       AUTH_SECRET: ${AUTH_SECRET:?Fill in .env.production first}
       APP_URL: https://${DOMAIN}
+      MAIL_USER: ${MAIL_USER:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
     depends_on:
       db:
         condition: service_healthy

@@ -76,4 +76,5 @@ export type Problem =
   | 'wrong_password'
   | 'full'
   | 'slow'
+  | 'unconfirmed'
   | 'failed';

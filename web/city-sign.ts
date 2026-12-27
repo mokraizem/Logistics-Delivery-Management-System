@@ -261,7 +261,7 @@ export function addSign(scene: Scene) {
       if (!sheet) return;
       const phone = w <= 600;
       const left = phone ? w * 0.07 : Math.min(180, Math.max(24, w * 0.11));
-      const room = h + 96 - 618; // the blue sign takes the rest
+      const room = h + 96 - 650; // the blue sign takes the rest
       group.visible = room > 110;
       const top = (phone ? 66 : 60) / h;
       const high = Math.min(room - 72, phone ? 200 : 270);

@@ -10,6 +10,8 @@ A page that your role may not open sends you to your own first page. `/track`, `
 "/register"     ->  "Are you a customer or a company?": the start of a new account, for anyone
 "/register/customer" -> "Register as a customer": choose the company that delivers for you
 "/register/company" ->  "Register your company": its details and its first Company Admin, 30 days free
+"/forgot"       ->  "A new password": asks for a link by email (only when the server can send emails)
+"/reset"        ->  "Choose a new password": where that link leads
 "/track"        ->  "Track a delivery": for anyone, without an account
 "/track/7F3A-92C1-B04E" ->  "One delivery": where it is now (the code is on the page of the order)
 "/tour"         ->  "A delivery's day": the story of one delivery, and how long a drive takes
@@ -55,6 +57,9 @@ The pages talk to these. They answer only to someone who is signed in, except si
 ```
 GET    "/api/health"                  ->  "Is the server running?"
 POST   "/api/auth/sign-in/email"      ->  "Sign in"
+POST   "/api/auth/request-password-reset"  ->  "Send me a link for a new password"
+POST   "/api/auth/reset-password"     ->  "Save the new password"
+POST   "/api/register/again"          ->  "Send the link that confirms my email again"
 POST   "/api/auth/sign-out"           ->  "Sign out"
 GET    "/api/track/:code"             ->  "Where a delivery is, without names or addresses"
 GET    "/api/me"                      ->  "Who am I, and what is my role?"
