@@ -5,8 +5,25 @@ import { eq } from 'drizzle-orm';
 import type { FastifyRequest } from 'fastify';
 import { type Problem, type Role, type Settings, today } from '../shared/api.ts';
 import { env, platform, type Tx } from './db.ts';
-import { canMail, mail } from './mail.ts';
+import { canMail, MAIL_USER, mail } from './mail.ts';
 import * as schema from './schema.ts';
+
+type Reader = { role: string; email: string; emailVerified: boolean; unconfirmed: boolean };
+/**
+ * Where the link for a new password goes, the only way to change one. Null: that password is fixed.
+ * Demo accounts never had to confirm an address, and theirs may belong to strangers. A Super Admin
+ * belongs to whoever runs this site, so that link goes to the mailbox the site sends from.
+ */
+export const mailboxOf = (who: Reader) => {
+  if (!canMail) return null;
+  if (who.role === 'super_admin') return MAIL_USER;
+  return who.unconfirmed && who.emailVerified ? who.email : null;
+};
+
+const PAUSE = 5 * 60_000;
+/** Anyone can ask for a link again and again, and a day has only so many letters. */
+// shortcut: remembered in this process only, move it to the database when several servers share the work.
+const sent = new Map<string, number>();
 
 export const auth = betterAuth({
   baseURL: env('APP_URL'),
@@ -19,20 +36,31 @@ export const auth = betterAuth({
     minPasswordLength: 12,
     revokeSessionsOnPasswordReset: true,
     ...(canMail && {
-      // An address that nobody confirmed may belong to a stranger, such as those of the demo accounts.
       sendResetPassword: async ({ user, token }) => {
-        if (user.emailVerified)
-          await mail(user.email, 'reset', `${env('APP_URL')}/reset?token=${token}`);
+        const to = mailboxOf(user as typeof user & Reader);
+        if (!to || Date.now() - (sent.get(user.id) ?? 0) < PAUSE) return;
+        await mail(to, 'reset', `${env('APP_URL')}/reset?token=${token}`);
+        sent.set(user.id, Date.now());
       },
     }),
   },
   emailVerification: {
     autoSignInAfterVerification: true,
-    ...(canMail && { sendVerificationEmail: ({ user, url }) => mail(user.email, 'confirm', url) }),
+    ...(canMail && {
+      // The link signs in, so it never goes to an address that nobody asked to confirm.
+      sendVerificationEmail: async ({ user, url }) => {
+        if ((user as typeof user & Reader).unconfirmed) await mail(user.email, 'confirm', url);
+      },
+    }),
   },
-  user: { additionalFields: { role: { type: 'string', required: true, input: false } } },
-  // Names, roles and companies change through our own routes only.
-  disabledPaths: ['/update-user', '/change-email', '/delete-user'],
+  user: {
+    additionalFields: {
+      role: { type: 'string', required: true, input: false },
+      unconfirmed: { type: 'boolean', required: false, input: false, returned: false },
+    },
+  },
+  // Names, roles and companies change through our own routes only, and a password through a letter.
+  disabledPaths: ['/change-password', '/update-user', '/change-email', '/delete-user'],
   telemetry: { enabled: false },
 });
 
@@ -87,7 +115,7 @@ type NewUser = {
   companyId: string | null;
   shiftFrom?: number;
   shiftTo?: number;
-  /** Made by the person, not by an admin. */
+  /** Has to open a link in an email first. Everyone but the demo accounts. */
   unconfirmed?: boolean;
 };
 

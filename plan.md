@@ -209,7 +209,7 @@ docker compose cp copy-data.sh db:/tmp/copy-data.sh
 docker compose exec db bash /tmp/copy-data.sh
 ```
 
-- From then on the PC and the online app are two separate databases. Do not copy again once real work is saved online.
+- From then on the PC and the online app are two separate databases. **Do not copy again:** it would replace everything saved online, and put every password back to the one on the PC, the Super Admin's too. The owner changed that one online on 27 December.
 - After about five minutes without visitors the server sleeps; the next visit waits a few seconds. Simulated vehicles only drive while it is awake.
 - Vercel's free plan is for personal, non-commercial use. Paying customers need the Pro plan, or our own server as below.
 
@@ -736,13 +736,13 @@ The page is a street in Dubai where **every day is a tower and every delivery a 
 
 ### 8.17 Settings as built (Phase 6, step 2)
 
-`/settings`, opened with your own name in the top bar. Everyone changes their own password there. The Company Admin also settles what every plan follows:
+`/settings`, opened with your own name in the top bar. Everyone asks there for the link that changes their own password (8.25). The Company Admin also settles what every plan follows:
 - **Where vehicles start.** Drag the depot over the map of Dubai, press an area, or choose it in the sentence. The minutes on the map are the drive from there, and change while you drag.
 - **Traffic**, from empty roads to 150% longer. The slider fills the road with cars, and says at once how many of today's orders would no longer fit their plan.
 - **Hours of a new driver**, pulled under the sky of the day, or typed. Drivers who are here already keep theirs.
 - **The company's name.**
 
-Each change is saved at once, and all but the password have Undo. The board, the routes, the live map, the problems, the simulated vehicles and the driver's view use these values (migration 012), so another depot changes their driving times the same moment.
+Each change is saved at once, and all have Undo. The board, the routes, the live map, the problems, the simulated vehicles and the driver's view use these values (migration 012), so another depot changes their driving times the same moment.
 
 **Left out on purpose:** your own zones and price rules, because orders have an area and no price; changing what a role may do, because the owner decides about roles.
 
@@ -754,7 +754,7 @@ Each change is saved at once, and all but the password have Undo. The board, the
 - Open a company to write down a payment: 1, 3, 6 or 12 months, with the amount filled in from the price. The end date moves with it, counted from today when the subscription had ended. Undo takes the payment back while the end date is still the same.
 - The top says what the running subscriptions bring in per month. A company that has more than its plan allows says so.
 
-**Settings, for the Company Admin:** the plan is a **fuel station** with a pump each for staff, vehicles and new orders this month. Its needle shows how much is used, the van drives to the pump you point at, and a click opens the page it is about. Beside it stands the **gatehouse** for the own password: when a new one is saved, the barrier opens and the van drives through. Everyone without a plan has the gatehouse alone, in the middle of a street that fills the page (the owner asked for both, centered, on 26 December).
+**Settings, for the Company Admin:** the plan is a **fuel station** with a pump each for staff, vehicles and new orders this month. Its needle shows how much is used, the van drives to the pump you point at, and a click opens the page it is about. Beside it stands the **gatehouse** for the own password: when the link is on its way, the barrier opens and the van drives through (8.25). Everyone without a plan has the gatehouse alone, in the middle of a street that fills the page (the owner asked for both, centered, on 26 December).
 
 **The limits are real.** The server refuses one more staff member, vehicle or order when the plan is full, also when two people try at the same moment. Customers do not count as staff. What a company has already always stays, also on a smaller plan.
 
@@ -813,8 +813,8 @@ Asked for by the owner on 27 December 2026.
 The owner wanted emails only if a free and easy way exists. It does: a normal Gmail account sends them, up to about 500 people a day, without a domain and without paying. Services such as Brevo ask for an own domain first.
 
 - **Two letters, each in English and Arabic:** confirm your address after registering, and choose a new password. Each link works for one hour, a password link only once.
-- **Registering:** the account opens after the link in the letter was opened. Accounts that an admin adds, and the demo accounts, do not have to confirm.
-- **A forgotten password** (`/forgot`, a link under the sign-in button): the link goes only to an address that was confirmed by email. Demo accounts use addresses that may belong to strangers, so they never get mail. The page never says whether an account exists. A new password signs the person out everywhere else.
+- **Registering:** the account opens after the link in the letter was opened. Accounts that an admin adds confirm the same way since 8.25. Only the demo accounts do not have to.
+- **A forgotten password** (`/forgot`, a link under the sign-in button): the link goes only to an address that was confirmed by email. Demo accounts use addresses that may belong to strangers, so they never get mail. The link of the Super Admin goes to the mailbox the site sends from (8.25). The page never says whether an account exists. A new password signs the person out everywhere else.
 - **To turn it on:** turn on 2-Step Verification for the Gmail account, make an app password at https://myaccount.google.com/apppasswords, and put both in `.env` as `MAIL_USER` and `MAIL_PASSWORD`, and in Vercel under Settings, Environment Variables. Letters come from that Gmail address, so everyone who gets one sees it.
 - **Left empty:** everything works as before. People who register sign in at once, and `/forgot` says that this server cannot send emails.
 - **Run the browser tests with both left empty.** They register made-up people, and those must not get letters.
@@ -850,6 +850,19 @@ The owner wanted five Dubai companies, so the platform looks alive. **They are m
 - Each has its own staff, drivers, vehicles, customers and three months of deliveries. The Super Admin sees them under Companies and in Reports, and a new customer can choose them when registering.
 - Nobody can sign in as their people: they have no password, and their addresses end in `.example`, which belongs to nobody.
 - The server adds them once when it starts, on the PC and on Vercel, next to the data that is there (`api/example-companies.ts`). The accounts and orders of Marsa Road Delivery stay as they are.
+
+### 8.25 A password changes only by email (built 27 December 2026)
+Asked for by the owner, because `public-accounts.txt` lets anyone sign in with a demo account.
+
+- **The only way** to a new password is a link that the site emails. Knowing the old password is not enough: the address `/api/auth/change-password` is switched off. The gatehouse in Settings has one button, "Send me the link" (`/api/password`), and shows where the link goes.
+- **Demo accounts are fixed.** Their addresses are made up and may belong to strangers, so no letter goes there, neither for a password nor to confirm. Settings says so. The rule is `mailboxOf` in `api/auth.ts`.
+- **The Super Admin's link goes to the mailbox the site sends from** (`MAIL_USER`), because that belongs to whoever runs the site. "Forgot your password?" works for it too.
+- **People and companies that an admin adds** get a letter and confirm their address before they start. Otherwise they could never change the first password.
+- An email address cannot be changed by anyone, and no admin can set somebody else's password.
+- One password letter per account in five minutes, and at most 20 new accounts an hour from one internet address, because Gmail sends about 500 letters a day.
+- On a server without a mail account all passwords are fixed, and nobody has to confirm.
+
+**Known, not changed:** a public Company Admin can still close other demo accounts of the same company or change their role.
 
 ## 9. Performance budgets
 
@@ -955,7 +968,7 @@ The public site comes after the system so it can show the real product instead o
 | Map and routing data can be large and memory-hungry | Only Dubai and its neighbors; its size is measured before we commit |
 | Apple's look copied too literally | We use its rules for structure; color and type come from transport |
 | "Every section interactive" turns into noise | Every interaction in section 8 must have a purpose |
-| First passwords are chosen by an admin and passed on by hand | Someone whose address is confirmed can choose a new one by email (8.22); use a different first password for each person |
+| First passwords are chosen by an admin and passed on by hand | Whoever is added confirms the address first, and can then choose a new one by email (8.25); use a different first password for each person |
 | One company sees another's data | Company rule in the API and again in the database, with a test per role |
 | Seven roles make the scope larger | Phases deliver something usable each time |
 

@@ -54,6 +54,8 @@ export function Reset() {
   const token = new URLSearchParams(useLocation().searchStr).get('token');
   const save = useMutation({
     mutationFn: (newPassword: string) => ask('reset-password', { token, newPassword }),
+    // It signs out everywhere, here too.
+    onSuccess: () => queries.resetQueries(),
   });
   const said =
     save.data === 200 ? t.changed : save.data === 400 ? t.old : save.data && text.problem.failed;

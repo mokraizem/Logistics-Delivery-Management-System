@@ -201,7 +201,8 @@ export const en = {
     changed: 'Someone else changed this just now. Look at it again before you go on.',
     taken: 'Something already stands on that shelf.',
     full: 'The plan of your company has no room for more. A Company Admin finds its limits in Settings.',
-    wrong_password: 'That is not your current password.',
+    fixed:
+      'This password is fixed. It changes only through a link by email, and this account has no confirmed address.',
     no_driver: 'No driver takes this out yet. It needs an order that has a driver.',
     no_time: 'This does not fit into the driver’s day. The dispatch board shows why.',
     busy: 'This driver still has orders. Give those to someone else first.',
@@ -836,10 +837,9 @@ export const en = {
     of: (used: number, most: number | null) =>
       most === null ? `${kg(used)}, no limit` : `${kg(used)} of ${kg(most)}`,
     password: 'Your password',
-    current: 'Current password',
-    next: 'New password, 12 characters or more',
-    change: 'Change password',
-    changed: 'Your password is changed. Other devices are signed out.',
+    byEmail: 'Only a link by email changes it. We send it to:',
+    change: 'Send me the link',
+    sent: 'The link is on its way and works for one hour. You can ask for another in five minutes.',
   },
 
   nav: {

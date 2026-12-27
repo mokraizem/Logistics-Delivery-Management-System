@@ -104,16 +104,56 @@ test('someone who registers confirms the address, and can choose a new password 
   assert.equal((await signIn(lina.email, next.newPassword)).status, 200);
 });
 
-test('nobody gets a link for an address that was never confirmed', async () => {
+const add = async (person: { name: string; email: string; role: 'driver' | 'super_admin' }) => {
   const { rows } = await ownerPool.query('select id from company');
-  const person = { name: 'Omar', email: 'omar@company.com', role: 'driver' as const };
-  await platform.transaction((tx) =>
-    addUser(tx, { ...person, companyId: rows[0].id }, 'typed-by-an-admin'),
-  );
+  const companyId = person.role === 'super_admin' ? null : rows[0].id;
+  await platform.transaction((tx) => addUser(tx, { ...person, companyId }, 'typed-by-an-admin'));
+  return (await signIn(person.email, 'typed-by-an-admin')).cookie;
+};
+
+test('the password of a demo account is fixed, and no letter goes to its address', async () => {
+  const email = 'omar@company.com';
+  const cookie = await add({ name: 'Omar', email, role: 'driver' });
+  assert.equal(await me(cookie), 'driver');
+  // Not even when somebody at that address opened a link once.
+  for (const seen of [false, true]) {
+    await ownerPool.query('update "user" set email_verified = $1 where email = $2', [seen, email]);
+    const before = letters.length;
+    assert.equal((await post('auth/request-password-reset', { email })).status, 200);
+    assert.equal((await post('auth/request-password-reset', { email: 'no@one.test' })).status, 200);
+    await post('auth/send-verification-email', { email });
+    assert.equal((await post('password', {}, cookie)).status, 409);
+    assert.equal(letters.length, before);
+  }
+  const known = { currentPassword: 'typed-by-an-admin', newPassword: 'taken-by-a-stranger' };
+  assert.equal((await post('auth/change-password', known, cookie)).status, 404);
+  const next = { newEmail: 'stranger@home.test' };
+  assert.equal((await post('auth/change-email', next, cookie)).status, 404);
+  assert.equal((await signIn(email, 'typed-by-an-admin')).status, 200);
+});
+
+test('the link for the Super Admin goes to the mailbox of the site, once in five minutes', async () => {
+  const email = 'admin@company.com';
+  const cookie = await add({ name: 'Yousef', email, role: 'super_admin' });
   const before = letters.length;
-  assert.equal((await post('auth/request-password-reset', { email: person.email })).status, 200);
-  assert.equal((await post('auth/request-password-reset', { email: 'no@one.test' })).status, 200);
+  await post('auth/send-verification-email', { email });
   assert.equal(letters.length, before);
-  // Nor do they have to confirm anything themselves.
-  assert.equal(await me((await signIn(person.email, 'typed-by-an-admin')).cookie), 'driver');
+  assert.equal((await post('password', {}, cookie)).status, 200);
+  assert.equal((await post('auth/request-password-reset', { email })).status, 200);
+  assert.equal(letters.length, before + 1);
+  assert.equal(letters.at(-1)?.to, process.env.MAIL_USER);
+  const token = new URL(linkIn(letters.at(-1)?.text)).searchParams.get('token');
+  const next = { token, newPassword: 'chosen-from-the-mailbox' };
+  assert.equal((await post('auth/reset-password', next)).status, 200);
+  assert.equal((await signIn(email, 'typed-by-an-admin')).status, 401);
+  assert.equal((await signIn(email, next.newPassword)).status, 200);
+
+  // Whoever an admin adds confirms the address first, like everyone who registers.
+  const boss = (await signIn(email, next.newPassword)).cookie;
+  const firm = { name: 'Creek', adminName: 'Tariq', adminEmail: 'tariq@home.test' };
+  const made = await post('companies', { ...firm, password: 'typed-by-an-admin' }, boss);
+  assert.equal(made.status, 201);
+  assert.equal(letters.at(-1)?.to, firm.adminEmail);
+  const tariq = (await signIn(firm.adminEmail, 'typed-by-an-admin')).cookie;
+  assert.equal(await me(tariq), 'unconfirmed');
 });

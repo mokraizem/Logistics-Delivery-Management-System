@@ -14,8 +14,8 @@ const HOUR = 3_600_000;
 const tries = new Map<string, number>();
 let since = Date.now();
 
-/** Each try costs a slow password hash, so one address gets only so many an hour. */
-function count(req: FastifyRequest) {
+/** Each try costs a slow password hash and a letter, so one address gets only so many an hour. */
+export function count(req: FastifyRequest) {
   if (Date.now() - since > HOUR) {
     tries.clear();
     since = Date.now();
@@ -29,7 +29,7 @@ function count(req: FastifyRequest) {
 const askToConfirm = (email: string) =>
   auth.api.sendVerificationEmail({ body: { email, callbackURL: '/' } });
 /** The account exists already. When the mail does not go out, the next page can send it again. */
-async function welcome(req: FastifyRequest, email: string) {
+export async function welcome(req: FastifyRequest, email: string) {
   if (canMail) await askToConfirm(email).catch((e) => req.log.error(e));
 }
 

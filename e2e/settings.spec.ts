@@ -44,24 +44,32 @@ test.describe('Company Admin', () => {
 test.describe('Driver', () => {
   test.use({ storageState: stateOf('driver') });
 
-  test('sees only their own password, and needs the current one', async ({ page }) => {
+  test('sees only their own password, which is fixed without a confirmed address', async ({
+    page,
+  }) => {
     await page.goto('/settings');
+    await expect(page.getByText('This password is fixed.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Send me the link' })).toBeHidden();
     await expect(page.getByText('Vehicles start in')).toBeHidden();
-    await page.getByLabel('Current password').fill('not my password');
-    await page.getByLabel(/^New password/).fill('something-longer');
-    await page.getByRole('button', { name: 'Change password' }).click();
-    await expect(page.getByRole('alert')).toHaveText('That is not your current password.');
   });
 
-  test('a new password opens the barrier', async ({ page }) => {
-    // Answered here, because the other tests still sign in with the old one.
-    await page.route('**/api/auth/change-password', (route) => route.fulfill({ json: {} }));
+  test('asking for the link opens the barrier', async ({ page }) => {
+    // Answered here, because the server of the tests sends no mail.
+    await page.route('**/api/me', async (route) => {
+      const answer = await route.fetch();
+      await route.fulfill({ json: { ...(await answer.json()), mailbox: 'driver@home.test' } });
+    });
+    await page.route('**/api/password', (route) => route.fulfill({ json: { ok: true } }));
     await page.goto('/settings');
-    await page.getByLabel('Current password').fill('the-old-password');
-    await page.getByLabel(/^New password/).fill('something-longer');
-    await page.getByRole('button', { name: 'Change password' }).click();
+    await expect(page.getByText('driver@home.test')).toBeVisible();
+    await page.getByRole('button', { name: 'Send me the link' }).click();
     await expect(page.locator('[data-barrier][data-open]')).toBeAttached();
-    await expect(page.getByRole('status')).toHaveText(/^Your password is changed/);
-    await expect(page.getByLabel('Current password')).toHaveValue('');
+    await expect(page.getByRole('status')).toHaveText(/^The link is on its way/);
+
+    // Where the link leads, still signed in.
+    await page.goto('/reset?token=used');
+    await page.getByLabel(/^Password/).fill('a-new-password');
+    await page.getByRole('button', { name: 'Save password' }).click();
+    await expect(page.getByRole('status')).toHaveText(/^This link was used already/);
   });
 });

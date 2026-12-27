@@ -253,23 +253,19 @@
   fill: #f6e27a;
 }
 
-.street .house form {
+.house > div {
   display: grid;
   gap: var(--s4);
   padding: var(--s5) var(--s6) var(--s6);
 }
 
-.street .house label {
-  display: grid;
-  gap: var(--s1);
+.house p {
   color: var(--ink);
 }
 
-.street .house input {
-  width: 100%;
-  height: 40px;
-  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
-  border-radius: 10px;
+.house b {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 .street.street .house button:not([slot]) {
@@ -342,6 +338,10 @@
 
   .house {
     width: min(100% - 24px, 380px);
+  }
+
+  .street[data-alone] .house {
+    flex-basis: auto;
   }
 
   /* The sand begins where the station stands. */

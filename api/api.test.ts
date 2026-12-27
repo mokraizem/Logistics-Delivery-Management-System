@@ -781,21 +781,17 @@ test('the Company Admin settles the depot, the traffic and the hours of new driv
   assert.ok(drivers.length > 1 && drivers.every((d) => d.depot === 'Deira' && d.traffic === 180));
 
   const email = `settings-${Date.now()}@quoz.test`;
-  const [password, better] = ['first-password-1', 'second-password-2'];
+  const password = 'first-password-1';
   const person = { name: 'New Driver', email, role: 'driver', password };
   await boss.call('POST', '/api/people', person);
   const fleet = (await desk.call('GET', '/api/fleet')).body as Fleet;
   const hired = fleet.drivers.find((d) => d.name === person.name);
   assert.deepEqual([hired?.from, hired?.to], [420, 900]);
 
-  // They choose their own password, and the first one no longer opens the door.
+  // This server sends no letters, and nothing else changes a password.
   const driver = await signIn(email, password);
-  const change = (currentPassword: string) =>
-    driver.call('POST', '/api/auth/change-password', { currentPassword, newPassword: better });
-  assert.equal((await change('not-the-password')).status, 400);
-  assert.equal((await change(password)).status, 200);
-  assert.equal((await signIn(email, password)).status, 401);
-  assert.equal((await signIn(email, better)).status, 200);
+  assert.equal((await driver.call('POST', '/api/password', {})).status, 409);
+  assert.equal((await signIn(email, password)).status, 200);
 
   const { depot, traffic, ...hours } = was;
   await set(boss, { depot, traffic, hours });

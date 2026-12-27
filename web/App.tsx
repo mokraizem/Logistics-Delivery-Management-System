@@ -77,6 +77,9 @@ const Shell = () => (OPEN.test(useLocation().pathname) ? <Outlet /> : <Frame />)
 function Frame() {
   const t = useText();
   const me = useQuery(meQuery);
+  const { pathname } = useLocation();
+  // The link for a new password also works for someone who asked for it in Settings.
+  if (pathname === '/reset') return <SignIn problem="signed_out" />;
   if (me.isPending) return null;
   if (!me.data) {
     const problem = problemOf(me.error);
@@ -192,7 +195,7 @@ const router = createRouter({
       path: '/contact',
       component: lazyRouteComponent(() => import('./site/Contact.tsx'), 'Contact'),
     }),
-    // Signed out, the sign-in page reads these itself. Signed in, there is nothing to register.
+    // The sign-in page reads these itself. Signed in, there is nothing to register.
     createRoute({ getParentRoute: () => root, path: '/register', component: Home }),
     createRoute({ getParentRoute: () => root, path: '/register/$who', component: Home }),
     createRoute({ getParentRoute: () => root, path: '/forgot', component: Home }),

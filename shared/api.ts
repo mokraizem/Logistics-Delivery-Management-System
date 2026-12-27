@@ -55,6 +55,8 @@ export type Me = {
   role: Role;
   company: string | null;
   settings: Settings | null;
+  /** Where a link for a new password goes. Null: this password is fixed. */
+  mailbox: string | null;
 };
 
 export type Problem =
@@ -73,7 +75,7 @@ export type Problem =
   | 'outside'
   | 'taken'
   | 'no_driver'
-  | 'wrong_password'
+  | 'fixed'
   | 'full'
   | 'slow'
   | 'unconfirmed'

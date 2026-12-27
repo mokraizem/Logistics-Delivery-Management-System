@@ -21,8 +21,6 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
     throw new ApiError('failed');
   });
   const data = await answer.json().catch(() => ({}));
-  // The sign-in service has a word of its own for this.
-  if (data.code === 'INVALID_PASSWORD') throw new ApiError('wrong_password');
   if (!answer.ok) throw new ApiError(data.problem ?? 'failed');
   return data;
 }

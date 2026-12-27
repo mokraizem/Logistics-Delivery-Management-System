@@ -1,8 +1,11 @@
 #!/bin/bash
 # Copies everything saved in the app on this PC to the online database, and replaces what is there.
+# That includes passwords: the online ones go back to those of this PC, the Super Admin's too.
 # docker compose cp copy-data.sh db:/tmp/copy-data.sh
 # docker compose exec db bash /tmp/copy-data.sh
 set -euo pipefail
+echo 'This replaces everything online: orders, registered people, and every password, also the Super Admin'"'"'s.'
+echo 'Press Ctrl+C to stop.'
 read -rsp 'Paste the value of DATABASE_URL_UNPOOLED and press Enter: ' online
 echo
 [[ $online == postgres* ]] || { echo 'That is not a database address. Nothing was changed.'; exit 1; }

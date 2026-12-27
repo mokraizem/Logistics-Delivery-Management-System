@@ -4,7 +4,7 @@ import { useReducedMotion, useSpring } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { LIMITS, type Subscription } from '../../shared/subscription.ts';
-import { api, problemOf } from '../api.ts';
+import { api, problemOf, useMe } from '../api.ts';
 import { useText } from '../lang.tsx';
 import { PaymentList } from '../lists/PaymentList.tsx';
 import { Skyline, Sun, useWheels, Van } from '../scene/Scene.tsx';
@@ -186,14 +186,12 @@ const Garden = () => (
   </svg>
 );
 
-/** Whoever knows the current password sets a new one, and the barrier opens. */
+/** Whoever reads the mailbox of the account can set a new password. The barrier opens for the letter. */
 function Gatehouse({ open, onDone }: { open: boolean; onDone: () => void }) {
   const text = useText();
   const t = text.settings;
-  const change = useMutation({
-    mutationFn: (body: { currentPassword: string; newPassword: string }) =>
-      api('auth/change-password', 'POST', { ...body, revokeOtherSessions: true }),
-  });
+  const { mailbox } = useMe();
+  const send = useMutation({ mutationFn: () => api('password', 'POST', {}), onSuccess: onDone });
   return (
     <section className={css.house}>
       <h2>
@@ -203,49 +201,21 @@ function Gatehouse({ open, onDone }: { open: boolean; onDone: () => void }) {
         </svg>
         {t.password}
       </h2>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
-          const say = (name: string) => String(new FormData(form).get(name));
-          change.mutate(
-            { currentPassword: say('current'), newPassword: say('next') },
-            {
-              onSuccess: () => {
-                form.reset();
-                onDone();
-              },
-            },
-          );
-        }}
-      >
-        <label>
-          {t.current}
-          <input
-            name="current"
-            type="password"
-            dir="ltr"
-            autoComplete="current-password"
-            required
-          />
-        </label>
-        <label>
-          {t.next}
-          <input
-            name="next"
-            type="password"
-            dir="ltr"
-            autoComplete="new-password"
-            minLength={12}
-            maxLength={128}
-            required
-          />
-        </label>
-        <button type="submit" data-main disabled={change.isPending}>
-          {t.change}
-        </button>
-        {change.error && <p role="alert">{text.problem[problemOf(change.error)]}</p>}
-      </form>
+      <div>
+        {mailbox ? (
+          <>
+            <p>
+              {t.byEmail} <b dir="ltr">{mailbox}</b>
+            </p>
+            <button type="button" data-main disabled={send.isPending} onClick={() => send.mutate()}>
+              {t.change}
+            </button>
+          </>
+        ) : (
+          <p>{text.problem.fixed}</p>
+        )}
+        {send.error && <p role="alert">{text.problem[problemOf(send.error)]}</p>}
+      </div>
       <svg
         className={css.barrier}
         data-barrier

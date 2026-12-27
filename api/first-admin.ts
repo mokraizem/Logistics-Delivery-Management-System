@@ -15,5 +15,7 @@ const password = randomBytes(12).toString('base64url');
 await platform.transaction((tx) =>
   addUser(tx, { name, email, role: 'super_admin', companyId: null }, password),
 );
-console.log(`Sign in with ${email} and this password, then change it in Settings: ${password}`);
+console.log(
+  `Sign in with ${email} and this password, then ask for a new one by email in Settings: ${password}`,
+);
 await closeDb();

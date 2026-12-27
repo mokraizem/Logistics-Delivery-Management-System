@@ -2,7 +2,7 @@ import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
 import Fastify, { type FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Company, CompanyRole, Me, Person } from '../shared/api.ts';
-import { addUser, auth, insider, need, Refused, whoIs } from './auth.ts';
+import { addUser, auth, insider, mailboxOf, need, Refused, whoIs } from './auth.ts';
 import { boardRoutes } from './board.ts';
 import { inCompany, platform } from './db.ts';
 import { financeRoutes } from './finances.ts';
@@ -10,10 +10,11 @@ import { fleetRoutes } from './fleet.ts';
 import { CompanyChange, CompanySettings, NewCompany, NewPerson, PersonChange } from './forms.ts';
 import { invoiceRoutes } from './invoices.ts';
 import { loadRoutes } from './load.ts';
+import { canMail } from './mail.ts';
 import { mapRoutes } from './map.ts';
 import { orderRoutes } from './orders.ts';
 import { planRoutes, room, usage } from './plans.ts';
-import { registerRoutes } from './register.ts';
+import { count, registerRoutes, welcome } from './register.ts';
 import { reportRoutes } from './reports.ts';
 import { company, user, vehicle } from './schema.ts';
 import { shipmentRoutes } from './shipments.ts';
@@ -59,8 +60,17 @@ server.all('/api/auth/*', async (req, reply) => {
 });
 
 server.get('/api/me', async (req): Promise<Me> => {
-  const { id, name, role, company, settings } = await whoIs(req);
-  return { id, name, role, company, settings };
+  const me = await whoIs(req);
+  const { id, name, role, company, settings } = me;
+  return { id, name, role, company, settings, mailbox: mailboxOf(me) };
+});
+
+/** A link for a new password, to the mailbox of whoever is signed in. Knowing the old one is not enough. */
+server.post('/api/password', async (req) => {
+  const me = await whoIs(req);
+  if (!mailboxOf(me)) throw new Refused(409, 'fixed');
+  await auth.api.requestPasswordReset({ body: { email: me.email } });
+  return { ok: true };
 });
 
 // ---- Super Admin: companies ----------------------------------------------
@@ -84,6 +94,7 @@ server.get('/api/companies', async (req): Promise<Company[]> => {
 
 server.post('/api/companies', async (req, reply) => {
   await need(req, 'super_admin');
+  if (canMail) count(req);
   const { name, adminName, adminEmail, password } = NewCompany.parse(req.body);
   const id = await platform.transaction(async (tx) => {
     // A new company starts on a 30-day trial.
@@ -94,11 +105,12 @@ server.post('/api/companies', async (req, reply) => {
     const companyId = (made as { id: string }).id;
     await addUser(
       tx,
-      { name: adminName, email: adminEmail, role: 'company_admin', companyId },
+      { name: adminName, email: adminEmail, role: 'company_admin', companyId, unconfirmed: true },
       password,
     );
     return companyId;
   });
+  await welcome(req, adminEmail);
   return reply.code(201).send({ id });
 });
 
@@ -130,18 +142,20 @@ server.get('/api/people', async (req): Promise<Person[]> => {
 
 server.post('/api/people', async (req, reply) => {
   const me = await companyAdmin(req);
+  if (canMail) count(req);
   const { password, ...person } = NewPerson.parse(req.body);
   const id = await inCompany(me, async (tx) => {
     if (person.role !== 'customer') await room(tx, me.companyId, 'people');
     return addUser(
       tx,
       {
-        ...{ ...person, companyId: me.companyId },
+        ...{ ...person, companyId: me.companyId, unconfirmed: true },
         ...{ shiftFrom: me.settings?.from, shiftTo: me.settings?.to },
       },
       password,
     );
   });
+  await welcome(req, person.email);
   return reply.code(201).send({ id });
 });
 

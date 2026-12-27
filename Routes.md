@@ -21,7 +21,7 @@ A page that your role may not open sends you to your own first page. `/track`, `
 "/finances"     ->  "Finances": who still has to pay, costs, what is left each month, and delivery prices
 "/invoices/12"  ->  "Invoice": one invoice with VAT, to print or save as a PDF (Company Admin, and its customer)
 "/reports"      ->  "Reports": how many deliveries of past days were on time, late or not delivered
-"/settings"     ->  "Settings": your own password; for the Company Admin also the depot, traffic, hours and name
+"/settings"     ->  "Settings": a link by email for a new password; for the Company Admin also the depot, traffic, hours and name
 "/today"        ->  "Today": what needs someone now, for the Operations Manager
 "/board"        ->  "Dispatch board": give orders to drivers and plan their hours
 "/routes"       ->  "Routes": the best order of stops for each driver
@@ -59,6 +59,7 @@ The pages talk to these. They answer only to someone who is signed in, except si
 GET    "/api/health"                  ->  "Is the server running?"
 POST   "/api/auth/sign-in/email"      ->  "Sign in"
 POST   "/api/auth/request-password-reset"  ->  "Send me a link for a new password"
+POST   "/api/password"                ->  "Send the link to my own mailbox", when signed in
 POST   "/api/auth/reset-password"     ->  "Save the new password"
 POST   "/api/register/again"          ->  "Send the link that confirms my email again"
 POST   "/api/auth/sign-out"           ->  "Sign out"

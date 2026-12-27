@@ -66,7 +66,7 @@ export function Settings() {
           onChange={change}
         />
       )}
-      <Roadside plan={Boolean(boss)} onDone={() => setNote({ text: t.changed })} />
+      <Roadside plan={Boolean(boss)} onDone={() => setNote({ text: t.sent })} />
       <div className={css.note} data-shown={note !== null || undefined}>
         <p role="status" data-problem={note?.problem || undefined}>
           {note?.text}
