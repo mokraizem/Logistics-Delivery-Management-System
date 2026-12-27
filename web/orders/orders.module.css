@@ -583,8 +583,19 @@
     flex: 1 0 100%;
   }
 
+  .main [role="status"] {
+    order: 1;
+    flex: 1 0 100%;
+    text-align: left;
+  }
+
   .main [role="status"]:empty {
     display: none;
+  }
+
+  .table :is([role="gridcell"], [role="rowheader"]) {
+    align-content: center;
+    line-height: 19px;
   }
 
   .table :is(.town, .day) span {

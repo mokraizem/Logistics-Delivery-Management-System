@@ -31,6 +31,7 @@ const WIDTHS = {
   driver: '1.500fr',
 } as const;
 const COLUMNS = Object.keys(WIDTHS) as (keyof typeof WIDTHS)[];
+// A phone has room for three columns, so the other five stand inside them.
 const SMALL: typeof COLUMNS = ['stage', 'town', 'day'];
 
 type Props = {
@@ -79,16 +80,22 @@ export const OrderTable = memo(function OrderTable({
   const cell = (o: SavedOrder, column: (typeof COLUMNS)[number]) => {
     if (column === 'stage')
       return (
-        <span data-stage={o.stage}>
-          <Mark stage={o.stage} />
-          {text.stage[o.stage]}
-        </span>
+        <>
+          <span data-stage={o.stage}>
+            <Mark stage={o.stage} />
+            {text.stage[o.stage]}
+          </span>
+          {small && <b>{o.id}</b>}
+          {small && <bdi>{t.kg(o.kg)}</bdi>}
+        </>
       );
     if (column === 'town')
       return (
         <span>
           <b>{text.place(o.town)}</b>
           <bdi>{o.address}</bdi>
+          {small && <bdi>{o.customer}</bdi>}
+          {small && <bdi>{o.goods}</bdi>}
         </span>
       );
     if (column === 'day')
@@ -98,6 +105,7 @@ export const OrderTable = memo(function OrderTable({
           <bdi>
             {clock(o.from)}–{clock(o.to)}
           </bdi>
+          {small && <bdi>{o.driver ?? '–'}</bdi>}
         </span>
       );
     if (column === 'kg') return t.kg(o.kg);
@@ -109,7 +117,7 @@ export const OrderTable = memo(function OrderTable({
       {/* Only the rows in view exist, so a long list stays quick. */}
       <Virtualizer
         layout={TableLayout}
-        layoutOptions={{ rowHeight: small ? 52 : 40, headingHeight: 32 }}
+        layoutOptions={{ rowHeight: small ? 92 : 40, headingHeight: 32 }}
       >
         <Table
           key={String(drags)}
@@ -131,7 +139,7 @@ export const OrderTable = memo(function OrderTable({
                 id={c}
                 isRowHeader={c === (small ? 'town' : 'id')}
                 allowsSorting={c !== 'goods'}
-                defaultWidth={small && c === 'day' ? 104 : WIDTHS[c]}
+                defaultWidth={small && c !== 'town' ? 116 : WIDTHS[c]}
                 minWidth={72}
                 className={css[c] ?? ''}
               >

@@ -864,6 +864,15 @@ Asked for by the owner, because `public-accounts.txt` lets anyone sign in with a
 
 **Known, not changed:** a public Company Admin can still close other demo accounts of the same company or change their role.
 
+### 8.26 The phone shows what the PC shows (built 27 December 2026)
+Asked for by the owner: every page on a phone has the design and the content of the PC, fitted to the small screen.
+
+- **Rule: nothing is left out on a phone.** What does not fit moves under something else or is pushed sideways; it is never hidden. Only handles for a mouse go (the column widths of the orders, the height of the board's map).
+- **Bar:** two lines up to 700px. Company, your name, language and sign out stand above, every page below; the line of pages is pushed sideways and shows the open page by itself (`web/App.tsx`).
+- **Main page:** up to 600px wide the camera of the city sees more to both sides and the skyline stands above the sign (`web/city.ts`). The bulb sentence is there when the screen is at least about 480px high without the road (`web/city-sign.ts`); on smaller phones it would stand on the sign.
+- **Orders:** three columns with all eight facts in them. **Board:** stages, day and map are back; the map stands under the drivers. **Fleet:** names stay, hours and days off are pushed past them. **Warehouse:** the pictures of the warehouses are back. **Live map:** says again that the vehicles are simulated.
+- **Fields** have 16px letters on a touch screen, because an iPhone zooms into the page for anything smaller.
+
 ## 9. Performance budgets
 
 | Measure | Public site | System |

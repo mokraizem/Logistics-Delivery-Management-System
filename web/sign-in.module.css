@@ -433,32 +433,93 @@
   }
 }
 
+/* On a phone the city keeps the upper half: a lower sign, and a smaller one for the name under it. */
 @media (max-width: 600px) {
+  .page {
+    --road-high: 78px;
+  }
+
+  .city {
+    height: calc(100% - var(--road-high));
+  }
+
+  .page > :last-child {
+    gap: var(--s4);
+    padding: 6px var(--s4) var(--s2);
+  }
+
   .brand {
     left: var(--s2);
     padding: 0 var(--s2);
-  }
-
-  .brand b {
-    display: none;
+    font-size: clamp(13px, 3.8vw, 16px);
   }
 
   .language {
     right: var(--s2);
   }
 
-  .credit {
-    justify-self: center;
-    margin-inline: auto;
+  .language :is(a, button) {
+    padding: 0 clamp(4px, 1.8vw, 8px);
+    font-size: clamp(11px, 3vw, 14px);
   }
 
   .sign {
-    margin-inline: auto;
+    --radius: 22px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     justify-self: center;
+    gap: var(--s2) var(--s3);
+    width: min(420px, 100vw - 24px);
+    margin: 64px auto 72px;
+    padding: 20px 22px;
+    transform-origin: 50% calc(100% + 72px);
   }
 
-  .sun,
-  .moon {
-    top: 19vh;
+  .sign > * {
+    grid-column: 1 / -1;
+  }
+
+  /* Both ways in stand next to each other. */
+  .sign:has(> a[data-small]) > :is(button, a:not([data-small])) {
+    grid-column: auto;
+    margin-top: var(--s1);
+  }
+
+  .sign::before {
+    inset: 6px;
+    border-width: 2px;
+    border-radius: calc(var(--radius) - 6px);
+  }
+
+  .sign::after {
+    height: 72px;
+  }
+
+  .sign h1 {
+    font-size: 26px;
+    line-height: 30px;
+  }
+
+  .sign label {
+    gap: 2px;
+  }
+
+  .sign p:empty {
+    display: none;
+  }
+
+  .credit {
+    justify-self: center;
+    width: min(400px, 100vw - 36px);
+    margin: 0 auto 12px;
+    padding: 5px 6px 5px var(--s4);
+    border-radius: 14px;
+  }
+
+  .credit span {
+    margin-right: auto;
+  }
+
+  .credit a {
+    height: 34px;
   }
 }

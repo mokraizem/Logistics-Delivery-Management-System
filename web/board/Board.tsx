@@ -3,6 +3,7 @@ import { animate, type JSAnimation } from 'animejs';
 import { AnimatePresence, type PanInfo, useMotionValue } from 'motion/react';
 import * as m from 'motion/react-m';
 import {
+  type CSSProperties,
   type MouseEvent,
   type PointerEvent,
   useEffect,
@@ -41,7 +42,8 @@ import { boardQuery, usePlan } from './use-plan.ts';
 const ZOOM = { min: 1.2, start: 168 / 60, max: 5 }; // pixels per minute
 const ROW = 72;
 const RULER = 48;
-const NAMES = 236;
+// shortcut: read once, so a tablet turned on its side keeps its width until the page loads again.
+const NAMES = innerWidth <= 700 ? 136 : 236;
 const EDGE = 48; // distance from the edge where dragging starts to scroll
 const HOURS = Array.from({ length: (DAY.to - DAY.from) / 60 }, (_, i) => DAY.from + i * 60);
 
@@ -727,7 +729,10 @@ function Day({ data, onDay }: { data: BoardDay; onDay: (day: string) => void }) 
           </header>
 
           <div className={css.scroller} ref={scroller} data-pane>
-            <div className={css.grid} style={{ width: NAMES + left(DAY.to) }}>
+            <div
+              className={css.grid}
+              style={{ width: NAMES + left(DAY.to), '--names': `${NAMES}px` } as CSSProperties}
+            >
               <div className={css.ruler} style={{ height: RULER, paddingInlineStart: NAMES }}>
                 {HOURS.map((h) => (
                   <button

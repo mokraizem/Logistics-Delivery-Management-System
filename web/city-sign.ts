@@ -261,10 +261,10 @@ export function addSign(scene: Scene) {
       if (!sheet) return;
       const phone = w <= 600;
       const left = phone ? w * 0.07 : Math.min(180, Math.max(24, w * 0.11));
-      const room = h + 96 - 650; // the blue sign takes the rest
-      group.visible = room > 110;
-      const top = (phone ? 66 : 60) / h;
-      const high = Math.min(room - 72, phone ? 200 : 270);
+      const room = h - (phone ? 390 : 554); // the blue sign takes the rest
+      group.visible = room > (phone ? 90 : 110);
+      const top = (phone ? 58 : 60) / h;
+      const high = phone ? room * 0.6 : Math.min(room - 72, 270);
       const wide = Math.min((high * sheet.width) / sheet.height, w - left * (phone ? 2 : 1) - 24);
       const a = under(camera, left / w, top);
       const b = under(camera, (left + wide) / w, top);

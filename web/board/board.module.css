@@ -387,16 +387,16 @@
   left: 0;
   z-index: 2;
   flex: none;
-  width: 236px;
+  width: var(--names);
   height: 100%;
-  margin-left: -236px;
+  margin-left: calc(-1 * var(--names));
   background:
     linear-gradient(#fff 0 0) 100% 0 / 2px 100% no-repeat,
-    linear-gradient(#1c4fa8 0 0) 16px 7px / 196px 8px no-repeat,
-    repeating-linear-gradient(90deg, #8d959d 0 24px, transparent 0 35px) 30px 20px / 168px 20px
-    no-repeat,
-    linear-gradient(color-mix(in srgb, #f4f5f3, #7f8894 var(--night)) 0 0) 20px 15px / 188px 25px
-    no-repeat,
+    linear-gradient(#1c4fa8 0 0) 16px 7px / calc(100% - 40px) 8px no-repeat,
+    repeating-linear-gradient(90deg, #8d959d 0 24px, transparent 0 35px) 30px 20px /
+    calc(100% - 68px) 20px no-repeat,
+    linear-gradient(color-mix(in srgb, #f4f5f3, #7f8894 var(--night)) 0 0) 20px 15px /
+    calc(100% - 48px) 25px no-repeat,
     var(--asphalt);
 }
 
@@ -1024,27 +1024,83 @@
 
 @media (max-width: 900px) {
   .app {
-    grid-template: 40% minmax(0, 1fr) / minmax(0, 1fr);
+    /* The waiting orders and the drivers fill the screen; the map is a push further down. */
+    grid-template: 36% 64% auto / minmax(0, 1fr);
+    overflow: auto;
   }
 
-  .stages,
-  .map,
+  .work {
+    display: contents;
+  }
+
+  .stages {
+    display: flex;
+    flex: none;
+    gap: var(--s1);
+    min-width: 0;
+    padding: var(--s1) var(--s4);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .stages legend {
+    float: none;
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .stages button {
+    flex: none;
+    width: auto;
+    height: 36px;
+    white-space: nowrap;
+  }
+
+  /* A finger that reaches the end of the board moves the page on. */
+  .scroller {
+    overscroll-behavior-y: auto;
+  }
+
+  .driver {
+    padding-inline: var(--s3) var(--s2);
+  }
+
+  .driver > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .splitter,
   .toolbar p:not(.note),
   .note:empty {
     display: none;
   }
 
+  .sun {
+    left: 84%;
+  }
+
   .pane {
-    --bar: 144px;
+    --bar: 108px;
   }
 
   .pane:has(.note:not(:empty)) {
-    --bar: 176px;
+    --bar: 140px;
   }
 
   .toolbar {
     flex-wrap: wrap;
     align-content: center;
+  }
+
+  .toolbar > div:has(h1) {
+    flex: 1 1 calc(100% - 110px);
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .toolbar input[type="search"] {
+    flex: 1 1 100px;
   }
 
   .toolbar .note {

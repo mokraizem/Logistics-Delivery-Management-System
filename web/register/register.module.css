@@ -9,7 +9,7 @@
 /* Two exits of the motorway: what stands at the end of each, and the van on its way there. */
 .exits {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--s4);
 }
 
@@ -96,4 +96,15 @@
 
 .fields p {
   grid-column: 1 / -1;
+}
+
+@media (max-width: 600px) {
+  .exits {
+    gap: var(--s3);
+  }
+
+  .exits b {
+    font-size: 20px;
+    line-height: 26px;
+  }
 }

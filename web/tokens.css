@@ -192,3 +192,11 @@ button:active {
 [data-stage="cancelled"] {
   --paper: var(--ground);
 }
+
+/* A phone zooms into the page when it types in anything smaller. */
+@media (pointer: coarse) and (max-width: 900px) {
+  :is(select, textarea, input:not([type="range"], [type="checkbox"], [type="radio"])) {
+    /* biome-ignore lint/complexity/noImportantStyles: every page sets its own size */
+    font-size: 16px !important;
+  }
+}

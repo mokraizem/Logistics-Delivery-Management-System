@@ -82,3 +82,35 @@ test.describe('Operations Manager', () => {
     await expect(page.getByRole('button', { name: 'Back to now' })).toBeHidden();
   });
 });
+
+test.describe('on a phone', () => {
+  test.use({
+    storageState: stateOf('dispatcher'),
+    viewport: { width: 390, height: 664 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test('every page of the bar can be reached, and nothing sticks out', async ({ page }) => {
+    await page.goto('/board');
+    const links = page.getByRole('navigation').getByRole('link');
+    await expect(links.first()).toBeVisible();
+    const names = await links.allTextContents();
+    expect(names.length).toBeGreaterThan(5);
+    for (const name of names) {
+      const link = links.filter({ hasText: name }).first();
+      await link.click();
+      await expect(link).toHaveAttribute('aria-current', 'page');
+      await expect(link).toBeInViewport({ ratio: 0.9 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+    }
+  });
+
+  test('the board and the orders leave nothing out', async ({ page }) => {
+    await page.goto('/board');
+    await expect(page.getByRole('group', { name: 'Show only' })).toBeVisible();
+    await page.getByRole('button', { name: 'Play the day' }).click();
+    await page.goto('/orders');
+    await expect(page.getByRole('rowheader').first().locator('bdi')).toHaveCount(3);
+  });
+});

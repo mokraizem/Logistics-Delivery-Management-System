@@ -11,7 +11,7 @@ import {
   useLocation,
 } from '@tanstack/react-router';
 import * as m from 'motion/react-m';
-import type { ComponentType } from 'react';
+import { type ComponentType, useEffect, useRef } from 'react';
 import type { Role } from '../shared/api.ts';
 import { api, meQuery, problemOf, queries, shipmentsQuery, useMe } from './api.ts';
 import css from './app.module.css';
@@ -78,6 +78,13 @@ function Frame() {
   const t = useText();
   const me = useQuery(meQuery);
   const { pathname } = useLocation();
+  const pages = useRef<HTMLElement>(null);
+  // On a phone not every page fits the bar, so the one you are on moves into view.
+  useEffect(() => {
+    const nav = pages.current;
+    const here = nav?.querySelector<HTMLElement>('[aria-current]');
+    if (nav && here) nav.scrollLeft = here.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
+  }, [pathname, me.data]);
   // The link for a new password also works for someone who asked for it in Settings.
   if (pathname === '/reset') return <SignIn problem="signed_out" />;
   if (me.isPending) return null;
@@ -96,7 +103,7 @@ function Frame() {
       <header className={css.bar}>
         <Mark />
         <b dir="auto">{company ?? t.nav.platform}</b>
-        <nav aria-label={t.nav.label}>
+        <nav ref={pages} aria-label={t.nav.label}>
           {PAGES[role].map((page) => (
             <Link key={page} to={`/${page}`} viewTransition>
               {({ isActive }) => (

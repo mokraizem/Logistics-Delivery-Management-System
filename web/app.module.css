@@ -153,21 +153,47 @@
   line-height: 22px;
 }
 
+/* Two lines on a phone: who you are, and under it every page, to be pushed sideways. */
 @media (max-width: 700px) {
   .bar {
+    flex-wrap: wrap;
     gap: 0;
-    padding: 0 var(--s2) 0 var(--s3);
+    height: auto;
+    padding: 6px var(--s2) 10px var(--s3);
   }
 
-  .bar nav {
+  .bar b {
+    display: block;
     flex: 1 1 0;
     min-width: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
+    padding-left: var(--s2);
+  }
+
+  .bar small {
+    display: block;
+  }
+
+  .bar > a:has(small) {
+    flex: 0 1 auto;
+    max-width: 27vw;
   }
 
   .bar :is(a, button) {
     padding: 0 var(--s2);
+  }
+
+  .bar nav {
+    order: 1;
+    flex: 0 0 100%;
+    margin-top: var(--s1);
+    padding: 0 28px 0 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    mask: linear-gradient(90deg, #000 calc(100% - 32px), transparent);
+  }
+
+  .bar nav a {
+    flex: none;
   }
 }
 

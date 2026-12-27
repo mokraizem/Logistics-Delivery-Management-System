@@ -533,7 +533,7 @@
 
 @media (max-width: 700px) {
   .page {
-    --names: 176px;
+    --names: 190px;
   }
 
   .scene {
@@ -554,15 +554,19 @@
     background: linear-gradient(var(--sky-low), var(--sand) 12px 92px, var(--asphalt) 0);
   }
 
-  /* The days off are in the panel of a driver. */
+  /* The names stay, the hours and the days off are pushed past them. */
   .head,
   .rows {
-    grid-template-columns: var(--names) minmax(210px, 1fr);
+    grid-template-columns: var(--names) 430px var(--week);
+    width: max-content;
   }
 
-  .weeks,
-  .head small {
-    display: none;
+  .head h2,
+  .drivers {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: var(--ground);
   }
 
   .head h2,
@@ -573,11 +577,6 @@
   .head p,
   .lanes {
     margin: 0 var(--s3) 0 0;
-  }
-
-  /* Too narrow for words; the hours stand above, and in the panel of the driver. */
-  .shift.shift.shift span {
-    display: none;
   }
 
   .sun {

@@ -447,11 +447,16 @@
 @media (max-width: 900px) {
   .main {
     overflow: auto;
-    grid-template-rows: max-content min(52vh, 66vw) max-content;
+    grid-template-rows: max-content min(52vh, 54vw) max-content;
   }
 
   .top {
     flex-wrap: wrap;
+  }
+
+  .sun {
+    left: auto;
+    right: 20px;
   }
 
   .top nav {
@@ -486,7 +491,7 @@
 }
 
 /* The names of the warehouses matter more than their picture. */
-@media (max-width: 1200px) {
+@media (901px <= width <= 1200px) {
   .actions {
     max-width: 280px;
   }

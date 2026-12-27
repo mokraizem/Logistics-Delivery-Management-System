@@ -941,8 +941,11 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     if (!w || !h) return;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // The sign stands on the left, so the city moves to the right of it.
-    camera.setViewOffset(w, h, w > 900 ? -w * 0.16 : 0, 0, w, h);
+    // The sign stands on the left, so the city moves to the right of it. On a phone it stands below:
+    // there the camera sees more to both sides, and the city moves up.
+    const phone = w <= 600;
+    camera.fov = phone ? 42 : 26;
+    camera.setViewOffset(w, h, w > 900 ? -w * 0.16 : 0, phone ? h * 0.2 : 0, w, h);
     face(0);
     sign.fit(camera, w, h);
     wake();

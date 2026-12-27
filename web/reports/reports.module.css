@@ -455,3 +455,11 @@
     forced-color-adjust: none;
   }
 }
+
+@media (max-width: 700px) {
+  .sun {
+    top: 78px;
+    left: auto;
+    right: 20px;
+  }
+}
