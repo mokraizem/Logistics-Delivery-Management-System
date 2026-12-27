@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { today } from '../shared/api.ts';
 import { readAccounts, refresh, seedAccounts } from './accounts.ts';
+import { addExampleCompanies } from './example-companies.ts';
 import { forget } from './map.ts';
 import { migrate } from './migrate.ts';
 import { refreshDemo, seed, seedHistory, seedMoney, seedOrders } from './seed.ts';
@@ -12,14 +13,16 @@ const { DEMO_PASSWORD, DEMO_COPY } = process.env;
 let day = today();
 let renew = refreshDemo;
 if (DEMO_COPY) {
-  // The data was copied from the PC with copy-data.sh, so nothing is made up here.
+  // The data was copied from the PC with copy-data.sh, so only the example companies are added here.
   renew = refresh;
   await renew();
+  await addExampleCompanies();
 } else if (DEMO_PASSWORD) {
   const accounts = await readFile('accounts.txt', 'utf8').catch(() => null);
   if (accounts) {
     renew = () => seedAccounts(readAccounts(accounts));
     await renew();
+    await addExampleCompanies();
   } else {
     await seed(DEMO_PASSWORD);
     await seedOrders(DEMO_PASSWORD);

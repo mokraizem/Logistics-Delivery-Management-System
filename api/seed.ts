@@ -364,6 +364,7 @@ type Receiver = {
   town: string;
   address: string;
   goods: string;
+  kg?: number;
 };
 
 /** Unless the company has old orders already. `least` is how many there are on a quiet day. */

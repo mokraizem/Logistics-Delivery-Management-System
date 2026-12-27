@@ -201,7 +201,7 @@ docker compose run --rm tools pnpm add -E <package>
 
 - `vercel.json`: the finished site comes from Vercel's network; `/api` runs the `server` stage of our own `Dockerfile`, in Frankfurt. Same security headers as in `Caddyfile`.
 - **Database:** Neon (PostgreSQL), free plan, in Frankfurt, made in the project under Storage. Vercel gives its address to the server by itself. Our tables use nothing of PostGIS yet, so it is not switched on there.
-- **Settings** are on Vercel under Settings, Environment Variables: `APP_DB_PASSWORD`, `AUTH_SECRET`, `APP_URL`, `PORT`, `PGSSLMODE`, `DEMO_PASSWORD`, `DEMO_TIME`, `DEMO_COPY`. With `DEMO_COPY` the server makes up no accounts or orders of its own; it only moves the demo orders to today.
+- **Settings** are on Vercel under Settings, Environment Variables: `APP_DB_PASSWORD`, `AUTH_SECRET`, `APP_URL`, `PORT`, `PGSSLMODE`, `DEMO_PASSWORD`, `DEMO_TIME`, `DEMO_COPY`. With `DEMO_COPY` the server makes up no accounts or orders of its own, except the five example companies (8.24); it only moves the demo orders to today.
 - **Data and accounts** are a copy of the app on the PC. These two commands replace everything online with what is on the PC now. The PC only gets read. They ask for `DATABASE_URL_UNPOOLED`, which is on Vercel under Storage:
 
 ```
@@ -244,7 +244,7 @@ docker compose -f compose.production.yaml --env-file .env.production start api
 - Checked on 26 December 2026 on a test machine at `https://localhost`: sign-in, 15 of the pages under the security headers (not Today, My day and My deliveries), slowing down of wrong passwords, a backup and bringing it back. Not checked: a real address with a public certificate.
 
 ### Demo accounts
-**On Mohammed's PC** the accounts come from `accounts.txt` in the project folder: one Super Admin and five accounts for each other role, with easy emails and passwords. Git ignores that file, and the passwords stand nowhere else. All 30 belong to one company, Marsa Road Delivery, so the roles can be tried together. An empty database is filled from it with five vehicles, two spares, fifteen addresses, today's orders in every stage (a random number each time) and three months of finished ones (`api/accounts.ts`). To change accounts, edit the file and empty the app again:
+**On Mohammed's PC** the accounts come from `accounts.txt` in the project folder: one Super Admin and five accounts for each other role, with easy emails and passwords. Git ignores that file, and the passwords stand nowhere else. The 30 below the Super Admin belong to one company, Marsa Road Delivery, so the roles can be tried together. An empty database is filled from it with five vehicles, two spares, fifteen addresses, today's orders in every stage (a random number each time) and three months of finished ones (`api/accounts.ts`). To change accounts, edit the file and empty the app again:
 
 ```
 docker compose down -v
@@ -834,6 +834,21 @@ Mohammed wanted emails only if a free and easy way exists. It does: a normal Gma
 - **The details of the demo company are made up**, with the tax number 100000000000000, and its invoices say so. They are changed in the finances under Invoices.
 
 **Left out on purpose:** credit notes (the way to correct an invoice), sending it by email, choosing single deliveries, and the electronic invoices of the UAE.
+
+### 8.24 Five example companies (built 27 December 2026)
+Mohammed wanted five Dubai companies, so the platform looks alive. **They are made up**, modelled on kinds of delivery companies that work in Dubai, because the names of real ones on a public site would look like they use this app. A web search found no company with these names; that is not a trademark check.
+
+| Company | Carries | Depot | Plan |
+|---|---|---|---|
+| Lantern Gull Couriers | parcels of shops | Deira | Premium |
+| Frostdhow Chilled Delivery | cold food | Ras Al Khor | Standard |
+| Sandgrouse Home Movers | furniture | Al Quoz | Standard |
+| Quillvial Medical Couriers | medicine and samples | Al Qusais | Premium |
+| Ironghaf Haulage | building materials | Jebel Ali | Trial |
+
+- Each has its own staff, drivers, vehicles, customers and three months of deliveries. The Super Admin sees them under Companies and in Reports, and a new customer can choose them when registering.
+- Nobody can sign in as their people: they have no password, and their addresses end in `.example`, which belongs to nobody.
+- The server adds them once when it starts, on the PC and on Vercel, next to the data that is there (`api/example-companies.ts`). The accounts and orders of Marsa Road Delivery stay as they are.
 
 ## 9. Performance budgets
 

@@ -1073,3 +1073,18 @@ test('a customer and a company register by themselves, and get no more than that
   assert.equal(last, 429);
   assert.equal((await send('customer', {}, '203.0.113.8')).status, 400);
 });
+
+test('the example companies come once, with orders, and nobody can sign in to them', async () => {
+  const { addExampleCompanies } = await import('./example-companies.ts');
+  await addExampleCompanies();
+  await addExampleCompanies();
+  const { rows } = await ownerPool.query(`
+    select c.name, count(o.id)::int as orders from company c
+    join "user" u on u.company_id = c.id and u.email like 'staff1@%.example'
+    left join "order" o on o.company_id = c.id group by c.name`);
+  assert.equal(rows.length, 5);
+  assert.ok(rows.every((r) => r.orders > 100));
+  const { rows: doors } = await ownerPool.query(`
+    select from account a join "user" u on u.id = a.user_id where u.email like '%.example'`);
+  assert.equal(doors.length, 0);
+});
