@@ -787,7 +787,7 @@ Asked for by Mohammed on 27 December 2026.
 - At most 20 tries an hour from one connection.
 - **Day or night:** the road with the van from the main page lies at the foot of every page, a little smaller. The same 9 seconds from end to end, and the screen changes halfway. The map and the 3D rooms are built again in the new light.
 - **The maker's sign:** at the right of the main page stands a small road sign with "© 2026 Eng.mokraizem" and three symbols: phone, email and GitHub. Only the name is written out; the rest shows when the mouse is on its symbol.
-- `public-accounts.txt` holds the second account of every role but the Super Admin. It is in `.gitignore` until Mohammed decides whether it goes to GitHub.
+- `public-accounts.txt` holds the second account of every role but the Super Admin. Since 27 December it is on GitHub, as Mohammed decided. `accounts.txt` and every `.env` file stay out; a check of all 20 commits of that day found none of them, and no password of an account.
 
 **Left out on purpose:** checking the licence with the authorities, and approval by a Super Admin.
 

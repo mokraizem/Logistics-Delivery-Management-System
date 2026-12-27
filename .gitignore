@@ -4,8 +4,8 @@ dist/
 test-results/
 .auth/
 .env
-# Emails and passwords of the demo accounts
-accounts.txt
-public-accounts.txt
-.env.production
+.env.*
+!.env.example
+# Emails and passwords of all demo accounts. public-accounts.txt may be read by anyone.
+/accounts.txt
 backups/

@@ -1,0 +1,19 @@
+One account for each role, to try the app with.
+
+Company Admin
+company2@company.com - companycompany12
+
+Operations Manager
+operations2@operations.com - operationsoperations12
+
+Dispatcher
+dispatcher2@dispatcher.com - dispatcherdispatcher12
+
+Warehouse Manager
+warehouse2@warehouse.com - warehousewarehouse12
+
+Driver
+driver2@driver.com - driverdriver12
+
+Customer
+customer2@customer.com - customercustomer12
