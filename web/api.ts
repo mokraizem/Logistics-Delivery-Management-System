@@ -36,6 +36,16 @@ export const queries = new QueryClient({
 });
 
 export const meQuery = queryOptions({ queryKey: ['me'], queryFn: () => api<Me>('me') });
+/** Asks for a session. The page changes by itself once there is one. */
+export async function signIn(email: string, password: string) {
+  const answer = await fetch('/api/auth/sign-in/email', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  }).catch(() => null);
+  if (answer?.ok) await queries.resetQueries({ queryKey: meQuery.queryKey });
+  return answer?.status ?? 503;
+}
 /** What a customer sees. It starts with the key of the orders, so it is fresh after every change to one. */
 export const shipmentsQuery = queryOptions({
   queryKey: ['orders', 'shipments'],

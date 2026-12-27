@@ -48,7 +48,7 @@
 .note {
   position: fixed;
   z-index: 3;
-  bottom: var(--s4);
+  bottom: calc(var(--road) + var(--s4));
   left: 50%;
   translate: -50%;
   display: flex;

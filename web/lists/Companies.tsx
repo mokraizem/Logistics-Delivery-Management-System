@@ -132,6 +132,7 @@ export function Companies() {
                 <input name="active" type="checkbox" defaultChecked={company.active} />
                 {t.open}
               </label>
+              {company.licence && <Registered company={company} />}
               <Payments
                 key={company.plan}
                 company={company}
@@ -214,6 +215,32 @@ function PlanPanel({
       ))}
       <p>{t.limitHelp}</p>
     </Panel>
+  );
+}
+
+/** What a company said about itself when it registered. */
+function Registered({ company: c }: { company: Company }) {
+  const text = useText();
+  const t = text.register;
+  const lines = [
+    [t.licence, c.licence],
+    [t.trn, c.trn],
+    [text.orders.phone, c.phone],
+    [t.street, c.address && text.join(c.address, text.place(c.depot))],
+  ];
+  return (
+    <fieldset>
+      <legend>{text.companies.registered}</legend>
+      {lines.map(
+        ([name, value]) =>
+          value && (
+            <p key={name}>
+              {name}
+              <b dir="auto">{value}</b>
+            </p>
+          ),
+      )}
+    </fieldset>
   );
 }
 

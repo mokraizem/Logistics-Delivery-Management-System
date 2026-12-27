@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Step 6 done:** finances of a company with example prices (section 8.19). Every planned step is built, except what waits for an answer in section 2. **Online** on Vercel (section 5). Waiting for: real plan prices (Q11).
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Step 6 done:** finances of a company with example prices (section 8.19). **27 December:** registering for customers and companies, and the day or night road on every page (section 8.20). Every planned step is built, except what waits for an answer in section 2. **Online** on Vercel (section 5). Waiting for: real plan prices (Q11).
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -47,7 +47,7 @@ This file is the single source of truth. Update it at the end of every step, bef
 |---|---|---|
 | Q5 | What is moved: parcels, pallets, full trucks, food? | Parcels and pallets, own fleet, last-mile and regional |
 | Q7 | Is there a company name, logo or brand color? | None; the direction in 6.1 is used, and the site is called "Logistics" for now (`site.name` in `web/text.ts`) |
-| Q12 | May someone without an account request a delivery, and from which company? | No; customers get an account from their company |
+| Q12 | May someone without an account request a delivery, and from which company? | No. Since 27 December anyone can register as a customer of a company first (8.20) |
 | Q13 | Which phone number, e-mail, address and opening hours belong on the public site? | None shown until answered, so P6 is not built |
 | Q14 | Do prices include VAT, and does a company send invoices from here? | Prices are without VAT and there are no invoices. Both need the legal name and tax number of the company |
 | Q8 | Are real GPS devices or driver phones available? | No; a simulator produces vehicle positions |
@@ -775,6 +775,21 @@ Each change is saved at once, and all but the password have Undo. The board, the
 **The prices, AED 25 up to 50 kg and AED 2 for each further 10 kg, are examples** and say so until somebody saves real ones. The demo costs are examples too.
 
 **Left out on purpose:** paying online (Q10); invoices as a document and VAT, because they need the legal name and tax number of the company (Q14); prices by distance or area, until Mohammed wants them.
+
+### 8.20 Registering, and day or night everywhere (built 27 December 2026)
+
+Asked for by Mohammed on 27 December 2026.
+
+- **Register** stands under Sign in on the blue sign. First comes a question with two exits: the customer's shop or the company's depot. A van drives up to the one under the mouse. Then the form that fits the answer. The city stays behind all of it; the big sentence makes room for the taller signs.
+- **A customer** gives a name, an email, a password and the company that delivers for them. The list shows only companies that are open and paid.
+- **A company** gives its name, phone, trade licence number, tax number (if it has one), area and street of its depot, the hours of its drivers, and its first Company Admin. The area and the hours are used for planning at once (8.17). A Super Admin sees the rest in the panel of the company (migration 015).
+- Both are signed in right away. A company starts on the same 30-day trial as one that a Super Admin adds. Nobody has to approve it; a Super Admin can close it. Only these two kinds of accounts can be registered; the server decides the role.
+- At most 20 tries an hour from one connection.
+- **Day or night:** the road with the van from the main page lies at the foot of every page, a little smaller. The same 9 seconds from end to end, and the screen changes halfway. The map and the 3D rooms are built again in the new light.
+- **The maker's sign:** at the right of the main page stands a small road sign with "© 2026 Eng.mokraizem" and three symbols: phone, email and GitHub. Only the name is written out; the rest shows when the mouse is on its symbol.
+- `public-accounts.txt` holds the second account of every role but the Super Admin. It is in `.gitignore` until Mohammed decides whether it goes to GitHub.
+
+**Left out on purpose:** confirming the email address (there is no mail service yet, so somebody can register with an address that is not theirs), a forgotten password, checking the licence with the authorities, and approval by a Super Admin.
 
 ## 9. Performance budgets
 

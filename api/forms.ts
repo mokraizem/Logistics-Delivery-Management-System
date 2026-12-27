@@ -70,12 +70,13 @@ const post = z
   .refine((p) => !(p.driver && p.workshop));
 export const VehicleMove = z.object({ from: post, to: post });
 const minute = z.int().min(0).max(1440);
+const hours = z.object({ from: minute, to: minute }).refine((s) => s.to - s.from >= 60);
 export const CompanySettings = z
   .object({
     name,
     depot: z.string().refine((t) => Object.hasOwn(PLACES, t)),
     traffic: z.int().min(TRAFFIC.from).max(TRAFFIC.to).multipleOf(TRAFFIC.step),
-    hours: z.object({ from: minute, to: minute }).refine((s) => s.to - s.from >= 60),
+    hours,
   })
   .partial();
 export const Shift = z.object({ from: minute, to: minute }).refine((s) => s.from < s.to);
@@ -113,6 +114,30 @@ const phone = z
   .pipe(z.string().regex(/^\+971\d{8,9}$/));
 const street = z.string().trim().min(3).max(200);
 export const NewAddress = z.object({ name, phone, town, address: street });
+
+export const NewCustomer = z.object({ name, email, password, company: z.uuid() });
+/** A company that registers by itself says who it is; a Super Admin sees it in the list of companies. */
+export const RegisterCompany = z.object({
+  name,
+  licence: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9/. -]{2,29}$/),
+  trn: z
+    .string()
+    .transform((n) => n.replace(/[\s-]/g, '') || null)
+    .pipe(
+      z
+        .string()
+        .regex(/^\d{15}$/)
+        .nullable(),
+    ),
+  phone,
+  depot: town,
+  address: street,
+  hours,
+  ...{ adminName: name, email, password },
+});
 export const NewsSeen = z.object({ upTo: z.int().min(0) });
 
 export const NewOrder = z

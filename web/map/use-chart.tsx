@@ -8,11 +8,9 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { isDark } from '../appearance.ts';
+import { useDark } from '../appearance.ts';
 import { useText } from '../lang.tsx';
 import { type LonLat, makeChart } from './chart.ts';
-
-const darkness = matchMedia('(prefers-color-scheme: dark)');
 
 /** The map of Dubai in a box of the page, by day or by night. Nothing until it has loaded. */
 export function useChart(
@@ -20,17 +18,12 @@ export function useChart(
   onArea: (inside: (at: LonLat) => boolean) => void = () => {},
 ) {
   const [map, setMap] = useState<MapLibre | null>(null);
-  const [dark, setDark] = useState(isDark);
+  const dark = useDark();
   const area = useRef(onArea);
   area.current = onArea;
   const { streets } = useText().live;
   useEffect(() => map?.getCanvas().setAttribute('aria-label', streets), [map, streets]);
 
-  useEffect(() => {
-    const change = () => setDark(isDark());
-    darkness.addEventListener('change', change);
-    return () => darkness.removeEventListener('change', change);
-  }, []);
   useEffect(() => {
     if (!box.current) return;
     const made = makeChart(box.current, dark, (inside) => area.current(inside));

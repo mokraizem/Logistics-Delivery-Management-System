@@ -1,0 +1,51 @@
+.road {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s8);
+  padding: var(--s3) var(--s6) var(--s5);
+  background: var(--asphalt);
+  color: #fff;
+  font-size: 15px;
+  transition: background-color 320ms;
+}
+
+.lane {
+  height: 64px;
+  background: linear-gradient(90deg, #fff 0 60%, transparent 0) 0 100% / 56px 4px repeat-x;
+}
+
+.van {
+  display: block;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: grab;
+  touch-action: none;
+}
+
+.van:active {
+  cursor: grabbing;
+}
+
+/* At the foot of the other pages: the same road, seen from a little further away. */
+.road[data-slim] {
+  gap: var(--s4);
+  padding: 6px var(--s4) var(--s2);
+  font-size: 13px;
+  view-transition-name: road;
+}
+
+.road[data-slim] .lane {
+  height: 44px;
+  background-size: 42px 3px;
+}
+
+.road[data-slim] .van {
+  height: 41px;
+}
+
+.road :focus-visible {
+  outline-color: #f6e27a;
+}

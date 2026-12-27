@@ -12,6 +12,7 @@ import {
 import type { Role } from '../../shared/api.ts';
 import { clock } from '../../shared/clock.ts';
 import { useText } from '../lang.tsx';
+import { Road } from '../scene/Road.tsx';
 import { Skyline, Van } from '../scene/Scene.tsx';
 import { Depot, Motorway, Office, Shop, Villa } from './Buildings.tsx';
 import { CodeForm } from './CodeForm.tsx';
@@ -73,6 +74,7 @@ export function Tour() {
           <CodeForm />
         </section>
       </main>
+      <Road slim />
     </div>
   );
 }
@@ -147,7 +149,7 @@ function Day() {
     <section
       className={css.day}
       ref={root}
-      style={{ height: `calc(100svh + ${Math.round(END * 72)}svh)` }}
+      style={{ height: `calc(100svh - var(--road) + ${Math.round(END * 72)}svh)` }}
     >
       <div className={css.stage}>
         <div className={css.sky} aria-hidden="true">

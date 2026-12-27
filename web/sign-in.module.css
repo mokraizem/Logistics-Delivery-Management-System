@@ -1,6 +1,6 @@
 .page {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
   position: relative;
   isolation: isolate;
   height: 100%;
@@ -9,11 +9,22 @@
 
 /* ---- Sky: day, then dusk and night over it. city.ts fades the city into the lowest color. ---- */
 
+/* These stay when a long form scrolls in front of them, and so does the road. */
 .sky,
-.sky > div:not(.sun),
 .city {
+  position: fixed;
+  inset: 0;
+}
+
+.sky > div:not(.sun) {
   position: absolute;
   inset: 0;
+}
+
+.page > :last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
 }
 
 .sky {
@@ -241,7 +252,7 @@
   line-height: 22px;
 }
 
-.sign input {
+.sign :is(input, select) {
   width: 100%;
   height: 40px;
   padding: 0 var(--s3);
@@ -275,7 +286,7 @@
   background: #e4ebf7;
 }
 
-.sign > button {
+.sign > :is(button, a) {
   height: 44px;
   margin-top: var(--s1);
   border: 0;
@@ -284,6 +295,21 @@
   color: #1c1d1f;
   font-size: 15px;
   font-weight: 650;
+}
+
+/* The other way in, on the same sign. */
+.sign > a {
+  display: grid;
+  place-items: center;
+  margin-top: calc(-1 * var(--s1));
+  border: 2px solid #fff;
+  background: none;
+  color: #fff;
+  text-decoration: none;
+}
+
+.sign > a:hover {
+  background: rgb(255 255 255 / 0.16);
 }
 
 .sign > button:hover {
@@ -309,38 +335,86 @@
   line-height: 22px;
 }
 
-.road {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+/* A smaller sign at the other side: a name, and symbols as on the board before a service area. */
+.sign,
+.credit {
+  grid-area: 1 / 1;
+}
+
+.credit {
+  position: relative;
+  align-self: end;
+  justify-self: end;
+  display: flex;
   align-items: center;
-  gap: var(--s8);
-  padding: var(--s3) var(--s6) var(--s5);
-  background: var(--asphalt);
+  gap: var(--s2);
+  margin: 0 var(--s6) 40px;
+  padding: var(--s3) var(--s3) var(--s3) var(--s5);
+  border: 2px solid #fff;
+  border-radius: 16px;
+  outline: 4px solid #1c4fa8;
+  background: #1c4fa8;
   color: #fff;
   font-size: 15px;
-  transition: background-color 320ms;
+  font-weight: 650;
 }
 
-.lane {
-  height: 64px;
-  background: linear-gradient(90deg, #fff 0 60%, transparent 0) 0 100% / 56px 4px repeat-x;
+.credit::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% + 6px) 48px auto;
+  height: 34px;
+  border: solid light-dark(#8d959d, #4a4d53);
+  border-width: 0 7px;
 }
 
-.van {
-  display: block;
-  height: 56px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: grab;
-  touch-action: none;
+.credit span {
+  margin-right: var(--s2);
 }
 
-.van:active {
-  cursor: grabbing;
+.credit a {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #fff;
+  color: #1c4fa8;
+  transition: translate 160ms;
+}
+
+.credit a:hover {
+  background: #f6e27a;
+  translate: 0 -3px;
+}
+
+.credit a:focus-visible {
+  outline: 3px solid #f6e27a;
+}
+
+.credit svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+@media (max-width: 960px) {
+  .credit {
+    justify-self: start;
+    margin: 0 0 16px clamp(24px, 11vw, 180px);
+  }
+
+  .credit::after {
+    display: none;
+  }
 }
 
 @media (max-width: 600px) {
+  .credit {
+    justify-self: center;
+    margin-inline: auto;
+  }
+
   .sign {
     margin-inline: auto;
     justify-self: center;

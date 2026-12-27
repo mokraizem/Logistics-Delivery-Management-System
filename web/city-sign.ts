@@ -253,14 +253,15 @@ export function addSign(scene: Scene) {
   return {
     paint(lines: readonly string[], rtl: boolean) {
       clear();
-      paint(lines, rtl);
+      sheet = null;
+      if (lines.length) paint(lines, rtl);
     },
     /** Over the blue sign, as large as the sky there allows. The camera looks straight ahead for this. */
     fit(camera: PerspectiveCamera, w: number, h: number) {
       if (!sheet) return;
       const phone = w <= 600;
       const left = phone ? w * 0.07 : Math.min(180, Math.max(24, w * 0.11));
-      const room = h + 96 - 562; // the blue sign takes the rest
+      const room = h + 96 - 618; // the blue sign takes the rest
       group.visible = room > 110;
       const top = (phone ? 66 : 46) / h;
       const high = Math.min(room - 58, phone ? 200 : 270);

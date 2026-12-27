@@ -39,6 +39,9 @@
   --s6: 24px;
   --s8: 32px;
 
+  /* The road at the foot of every page. */
+  --road: 58px;
+
   --r-panel: 28px;
   --r-card: 20px;
   --r-control: 8px;

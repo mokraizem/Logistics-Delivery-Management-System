@@ -959,3 +959,56 @@ test('a plan limits what a company adds, and a payment makes its subscription lo
   assert.deepEqual([(await mine()).paidUntil, (await mine()).payments.length], [paidUntil, 0]);
   assert.equal((await owner.call('DELETE', `${url}/${paid.body.id}`)).status, 409);
 });
+
+test('a customer and a company register by themselves, and get no more than that', async () => {
+  const send = async (url: string, payload?: object, from = '203.0.113.7') => {
+    const headers = { 'x-forwarded-for': from };
+    const method = payload ? 'POST' : 'GET';
+    const r = await server.inject({ method, url: `/api/register/${url}`, headers, payload });
+    return { status: r.statusCode, body: r.json() };
+  };
+  const { body: open } = await send('companies');
+  const quoz = open.find((c: { name: string }) => c.name === 'Al Quoz Haulage');
+  assert.deepEqual(Object.keys(quoz), ['id', 'name']);
+
+  const lina = {
+    ...{ name: 'Lina Haddad', email: 'Lina@Home.test', password: PASSWORD, company: quoz.id },
+    role: 'company_admin',
+  };
+  assert.equal((await send('customer', lina)).status, 201);
+  const customer = await signIn('lina@home.test');
+  const me: Me = (await customer.call('GET', '/api/me')).body;
+  assert.deepEqual([me.role, me.company], ['customer', 'Al Quoz Haulage']);
+  assert.deepEqual((await customer.call('GET', '/api/orders')).body.orders, []);
+  assert.equal((await send('customer', lina)).body.problem, 'email_taken');
+  const nowhere = { ...lina, email: 'b@home.test', company: crypto.randomUUID() };
+  assert.equal((await send('customer', nowhere)).status, 404);
+  assert.equal((await send('customer', { ...lina, password: 'short' })).status, 400);
+
+  const pearl = {
+    ...{ name: 'Pearl Couriers', licence: 'DXB-1029384', trn: '100 1234 5678 9003' },
+    ...{ phone: '+971 4 111 2233', depot: 'Al Qusais', address: '14 Damascus Street' },
+    ...{ hours: { from: 420, to: 960 }, adminName: 'Omar Pearl', email: 'omar@pearl.test' },
+    password: PASSWORD,
+  };
+  for (const wrong of [{ licence: '' }, { trn: '123' }, { phone: '12' }, { depot: 'Paris' }])
+    assert.equal((await send('company', { ...pearl, ...wrong })).status, 400);
+  assert.equal((await send('company', { ...pearl, email: 'lina@home.test' })).status, 409);
+  assert.equal((await send('company', { ...pearl, plan: 'premium' })).status, 201);
+  const admin = await signIn('omar@pearl.test');
+  const boss: Me = (await admin.call('GET', '/api/me')).body;
+  assert.equal(boss.role, 'company_admin');
+  assert.equal(boss.settings?.depot, 'Al Qusais');
+  assert.equal((await admin.call('GET', '/api/people')).body.length, 1);
+  const owner = await signIn('super@demo.test');
+  const all: Company[] = (await owner.call('GET', '/api/companies')).body;
+  const made = all.filter((c) => c.name === 'Pearl Couriers');
+  assert.equal(made.length, 1);
+  assert.deepEqual([made[0]?.plan, made[0]?.trn], ['trial', '100123456789003']);
+
+  // Another address still gets through when one has tried too often.
+  let last = 0;
+  for (let i = 0; i < 20; i++) last = (await send('customer', {})).status;
+  assert.equal(last, 429);
+  assert.equal((await send('customer', {}, '203.0.113.8')).status, 400);
+});

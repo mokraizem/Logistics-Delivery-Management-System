@@ -306,7 +306,7 @@ function floors() {
 
 export type City = {
   setTime: (t: number) => void;
-  /** The big sentence, and whether it is read from the right. */
+  /** The big sentence, and whether it is read from the right. No lines take it down. */
   write: (lines: readonly string[], rtl: boolean) => void;
   stop: () => void;
 };

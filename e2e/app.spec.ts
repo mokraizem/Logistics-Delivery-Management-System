@@ -10,6 +10,14 @@ test.describe('signed out', () => {
     await expect(page.getByRole('alert')).toHaveText('The email or password is not correct.');
   });
 
+  test('the maker of the site can be reached from the main page', async ({ page }) => {
+    await page.goto('/');
+    const to = (name: RegExp) => page.getByRole('link', { name });
+    await expect(to(/^Call/)).toHaveAttribute('href', 'tel:+970-593661876');
+    await expect(to(/^Write/)).toHaveAttribute('href', 'mailto:kraizemmo@gmail.com');
+    await expect(to(/^GitHub/)).toHaveAttribute('href', 'https://github.com/mokraizem');
+  });
+
   test('drag the van into the night, and it stays night', async ({ page }) => {
     await page.goto('/');
     const van = page.getByRole('switch', { name: 'Day or night' });

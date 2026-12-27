@@ -14,7 +14,7 @@ import { isTruck } from '../../shared/fleet.ts';
 import { holdOf, type Load, type Spot } from '../../shared/load.ts';
 import type { Team } from '../../shared/orders.ts';
 import { api, problemOf, queries, useMe } from '../api.ts';
-import { isDark } from '../appearance.ts';
+import { useDark } from '../appearance.ts';
 import { useText } from '../lang.tsx';
 import { OrderPage } from '../orders/OrderPage.tsx';
 import orderCss from '../orders/orders.module.css';
@@ -410,6 +410,7 @@ function View({ shown, title, ...hands }: { shown: Shown; title: string } & Hand
   const canvas = useRef<HTMLCanvasElement>(null);
   const dock = useRef<Dock>(null);
   const still = useReducedMotion() ?? false;
+  const dark = useDark();
   const latest = useRef({ shown, hands });
   latest.current = { shown, hands };
 
@@ -420,7 +421,7 @@ function View({ shown, title, ...hands }: { shown: Shown; title: string } & Hand
         // The numbers on the pieces are painted once, so their font has to be there.
         await document.fonts.load('700 84px "Overpass Variable"');
         if (gone || !canvas.current) return;
-        dock.current = startDock(canvas.current, still, isDark(), {
+        dock.current = startDock(canvas.current, still, dark, {
           onPick: (id) => latest.current.hands.onPick(id),
           onMove: (to) => latest.current.hands.onMove(to),
           onOut: (id) => latest.current.hands.onOut(id),
@@ -437,7 +438,7 @@ function View({ shown, title, ...hands }: { shown: Shown; title: string } & Hand
       dock.current?.stop();
       dock.current = null;
     };
-  }, [still]);
+  }, [still, dark]);
   const { hold, truck, queue, placed, picked, lit } = shown;
   useEffect(() => {
     dock.current?.show({ hold, truck, queue, placed, picked, lit });

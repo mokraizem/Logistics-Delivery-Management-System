@@ -11,7 +11,7 @@ export const auth = betterAuth({
   baseURL: env('APP_URL'),
   secret: env('AUTH_SECRET'),
   database: drizzleAdapter(platform, { provider: 'pg', schema }),
-  // Nobody signs up alone: a Super Admin or Company Admin creates each account.
+  // Accounts are made by an admin or in register.ts, which also decides the role and the company.
   emailAndPassword: { enabled: true, disableSignUp: true, minPasswordLength: 12 },
   user: { additionalFields: { role: { type: 'string', required: true, input: false } } },
   // Names, roles and companies change through our own routes only.

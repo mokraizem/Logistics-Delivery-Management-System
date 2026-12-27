@@ -31,7 +31,15 @@ export type Company = {
   /** Everyone with an account, customers too. */
   people: number;
   used: Used;
+  /** What it filled in when it registered by itself. */
+  licence: string | null;
+  trn: string | null;
+  phone: string | null;
+  address: string | null;
+  depot: string;
 };
+/** A company that a new customer can choose. */
+export type Deliverer = Pick<Company, 'id' | 'name'>;
 export type Person = {
   id: string;
   name: string;
@@ -67,4 +75,5 @@ export type Problem =
   | 'no_driver'
   | 'wrong_password'
   | 'full'
+  | 'slow'
   | 'failed';

@@ -12,6 +12,7 @@ import { loadRoutes } from './load.ts';
 import { mapRoutes } from './map.ts';
 import { orderRoutes } from './orders.ts';
 import { planRoutes, room, usage } from './plans.ts';
+import { registerRoutes } from './register.ts';
 import { reportRoutes } from './reports.ts';
 import { company, user, vehicle } from './schema.ts';
 import { shipmentRoutes } from './shipments.ts';
@@ -65,10 +66,10 @@ server.get('/api/me', async (req): Promise<Me> => {
 
 server.get('/api/companies', async (req): Promise<Company[]> => {
   await need(req, 'super_admin');
-  const { id, name, plan, paidUntil, active } = company;
+  const { id, name, plan, paidUntil, active, licence, trn, phone, address, depot } = company;
   const rows = await platform
     .select({
-      ...{ id, name, plan, paidUntil, active },
+      ...{ id, name, plan, paidUntil, active, licence, trn, phone, address, depot },
       all: platform.$count(user, eq(user.companyId, id)),
       ...usage(id),
     })
@@ -189,4 +190,5 @@ trackingRoutes(server);
 planRoutes(server);
 financeRoutes(server);
 reportRoutes(server);
+registerRoutes(server);
 warehouseRoutes(server);

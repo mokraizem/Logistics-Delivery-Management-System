@@ -1,5 +1,7 @@
 /* The pages that anyone can open. The page itself scrolls here, not a part of it. */
 .page {
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0, 1fr);
   min-height: 100%;
   background: var(--ground);
 }
@@ -7,6 +9,12 @@
 .top.top {
   position: sticky;
   top: 0;
+  z-index: 5;
+}
+
+.page > :last-child {
+  position: sticky;
+  bottom: 0;
   z-index: 5;
 }
 
@@ -295,7 +303,7 @@
   position: sticky;
   top: 56px;
   isolation: isolate;
-  height: calc(100svh - 56px);
+  height: calc(100svh - 56px - var(--road));
   overflow: hidden;
   color-scheme: light;
 }

@@ -45,6 +45,10 @@ export const company = pgTable('company', {
   feeKg: integer('fee_kg').notNull().default(50),
   feeMore: integer('fee_more').notNull().default(2),
   feeExample: boolean('fee_example').notNull().default(true),
+  licence: text(),
+  trn: text(),
+  phone: text(),
+  address: text(),
 });
 
 export const plan = pgTable('plan', {

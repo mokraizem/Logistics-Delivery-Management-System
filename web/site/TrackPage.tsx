@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { readCode, showCode, type Tracking } from '../../shared/tracking.ts';
 import { api, problemOf } from '../api.ts';
 import { useText } from '../lang.tsx';
+import { Road } from '../scene/Road.tsx';
 import { CodeForm } from './CodeForm.tsx';
 import { Journey, STEPS, type Step } from './Journey.tsx';
 import css from './site.module.css';
@@ -104,6 +105,7 @@ export function TrackPage() {
           </Suspense>
         )}
       </main>
+      <Road slim />
     </div>
   );
 }

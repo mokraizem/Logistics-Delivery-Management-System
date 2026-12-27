@@ -1,0 +1,99 @@
+.wide.wide {
+  width: min(720px, 100vw - 48px);
+}
+
+.long.long {
+  width: min(960px, 100vw - 48px);
+}
+
+/* Two exits of the motorway: what stands at the end of each, and the van on its way there. */
+.exits {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s4);
+}
+
+.exits a {
+  display: grid;
+  gap: var(--s1);
+  align-content: start;
+  padding: var(--s2) var(--s2) var(--s4);
+  border: 2px solid rgb(255 255 255 / 0.5);
+  border-radius: 20px;
+  color: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  text-decoration: none;
+}
+
+.exits a:is(:hover, :focus-visible) {
+  border-color: #f6e27a;
+  background: rgb(255 255 255 / 0.12);
+}
+
+.exits a > :not(.view) {
+  padding: 0 var(--s2);
+}
+
+.exits b {
+  margin-top: var(--s2);
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 650;
+}
+
+.view {
+  display: grid;
+  overflow: hidden;
+  padding-top: var(--s4);
+  border-radius: 12px;
+  background: linear-gradient(var(--sky-high), var(--sky-low));
+}
+
+.view > svg {
+  width: 86%;
+  margin: 0 auto;
+}
+
+.view > span {
+  height: 44px;
+  background:
+    repeating-linear-gradient(90deg, #fff 0 22px, transparent 0 40px) 0 38px / 100% 2px no-repeat
+    var(--asphalt);
+}
+
+.view > span svg {
+  margin: 4px 0 0 8px;
+  transition: translate 900ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.exits a:is(:hover, :focus-visible) .view > span svg {
+  translate: min(180px, 26vw);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view > span svg {
+    transition: none;
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--s3) var(--s5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fields legend {
+  padding: 0 0 var(--s2);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 650;
+}
+
+.fields p {
+  grid-column: 1 / -1;
+}

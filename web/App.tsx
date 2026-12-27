@@ -17,6 +17,7 @@ import { api, meQuery, problemOf, queries, shipmentsQuery, useMe } from './api.t
 import css from './app.module.css';
 import { LanguageButton, useText } from './lang.tsx';
 import { SignIn } from './SignIn.tsx';
+import { Road } from './scene/Road.tsx';
 
 type Page =
   | 'today'
@@ -136,6 +137,7 @@ function Frame() {
         </button>
       </header>
       <Outlet />
+      <Road slim />
     </div>
   );
 }
@@ -186,6 +188,9 @@ const router = createRouter({
       path: '/tour',
       component: lazyRouteComponent(() => import('./site/Tour.tsx'), 'Tour'),
     }),
+    // Signed out, the sign-in page reads these itself. Signed in, there is nothing to register.
+    createRoute({ getParentRoute: () => root, path: '/register', component: Home }),
+    createRoute({ getParentRoute: () => root, path: '/register/$who', component: Home }),
     orders.addChildren([oneOrder]),
     drive.addChildren([oneStop]),
     createRoute({

@@ -389,6 +389,11 @@
   color: var(--ink-2);
 }
 
+.panel fieldset p b {
+  display: block;
+  color: var(--ink);
+}
+
 .panel fieldset button {
   background: var(--ground);
 }

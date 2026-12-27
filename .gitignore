@@ -6,5 +6,6 @@ test-results/
 .env
 # Emails and passwords of the demo accounts
 accounts.txt
+public-accounts.txt
 .env.production
 backups/
