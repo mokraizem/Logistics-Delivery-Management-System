@@ -4,7 +4,7 @@ import { type FormEvent, type ReactNode, startTransition, useState } from 'react
 import { Button, GridList, GridListItem, useDragAndDrop } from 'react-aria-components';
 import type { Stage } from '../../shared/orders.ts';
 import { useText } from '../lang.tsx';
-import { Skyline } from '../scene/Scene.tsx';
+import { Skyline, Sun } from '../scene/Scene.tsx';
 import css from './lists.module.css';
 import type { PlaceProps } from './Places.tsx';
 
@@ -53,7 +53,7 @@ export function Lists(p: Props) {
       <div className={css.lists}>
         <header>
           <Skyline className={css.city} />
-          <i className={css.sun} aria-hidden="true" />
+          <Sun className={css.sun} />
           <div>
             <h1>{p.title}</h1>
             <p>{p.help}</p>

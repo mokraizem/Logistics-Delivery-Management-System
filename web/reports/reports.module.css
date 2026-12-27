@@ -1,8 +1,8 @@
 /* Colors of the three ends, checked against the sky for color blindness. */
 .page {
-  --on-time: light-dark(#2a5fc0, #5b8ae0);
-  --late: light-dark(#b87a00, #c08a1c);
-  --missed: light-dark(#c0304a, #d8505f);
+  --on-time: color-mix(in srgb, #2a5fc0, #5b8ae0 var(--night));
+  --late: color-mix(in srgb, #b87a00, #c08a1c var(--night));
+  --missed: color-mix(in srgb, #c0304a, #d8505f var(--night));
   overflow: auto;
   container-type: inline-size;
 }
@@ -23,8 +23,19 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s3) var(--s6);
+  position: relative;
+  isolation: isolate;
   padding: var(--s5) var(--s6) var(--s4);
   background: linear-gradient(var(--sky-high), var(--sky-mid));
+}
+
+.sun {
+  position: absolute;
+  z-index: -2;
+  top: 18px;
+  left: 48%;
+  width: 48px;
+  height: 48px;
 }
 
 .page h1 {
@@ -193,7 +204,7 @@
   background:
     linear-gradient(
       transparent 34%,
-      color-mix(in srgb, var(--end), light-dark(#fff, #ffe3a8) 42%) 34% 62%,
+      color-mix(in srgb, var(--end), color-mix(in srgb, #fff, #ffe3a8 var(--night)) 42%) 34% 62%,
       transparent 62%
     )
     50% 0 / 64% calc(100% / var(--floors)) repeat-y,

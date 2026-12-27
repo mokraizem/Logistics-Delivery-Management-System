@@ -11,7 +11,7 @@
     var(--sea) calc(100% - 40px),
     var(--quay) 0
   );
-  --quay: light-dark(#b9bcbd, #33363c);
+  --quay: color-mix(in srgb, #b9bcbd, #33363c var(--night));
 }
 
 .back {
@@ -29,14 +29,9 @@
 .sun {
   position: absolute;
   top: 26px;
-  right: 22%;
+  left: 46%;
   width: 52px;
   height: 52px;
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow:
-    0 0 0 8px color-mix(in srgb, var(--sun) 28%, transparent),
-    0 0 60px 16px color-mix(in srgb, var(--sun) 45%, transparent);
 }
 
 /* A dhow far out crosses once every few minutes. */
@@ -50,11 +45,11 @@
 }
 
 .dhow path {
-  fill: light-dark(#7a5230, #46372c);
+  fill: color-mix(in srgb, #7a5230, #46372c var(--night));
 }
 
 .dhow path + path {
-  fill: light-dark(#fbf6ea, #8b93a6);
+  fill: color-mix(in srgb, #fbf6ea, #8b93a6 var(--night));
 }
 
 @keyframes sail {
@@ -192,22 +187,22 @@
 
 /* Painted steel: the stage colors, a shade stronger than on paper. */
 .scene [data-stage="waiting"] {
-  --box: light-dark(#fbfbfa, #7d828b);
+  --box: color-mix(in srgb, #fbfbfa, #7d828b var(--night));
 }
 .scene [data-stage="assigned"] {
-  --box: light-dark(#f2d548, #a48c2c);
+  --box: color-mix(in srgb, #f2d548, #a48c2c var(--night));
 }
 .scene [data-stage="moving"] {
-  --box: light-dark(#6ea9db, #3c6f9c);
+  --box: color-mix(in srgb, #6ea9db, #3c6f9c var(--night));
 }
 .scene [data-stage="delivered"] {
-  --box: light-dark(#83c78b, #477c54);
+  --box: color-mix(in srgb, #83c78b, #477c54 var(--night));
 }
 .scene [data-stage="held"] {
-  --box: light-dark(#e58aa0, #98506a);
+  --box: color-mix(in srgb, #e58aa0, #98506a var(--night));
 }
 .scene [data-stage="cancelled"] {
-  --box: light-dark(#a3a8ac, #50545c);
+  --box: color-mix(in srgb, #a3a8ac, #50545c var(--night));
 }
 
 /* ---- The ship ---- */
@@ -226,11 +221,11 @@
 }
 
 .bridge {
-  fill: light-dark(#fff, #a9b1bf);
+  fill: color-mix(in srgb, #fff, #a9b1bf var(--night));
 }
 
 .windows {
-  fill: light-dark(#33404d, #ffd48a);
+  fill: color-mix(in srgb, #33404d, #ffd48a var(--night));
 }
 
 .funnel {
@@ -238,11 +233,11 @@
 }
 
 .hull {
-  fill: light-dark(#24425f, #14273b);
+  fill: color-mix(in srgb, #24425f, #14273b var(--night));
 }
 
 .keel {
-  fill: light-dark(#a8443a, #6d3029);
+  fill: color-mix(in srgb, #a8443a, #6d3029 var(--night));
 }
 
 /* ---- The crane ---- */
@@ -264,16 +259,16 @@
 }
 
 .feet {
-  stroke: light-dark(#33404d, #11151b);
+  stroke: color-mix(in srgb, #33404d, #11151b var(--night));
   stroke-width: 6;
 }
 
 .rope {
-  stroke: light-dark(#33404d, #8a93a3);
+  stroke: color-mix(in srgb, #33404d, #8a93a3 var(--night));
 }
 
 .cabin {
-  fill: light-dark(#f4f5f3, #aeb5c0);
+  fill: color-mix(in srgb, #f4f5f3, #aeb5c0 var(--night));
 }
 
 @media (max-width: 700px) {

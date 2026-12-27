@@ -16,7 +16,7 @@ import { clock } from '../../shared/clock.ts';
 import type { BoardDay, Stage } from '../../shared/orders.ts';
 import { problemOf } from '../api.ts';
 import { useText } from '../lang.tsx';
-import { Skyline, Van } from '../scene/Scene.tsx';
+import { Skyline, Sun, Van } from '../scene/Scene.tsx';
 import css from './board.module.css';
 import { OrderMenu } from './OrderMenu.tsx';
 import { OrderPanel } from './OrderPanel.tsx';
@@ -653,6 +653,7 @@ function Day({ data, onDay }: { data: BoardDay; onDay: (day: string) => void }) 
       <main className={css.work}>
         <section className={css.pane} aria-label={t.plan}>
           <header className={css.toolbar}>
+            <Sun className={css.sun} />
             <Skyline className={css.city} />
             <div>
               <h1>{t.title}</h1>

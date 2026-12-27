@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { useDark } from '../appearance.ts';
+import { night } from '../appearance.ts';
 import { useText } from '../lang.tsx';
 import { type LonLat, makeChart } from './chart.ts';
 
@@ -18,7 +18,6 @@ export function useChart(
   onArea: (inside: (at: LonLat) => boolean) => void = () => {},
 ) {
   const [map, setMap] = useState<MapLibre | null>(null);
-  const dark = useDark();
   const area = useRef(onArea);
   area.current = onArea;
   const { streets } = useText().live;
@@ -26,13 +25,27 @@ export function useChart(
 
   useEffect(() => {
     if (!box.current) return;
-    const made = makeChart(box.current, dark, (inside) => area.current(inside));
-    made.once('load', () => setMap(made));
+    const { map: made, setTime } = makeChart(box.current, night.get(), (inside) =>
+      area.current(inside),
+    );
+    let stop = () => {};
+    made.once('load', () => {
+      setMap(made);
+      // Every fiftieth of the way is enough: it fades from one to the next by itself.
+      let step = Math.round(night.get() * 50);
+      setTime(step / 50);
+      stop = night.on('change', (t) => {
+        if (Math.round(t * 50) === step) return;
+        step = Math.round(t * 50);
+        setTime(step / 50);
+      });
+    });
     return () => {
+      stop();
       setMap(null);
       made.remove();
     };
-  }, [box, dark]);
+  }, [box]);
   return map;
 }
 

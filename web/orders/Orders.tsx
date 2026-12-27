@@ -15,7 +15,7 @@ import { api, problemOf, queries, useMe } from '../api.ts';
 
 import { useText } from '../lang.tsx';
 import type { Note } from '../lists/Lists.tsx';
-import { Skyline } from '../scene/Scene.tsx';
+import { Skyline, Sun } from '../scene/Scene.tsx';
 import { OrderPage } from './OrderPage.tsx';
 import { OrderTable } from './OrderTable.tsx';
 import css from './orders.module.css';
@@ -102,7 +102,7 @@ export function Orders() {
       <div className={css.main}>
         <div className={port.scene}>
           <div className={port.back} aria-hidden="true">
-            <i className={port.sun} />
+            <Sun className={port.sun} />
             <Skyline />
           </div>
           <svg className={port.dhow} width="34" height="30" aria-hidden="true">

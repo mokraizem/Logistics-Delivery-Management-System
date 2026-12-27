@@ -566,10 +566,21 @@ export const en = {
 
   site: {
     // The name of the product stands only here and in the Arabic text below.
-    name: 'Logistics',
+    name: 'Dawnhaul',
     track: 'Track a delivery',
     tour: "A delivery's day",
+    contact: 'Contact',
     signIn: 'Sign in',
+    talk: 'Talk to us',
+    openUntil: (time: string) => `Someone answers until ${time}. Press a sign to copy it.`,
+    closedUntil: (time: string) => `The gate is closed. Someone answers from ${time}.`,
+    way: { phone: 'Phone', email: 'Email', address: 'Address' },
+    exampleAddress: '1 Example Street, Al Quoz, Dubai',
+    copyIt: 'Copy',
+    copiedIt: 'Copied',
+    atHour: (time: string) => `The gate at ${time} in Dubai`,
+    exampleHelp:
+      'Drag the clock to see when the gate is open. These details are made up, because Dawnhaul is a portfolio project and not a real company.',
     code: 'Tracking code',
     find: 'Find it',
     badCode: 'A code has 12 signs, 0 to 9 and A to F, such as 7F3A-92C1-B04E.',

@@ -16,6 +16,14 @@
   position: absolute;
 }
 
+.way > .sun {
+  z-index: -2;
+  top: 14px;
+  left: 52%;
+  width: 28px;
+  height: 28px;
+}
+
 .city {
   z-index: -1;
   bottom: 26px;
@@ -32,7 +40,7 @@
 }
 
 .depot path {
-  fill: light-dark(#f4f5f3, #7f8894);
+  fill: color-mix(in srgb, #f4f5f3, #7f8894 var(--night));
 }
 
 .depot path:nth-child(2) {
@@ -40,7 +48,7 @@
 }
 
 .depot path:nth-child(3) {
-  fill: light-dark(#8d959d, #3a4150);
+  fill: color-mix(in srgb, #8d959d, #3a4150 var(--night));
 }
 
 .home {
@@ -49,19 +57,19 @@
 }
 
 .home path {
-  fill: light-dark(#ebe5d9, #56627a);
+  fill: color-mix(in srgb, #ebe5d9, #56627a var(--night));
 }
 
 .home path:nth-child(2) {
-  fill: light-dark(#b9714c, #7b4e3a);
+  fill: color-mix(in srgb, #b9714c, #7b4e3a var(--night));
 }
 
 .home path:nth-child(3) {
-  fill: light-dark(#5b6b78, #2a374b);
+  fill: color-mix(in srgb, #5b6b78, #2a374b var(--night));
 }
 
 .home path:nth-child(4) {
-  fill: light-dark(#a9bac6, #2a374b);
+  fill: color-mix(in srgb, #a9bac6, #2a374b var(--night));
   transition: fill 600ms 1.4s;
 }
 
@@ -71,22 +79,22 @@
 }
 
 .way path.trim {
-  fill: light-dark(#7d8b97, #aab4c2);
+  fill: color-mix(in srgb, #7d8b97, #aab4c2 var(--night));
 }
 
 .way path.plant {
-  fill: light-dark(#5d8c56, #3a5a4a);
+  fill: color-mix(in srgb, #5d8c56, #3a5a4a var(--night));
 }
 
 /* Somebody is home when it arrives. */
 .way[data-at="delivered"] .home path:nth-child(4) {
-  fill: light-dark(#f6d94a, #ffd48a);
+  fill: color-mix(in srgb, #f6d94a, #ffd48a var(--night));
 }
 
 .barrier {
   left: calc(44% + 62px);
   bottom: 12px;
-  stroke: light-dark(#33404d, #11151b);
+  stroke: color-mix(in srgb, #33404d, #11151b var(--night));
   stroke-width: 3;
 }
 

@@ -1,7 +1,7 @@
-import { animate, type MotionValue, useMotionValue, useReducedMotion } from 'motion/react';
+import { animate, useMotionValue, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { isDark, setDark } from '../appearance.ts';
+import { isDark, setDark, night as time } from '../appearance.ts';
 import { useText } from '../lang.tsx';
 import css from './road.module.css';
 import { useWheels, Van } from './Scene.tsx';
@@ -10,11 +10,9 @@ const DRIVE = 9; // seconds from one end of the road to the other
 
 /**
  * A road that runs from day into night. Where the van stops decides light or dark.
- * It lies at the foot of every page; on the sign-in page the whole sky follows it.
+ * It lies at the foot of every page, and everything drawn on the page follows it.
  */
-export function Road({ time: sky, slim }: { time?: MotionValue<number>; slim?: boolean }) {
-  const own = useMotionValue(isDark() ? 1 : 0);
-  const time = sky ?? own;
+export function Road({ slim }: { slim?: boolean }) {
   const VAN = slim ? 84 : 116;
   const t = useText().signIn;
   const [night, setNight] = useState(isDark);
@@ -36,6 +34,7 @@ export function Road({ time: sky, slim }: { time?: MotionValue<number>; slim?: b
     const park = () => {
       x.stop();
       x.set(isDark() ? end() : 0);
+      time.set(isDark() ? 1 : 0);
     };
     park();
     addEventListener('resize', park);
@@ -49,7 +48,7 @@ export function Road({ time: sky, slim }: { time?: MotionValue<number>; slim?: b
       removeEventListener('resize', park);
       stop();
     };
-  }, [time, x, VAN]);
+  }, [x, VAN]);
 
   return (
     <Box className={css.road} data-slim={slim || undefined}>

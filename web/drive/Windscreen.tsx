@@ -5,7 +5,7 @@ import type { SavedOrder } from '../../shared/orders.ts';
 import { PLACES } from '../../shared/places.ts';
 import { useDepot } from '../api.ts';
 import { useText } from '../lang.tsx';
-import { Skyline } from '../scene/Scene.tsx';
+import { Skyline, Sun } from '../scene/Scene.tsx';
 import css from './windscreen.module.css';
 
 /** The fastest a van may go on the roads of Dubai, and the end of its dial. */
@@ -51,7 +51,7 @@ export function Windscreen({
       onPanEnd={() => animate(turn, 0, { type: 'spring', stiffness: 60, damping: 9 })}
     >
       <div className={css.outside} aria-hidden="true">
-        <i className={css.sun} />
+        <Sun className={css.sun} />
         <m.div style={{ x: far }} className={css.city}>
           <Skyline />
         </m.div>

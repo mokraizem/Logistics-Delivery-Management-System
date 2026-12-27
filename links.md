@@ -9,6 +9,7 @@ These open on the PC where the app is running.
 - Sign in: http://localhost:5173/
 - Track a delivery (no account needed): http://localhost:5173/track
 - A delivery's day (no account needed): http://localhost:5173/tour
+- Contact, with example details: http://localhost:5173/contact
 - Companies: http://localhost:5173/companies
 - People: http://localhost:5173/people
 - Today: http://localhost:5173/today

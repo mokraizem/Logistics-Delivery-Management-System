@@ -17,6 +17,7 @@ import { api, meQuery, problemOf, queries, shipmentsQuery, useMe } from './api.t
 import css from './app.module.css';
 import { LanguageButton, useText } from './lang.tsx';
 import { SignIn } from './SignIn.tsx';
+import { Mark } from './scene/Mark.tsx';
 import { Road } from './scene/Road.tsx';
 
 type Page =
@@ -70,7 +71,7 @@ const PAGES: Record<Role, [Page, ...Page[]]> = {
 };
 
 /** Pages for people without an account. They bring their own frame. */
-const OPEN = /^\/(track|tour)(\/|$)/;
+const OPEN = /^\/(track|tour|contact)(\/|$)/;
 const Shell = () => (OPEN.test(useLocation().pathname) ? <Outlet /> : <Frame />);
 
 function Frame() {
@@ -90,9 +91,7 @@ function Frame() {
   return (
     <div className={css.frame}>
       <header className={css.bar}>
-        <svg viewBox="7 8 18 16" width="20" height="18" aria-hidden="true">
-          <path d="M7.5 9l7 7-7 7M17 9l7 7-7 7" />
-        </svg>
+        <Mark />
         <b dir="auto">{company ?? t.nav.platform}</b>
         <nav aria-label={t.nav.label}>
           {PAGES[role].map((page) => (
@@ -187,6 +186,11 @@ const router = createRouter({
       getParentRoute: () => root,
       path: '/tour',
       component: lazyRouteComponent(() => import('./site/Tour.tsx'), 'Tour'),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/contact',
+      component: lazyRouteComponent(() => import('./site/Contact.tsx'), 'Contact'),
     }),
     // Signed out, the sign-in page reads these itself. Signed in, there is nothing to register.
     createRoute({ getParentRoute: () => root, path: '/register', component: Home }),

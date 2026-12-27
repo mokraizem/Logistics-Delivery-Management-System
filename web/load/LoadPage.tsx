@@ -14,11 +14,11 @@ import { isTruck } from '../../shared/fleet.ts';
 import { holdOf, type Load, type Spot } from '../../shared/load.ts';
 import type { Team } from '../../shared/orders.ts';
 import { api, problemOf, queries, useMe } from '../api.ts';
-import { useDark } from '../appearance.ts';
+import { night } from '../appearance.ts';
 import { useText } from '../lang.tsx';
 import { OrderPage } from '../orders/OrderPage.tsx';
 import orderCss from '../orders/orders.module.css';
-import { Skyline, Van } from '../scene/Scene.tsx';
+import { Skyline, Sun, Van } from '../scene/Scene.tsx';
 import type { Dock, Shown } from './dock.ts';
 import css from './load.module.css';
 import {
@@ -71,7 +71,7 @@ export function LoadPage() {
       <div className={css.main}>
         <header className={css.top}>
           <Skyline className={css.city} />
-          <i className={css.sun} aria-hidden="true" />
+          <Sun className={css.sun} />
           <h1>{t.title}</h1>
           <input
             type="date"
@@ -410,7 +410,6 @@ function View({ shown, title, ...hands }: { shown: Shown; title: string } & Hand
   const canvas = useRef<HTMLCanvasElement>(null);
   const dock = useRef<Dock>(null);
   const still = useReducedMotion() ?? false;
-  const dark = useDark();
   const latest = useRef({ shown, hands });
   latest.current = { shown, hands };
 
@@ -421,7 +420,7 @@ function View({ shown, title, ...hands }: { shown: Shown; title: string } & Hand
         // The numbers on the pieces are painted once, so their font has to be there.
         await document.fonts.load('700 84px "Overpass Variable"');
         if (gone || !canvas.current) return;
-        dock.current = startDock(canvas.current, still, dark, {
+        dock.current = startDock(canvas.current, still, night.get(), {
           onPick: (id) => latest.current.hands.onPick(id),
           onMove: (to) => latest.current.hands.onMove(to),
           onOut: (id) => latest.current.hands.onOut(id),
@@ -433,12 +432,14 @@ function View({ shown, title, ...hands }: { shown: Shown; title: string } & Hand
       .catch(() => {
         if (canvas.current) canvas.current.hidden = true;
       });
+    const stop = night.on('change', (t) => dock.current?.setTime(t));
     return () => {
       gone = true;
+      stop();
       dock.current?.stop();
       dock.current = null;
     };
-  }, [still, dark]);
+  }, [still]);
   const { hold, truck, queue, placed, picked, lit } = shown;
   useEffect(() => {
     dock.current?.show({ hold, truck, queue, placed, picked, lit });

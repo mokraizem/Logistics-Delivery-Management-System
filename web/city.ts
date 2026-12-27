@@ -435,13 +435,25 @@ export function startCity(canvas: HTMLCanvasElement, still: boolean, first: numb
     mesh.position.set(x, y, z);
     mesh.receiveShadow = true;
     scene.add(mesh);
+    return mesh;
   };
   const back = -ROWS * BLOCK;
   const wide = FAR * 2 * BLOCK;
   const south = [15, (SOUTH + 3) * BLOCK] as const; // the streets behind the depot
   const deep = south[1] - south[0];
-  flat(700, 700, 0, -0.05, back - 6 + 350, '#e2d6bd'); // sand
-  flat(700, 400, 0, -0.06, back - 6 - 200, '#5fa3bd'); // the Gulf
+  const sand = flat(700, 700, 0, -0.05, back - 6 + 350, '#e2d6bd');
+  const gulf = flat(700, 400, 0, -0.06, back - 6 - 200, '#5fa3bd');
+  for (const it of [sand, gulf]) {
+    // Far away they turn into air, so only the towers hide the sun and the moon, not the edge of the sea.
+    it.renderOrder = -1;
+    it.material.transparent = true;
+    it.material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <fog_fragment>',
+        '#include <fog_fragment>\ngl_FragColor.a *= 1.0 - fogFactor;',
+      );
+    };
+  }
   flat(wide, -back, 0, -0.03, back / 2, '#d9d8d2'); // pavement
   const asphalt = '#6d7278';
   flat(wide, deep, 0, -0.03, south[0] + deep / 2, '#d9d8d2');

@@ -28,7 +28,7 @@ import mapCss from '../map/map.module.css';
 import { Pin, useChart } from '../map/use-chart.tsx';
 import { OrderPage } from '../orders/OrderPage.tsx';
 import orderCss from '../orders/orders.module.css';
-import { Skyline, useWheels, Van } from '../scene/Scene.tsx';
+import { Skyline, Sun, useWheels, Van } from '../scene/Scene.tsx';
 import {
   bestOrder,
   detour,
@@ -354,7 +354,7 @@ function Motorway({
   return (
     <div className={css.motorway}>
       <Skyline className={css.city} />
-      <i className={css.sun} aria-hidden="true" />
+      <Sun className={css.sun} />
       <div className={css.strip} ref={strip}>
         <div className={css.start} title={text.place(r.from)}>
           <b>{text.place(r.from)}</b>

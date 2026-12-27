@@ -1,5 +1,6 @@
 import { type MotionValue, useTransform } from 'motion/react';
 import * as m from 'motion/react-m';
+import { night } from '../appearance.ts';
 import { skyline } from './houses.ts';
 import css from './scene.module.css';
 
@@ -25,7 +26,10 @@ export function Van({ turn, text, width = 116, big }: Props) {
           {text}
         </text>
       ) : (
-        <path className={css.arrow} d="M27 16l9 9-9 9M40 16l9 9-9 9" />
+        <>
+          <path className={css.dawn} d="M22 14h2a11 11 0 0 1 0 22h-2z" />
+          <path className={css.arrow} d="M41 15.500l9 9.500-9 9.500" />
+        </>
       )}
       <path className={css.cab} d="M72 12h17l15 18v14H72z" />
       <path className={css.glass} d="M77 17h10l10 13H77z" />
@@ -50,6 +54,34 @@ type Props = {
 
 export const useWheels = (x: MotionValue<number>, width: number) =>
   useTransform(x, (at) => (at / (Math.PI * 16 * (width / 116))) * 360);
+
+/** The sun sets while the van drives into the night, and then the moon comes up. `className` says where they stand. */
+export function Sun({ className }: { className?: string }) {
+  const y = useTransform(night, [0, 0.5], ['0%', '150%']);
+  const x = useTransform(night, [0, 0.5], ['0%', '-70%']);
+  const opacity = useTransform(night, [0.36, 0.5], [1, 0]);
+  const stars = useTransform(night, [0.55, 0.95], [0, 0.9]);
+  return (
+    <>
+      <m.i className={css.stars} style={{ opacity: stars }} aria-hidden="true" />
+      <div className={`${css.sun} ${className}`} aria-hidden="true">
+        <m.i style={{ x, y, opacity }} />
+      </div>
+      <Moon className={className} />
+    </>
+  );
+}
+
+export function Moon({ className }: { className?: string }) {
+  const y = useTransform(night, [0.5, 1], ['150%', '0%']);
+  const x = useTransform(night, [0.5, 1], ['-70%', '0%']);
+  const opacity = useTransform(night, [0.5, 0.64], [0, 1]);
+  return (
+    <div className={`${css.moon} ${className}`} aria-hidden="true">
+      <m.i style={{ x, y, opacity }} />
+    </div>
+  );
+}
 
 // The landmarks behind the houses, every 900 pixels: the tall tower, the sail, the ring, the frame,
 // the twisted tower, and the big wheel.

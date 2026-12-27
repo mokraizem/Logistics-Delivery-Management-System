@@ -1,13 +1,14 @@
 import { Link, useLocation } from '@tanstack/react-router';
-import { type MotionValue, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
+import { useReducedMotion, useTransform } from 'motion/react';
 import * as m from 'motion/react-m';
 import { type FormEvent, lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { signIn } from './api.ts';
-import { isDark } from './appearance.ts';
+import { night as time } from './appearance.ts';
 import { Credit } from './Credit.tsx';
 import type { City } from './city.ts';
 import { LanguageButton, useText } from './lang.tsx';
 import { Password } from './Password.tsx';
+import { Mark } from './scene/Mark.tsx';
 import { Road } from './scene/Road.tsx';
 import css from './sign-in.module.css';
 
@@ -23,14 +24,16 @@ export function SignIn({ closed }: { closed: boolean }) {
   const t = text.signIn;
   const [, first, who] = useLocation().pathname.split('/');
   const registering = first === 'register';
-  /** The hour: 0 is day, 1 is night. The van sets it, the sky and the city follow. */
-  const time = useMotionValue(isDark() ? 1 : 0);
   return (
     <main className={css.page}>
-      <Sky time={time} />
+      <Sky />
       {/* The big sentence makes room for the taller signs of registering. */}
-      <CityView time={time} lines={registering ? NOTHING : t.sentence} />
+      <CityView lines={registering ? NOTHING : t.sentence} />
       {!registering && <p className={css.sentence}>{t.sentence.join(' ')}</p>}
+      <p className={css.brand}>
+        <Mark />
+        <b>{text.site.name}</b>
+      </p>
       <div className={css.language}>
         <Link to="/track">{text.site.track}</Link>
         <Link to="/tour">{text.site.tour}</Link>
@@ -46,7 +49,7 @@ export function SignIn({ closed }: { closed: boolean }) {
           <Credit />
         </>
       )}
-      <Road time={time} />
+      <Road />
     </main>
   );
 }
@@ -86,16 +89,19 @@ function SignInForm({ closed }: { closed: boolean }) {
   );
 }
 
+const behind = (from: string, share: number) => `calc(min(28vh + ${from}, 12vw) * ${share})`;
+
 /** The sun sets behind the city as the van drives into the night, and the moon comes up. */
-function Sky({ time }: { time: MotionValue<number> }) {
+function Sky() {
   const dusk = useTransform(time, [0.1, 0.45], [0, 1]);
   const night = useTransform(time, [0.45, 0.85], [0, 1]);
-  const sunY = useTransform(time, [0, 0.5], ['0vh', '37vh']);
-  const sunX = useTransform(time, [0, 0.5], ['0vw', '-5vw']);
-  const sunLight = useTransform(time, [0.48, 0.58], [1, 0]);
-  const moonLight = useTransform(time, [0.46, 0.56], [0, 1]);
-  const moonY = useTransform(time, [0.5, 1], ['37vh', '0vh']);
-  const moonX = useTransform(time, [0.5, 1], ['-8vw', '0vw']);
+  // Both go down behind the towers of Downtown, which stand at 66vw + 28vh on every screen.
+  const sunY = useTransform(time, [0, 0.5], ['0vh', '46vh']);
+  const sunX = useTransform(time, (t) => behind('46px - 10vw', Math.min(1, t * 2)));
+  const sunLight = useTransform(time, [0.47, 0.5], [1, 0]);
+  const moonLight = useTransform(time, [0.5, 0.53], [0, 1]);
+  const moonY = useTransform(time, [0.5, 1], ['46vh', '0vh']);
+  const moonX = useTransform(time, (t) => behind('38px - 13vw', Math.min(1, 2 - t * 2)));
   const clouds = useTransform(time, [0, 0.4, 0.8], ['#ffffff', '#ffd9c2', '#3b4c70']);
   return (
     <div className={css.sky} aria-hidden="true">
@@ -151,7 +157,7 @@ const STARS = Array.from({ length: 90 }, (_, i) => [
 ]);
 
 /** Decoration with a purpose: the same colors and steps as a real order. Without WebGL the sky and the sentence stay. */
-function CityView({ time, lines }: { time: MotionValue<number>; lines: readonly string[] }) {
+function CityView({ lines }: { lines: readonly string[] }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const still = useReducedMotion() ?? false;
   const [city, setCity] = useState<City | null>(null);
@@ -174,7 +180,7 @@ function CityView({ time, lines }: { time: MotionValue<number>; lines: readonly 
       stop();
       city?.stop();
     };
-  }, [still, time]);
+  }, [still]);
   useEffect(() => {
     if (!city) return;
     let gone = false;

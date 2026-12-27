@@ -31,6 +31,7 @@ import {
   WebGLRenderer,
 } from 'three';
 import type { Hold } from '../../shared/load.ts';
+import { hours } from '../scene/hours.ts';
 import { across, along, colorOf, drop, nearest, type Piece, type Placed, snap } from './pack.ts';
 
 export type Shown = {
@@ -49,7 +50,12 @@ type Hands = {
   onTurn(key: string): void;
   onHover(piece: Piece | null): void;
 };
-export type Dock = { show(next: Shown): void; front(): void; stop(): void };
+export type Dock = {
+  show(next: Shown): void;
+  setTime(t: number): void;
+  front(): void;
+  stop(): void;
+};
 
 type Thing = { piece: Placed; mesh: Mesh; from: Vector3; to: Vector3; at: number; inside: boolean };
 
@@ -58,27 +64,26 @@ const YELLOW = '#f0c23a';
 const BLUE = '#1c4fa8';
 const HOME = { az: 0.5, el: 0.4, zoom: 1 };
 
-export function startDock(canvas: HTMLCanvasElement, still: boolean, dark: boolean, hands: Hands) {
+export function startDock(canvas: HTMLCanvasElement, still: boolean, start: number, hands: Hands) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
   const camera = new PerspectiveCamera(30, 1, 0.5, 120);
-  const sun = new DirectionalLight(dark ? '#b9ccf5' : '#fff4dc', dark ? 1.3 : 2.4);
+  const tint = hours(start);
+  const sun = new DirectionalLight();
+  tint.light(sun, '#fff4dc/#b9ccf5', 2.4, 1.3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9, far: 40 });
   sun.shadow.normalBias = 0.02;
-  const lamp = new PointLight('#ffd9a0', dark ? 14 : 0, 14, 1.6);
-  scene.add(
-    new HemisphereLight(
-      dark ? '#8ea6d8' : '#f3f8ff',
-      dark ? '#2b3040' : '#a89f8c',
-      dark ? 1.5 : 1.9,
-    ),
-    ...[sun, sun.target, lamp],
-  );
+  const lamp = new PointLight('#ffd9a0', 0, 14, 1.6);
+  tint.light(lamp, '#ffd9a0', 0, 14);
+  const air = new HemisphereLight();
+  tint.light(air, '#f3f8ff/#8ea6d8', 1.9, 1.5);
+  tint.color(air.groundColor, '#a89f8c/#2b3040');
+  scene.add(air, sun, sun.target, lamp);
 
   // ---- Paint and cardboard, made once and shared ----
 
@@ -87,7 +92,7 @@ export function startDock(canvas: HTMLCanvasElement, still: boolean, dark: boole
     const key = color + JSON.stringify(more);
     let it = paints.get(key);
     if (!it) {
-      it = new MeshLambertMaterial({ color, ...more });
+      it = tint.paint(color, more);
       paints.set(key, it);
     }
     return it;
@@ -188,13 +193,15 @@ export function startDock(canvas: HTMLCanvasElement, still: boolean, dark: boole
 
     const radius = truck ? 0.48 : 0.35;
     const ground = -0.32 - radius;
-    const white = dark ? '#8d9bb8' : '#f4f6f7';
+    const white = '#f4f6f7/#8d9bb8';
 
     // The room: only its far sides are drawn, so everyone can look in.
     box([-0.05, L + 0.05], [-0.05, H + 0.05], [-0.05, W + 0.05], white, { side: BackSide });
+    const edge = new LineBasicMaterial();
+    tint.color(edge.color, '#3b4a63/#dfe8ff');
     const frame = new LineSegments(
       new EdgesGeometry(new BoxGeometry(L + 0.1, H + 0.1, W + 0.1)),
-      new LineBasicMaterial({ color: dark ? '#dfe8ff' : '#3b4a63' }),
+      edge,
     );
     frame.position.set(L / 2, H / 2, W / 2);
     place.add(frame);
@@ -230,7 +237,7 @@ export function startDock(canvas: HTMLCanvasElement, still: boolean, dark: boole
     pane.lineTo(-0.35, top - 0.2);
     const glass = new Mesh(
       new ExtrudeGeometry(pane, { depth: W + 0.13, bevelEnabled: false }),
-      paint(dark ? '#ffd48a' : '#27333f', dark ? { emissiveIntensity: 1 } : {}),
+      paint('#27333f/#ffd48a*'),
     );
     glass.position.z = -0.065;
     place.add(glass);
@@ -253,7 +260,7 @@ export function startDock(canvas: HTMLCanvasElement, still: boolean, dark: boole
     // The dock: a platform as high as the floor of the vehicle, and the depot behind it.
     const [from, to] = [L + 0.12, L + DEPTH];
     const [far, near] = [-1.5, W + 1.5];
-    box([from, to], [ground, -0.02], [far, near], dark ? '#6a7180' : '#c6c4bd');
+    box([from, to], [ground, -0.02], [far, near], '#c6c4bd/#6a7180');
     for (let i = 0; i < 12; i++) {
       const wide = (near - far) / 12;
       const color = i % 2 ? '#24262a' : YELLOW;
@@ -265,15 +272,15 @@ export function startDock(canvas: HTMLCanvasElement, still: boolean, dark: boole
       );
     }
     box([L - 0.05, L + 0.5], [-0.012, -0.003], [0.08, W - 0.08], '#8f979f');
-    const wall = dark ? '#4a5876' : '#e6eaec';
+    const wall = '#e6eaec/#4a5876';
     box([from, to], [-0.02, 3.3], [far - 0.12, far], wall);
     box([from, to], [2.5, 3], [far, far + 0.03], BLUE);
     box([to, to + 0.12], [-0.02, 3.3], [far, near], wall, { side: BackSide });
     // Two shutters in the wall.
     for (const x of [from + 0.9, from + 3.5]) {
-      box([x, x + 1.8], [0, 2.2], [far, far + 0.02], dark ? '#e7b96a' : '#b9c2c9');
+      box([x, x + 1.8], [0, 2.2], [far, far + 0.02], '#b9c2c9/#e7b96a');
       for (let y = 0.2; y < 2.2; y += 0.22)
-        box([x, x + 1.8], [y, y + 0.02], [far + 0.02, far + 0.03], dark ? '#a87f3f' : '#8d98a1');
+        box([x, x + 1.8], [y, y + 0.02], [far + 0.02, far + 0.03], '#8d98a1/#a87f3f');
     }
 
     // The yard. Its color is the page's own; only the shadow and the lines are drawn.
@@ -315,7 +322,7 @@ export function startDock(canvas: HTMLCanvasElement, still: boolean, dark: boole
     for (const z of [-4.2, -7.5, W + 4.1])
       box([-6, from], [ground, ground + 0.006], [z, z + 0.1], '#f3f3ee');
     const [vx, vz] = [L * 0.2, -3.6];
-    solid([vx, vx + 3.4], [ground + 0.35, 1.5], [vz, vz + 1.9], dark ? '#a9b6cf' : '#ffffff');
+    solid([vx, vx + 3.4], [ground + 0.35, 1.5], [vz, vz + 1.9], '#ffffff/#a9b6cf');
     box([vx, vx + 3.41], [0.35, 0.75], [vz - 0.01, vz + 1.91], BLUE);
     solid([vx - 1.35, vx - 0.02], [ground + 0.35, 1.05], [vz + 0.02, vz + 1.88], YELLOW);
     box([vx - 1.1, vx - 0.4], [0.4, 0.95], [vz, vz + 1.9], '#27333f');
@@ -379,10 +386,9 @@ export function startDock(canvas: HTMLCanvasElement, still: boolean, dark: boole
       (p.z + across(p) / 2) / 100,
     );
 
-  const halo = new Mesh(
-    new BoxGeometry(1, 1, 1),
-    new MeshBasicMaterial({ color: dark ? '#8db4f5' : BLUE, side: BackSide }),
-  );
+  const glow = new MeshBasicMaterial({ side: BackSide });
+  tint.color(glow.color, '#1c4fa8/#8db4f5');
+  const halo = new Mesh(new BoxGeometry(1, 1, 1), glow);
   halo.visible = false;
   scene.add(halo);
 
@@ -625,6 +631,10 @@ export function startDock(canvas: HTMLCanvasElement, still: boolean, dark: boole
 
   return {
     show,
+    setTime(t) {
+      tint.set(t);
+      wake();
+    },
     front() {
       const isFront = goal.az > 1.2;
       goal = isFront ? { ...HOME } : { az: 1.3, el: 0.34, zoom: 0.8 };

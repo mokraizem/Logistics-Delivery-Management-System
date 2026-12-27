@@ -102,3 +102,20 @@ test('with less movement the day is a page of pictures', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'A driver gets the route' })).toBeVisible();
   await expect(page.getByRole('slider')).toHaveCount(0);
 });
+
+test('the contact page shows example details, and a gate that follows the clock', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/track');
+  await page.getByRole('link', { name: 'Contact' }).click();
+  const clock = page.getByRole('slider', { name: /^The gate at/ });
+  await clock.fill('420');
+  await expect(page.getByText('The gate is closed. Someone answers from 08:00.')).toBeVisible();
+  await clock.fill('600');
+  await expect(page.getByText('Someone answers until 18:00.')).toBeVisible();
+  await page.getByRole('button', { name: /^Email/ }).click();
+  await expect(page.getByRole('button', { name: /^Email/ })).toContainText('Copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('hello@dawnhaul.example');
+});

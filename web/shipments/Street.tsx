@@ -4,7 +4,7 @@ import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
 import type { SavedOrder, Stage } from '../../shared/orders.ts';
 import type { Address } from '../../shared/shipments.ts';
 import { useText } from '../lang.tsx';
-import { Skyline, useWheels, Van } from '../scene/Scene.tsx';
+import { Skyline, Sun, useWheels, Van } from '../scene/Scene.tsx';
 import scene from '../scene/scene.module.css';
 import css from './shipments.module.css';
 
@@ -52,7 +52,7 @@ export function Street({ houses, orders, onRequest, children, ...on }: Props) {
   return (
     <div className={css.street}>
       <Skyline className={css.city} />
-      <i className={css.sun} aria-hidden="true" />
+      <Sun className={css.sun} />
       {children}
       <div className={css.scroll}>
         <div className={css.road} style={{ minWidth: YARD + PLOT * Math.max(houses.length, 1) }}>

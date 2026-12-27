@@ -34,11 +34,6 @@
   right: 16%;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow:
-    0 0 0 8px color-mix(in srgb, var(--sun) 28%, transparent),
-    0 0 60px 16px color-mix(in srgb, var(--sun) 45%, transparent);
 }
 
 .city {
@@ -97,7 +92,7 @@
   left: -45px;
   width: 90px;
   height: 170px;
-  fill: light-dark(#5b6b62, #101a2b);
+  fill: color-mix(in srgb, #5b6b62, #101a2b var(--night));
   animation: pass 9s linear infinite;
 }
 
@@ -107,12 +102,12 @@
 }
 
 .world svg:has(path[d^="M43"]) {
-  fill: light-dark(#87929c, #3c4a63);
+  fill: color-mix(in srgb, #87929c, #3c4a63 var(--night));
 }
 
 /* The lamps themselves. */
 .world svg:has(path[d^="M43"]) path + path {
-  fill: light-dark(#dfe5e8, #ffe2a6);
+  fill: color-mix(in srgb, #dfe5e8, #ffe2a6 var(--night));
 }
 
 .cab:not([data-moving]) :is(.road i, .world svg) {
@@ -171,8 +166,8 @@
   border: 2px solid #fff;
   border-radius: 12px;
   outline-offset: 3px;
-  background: light-dark(#1c4fa8, #17376f);
-  box-shadow: 0 0 0 3px light-dark(#1c4fa8, #17376f);
+  background: color-mix(in srgb, #1c4fa8, #17376f var(--night));
+  box-shadow: 0 0 0 3px color-mix(in srgb, #1c4fa8, #17376f var(--night));
   color: #fff;
   text-align: left;
 }
@@ -217,7 +212,7 @@
   inset: 0;
   width: 100%;
   height: 100%;
-  fill: light-dark(#39424c, #14181f);
+  fill: color-mix(in srgb, #39424c, #14181f var(--night));
 }
 
 .dial {
@@ -225,12 +220,12 @@
   width: 84px;
   height: 84px;
   margin-top: 17px;
-  fill: light-dark(#222931, #0b0e13);
+  fill: color-mix(in srgb, #222931, #0b0e13 var(--night));
   color: #fff;
 }
 
 .dial > circle:first-of-type {
-  stroke: light-dark(#66717d, #3a4350);
+  stroke: color-mix(in srgb, #66717d, #3a4350 var(--night));
   stroke-width: 2;
 }
 
@@ -280,16 +275,16 @@
 }
 
 .wheel circle {
-  stroke: light-dark(#14181d, #2b3441);
+  stroke: color-mix(in srgb, #14181d, #2b3441 var(--night));
   stroke-width: 14;
 }
 
 .wheel path {
-  fill: light-dark(#14181d, #2b3441);
+  fill: color-mix(in srgb, #14181d, #2b3441 var(--night));
 }
 
 .wheel rect {
-  fill: light-dark(#1f262e, #35404f);
+  fill: color-mix(in srgb, #1f262e, #35404f var(--night));
 }
 
 .wheel path:last-child {

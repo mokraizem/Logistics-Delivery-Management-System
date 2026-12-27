@@ -38,6 +38,7 @@ import {
   type Step,
   shelvesOf,
 } from '../../shared/warehouse.ts';
+import { hours } from '../scene/hours.ts';
 
 export type Shown = {
   racks: number;
@@ -56,7 +57,12 @@ type Hands = {
   onMove(id: number, to: Aim): void;
   onNext(id: number): void;
 };
-export type Hall = { show(next: Shown): void; reset(): void; stop(): void };
+export type Hall = {
+  show(next: Shown): void;
+  setTime(t: number): void;
+  reset(): void;
+  stop(): void;
+};
 
 type Thing = { id: number; group: Group; body: Mesh; path: Vector3[]; at: number; long: number };
 
@@ -76,26 +82,32 @@ const BLUE = '#1c4fa8';
 /** Cardboard, pallets wrapped in film, and plastic crates. */
 const WRAPS = ['#c89a62', '#b98a54', '#dfe2e0', '#d3ab78', '#c08f58', '#5f8fbf', '#cfa36c'];
 
-export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boolean, hands: Hands) {
+export function startHall(canvas: HTMLCanvasElement, still: boolean, start: number, hands: Hands) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   const scene = new Scene();
   const camera = new PerspectiveCamera(26, 1, 1, 200);
-  const sun = new DirectionalLight(dark ? '#a9c0f0' : '#fff2d8', dark ? 0.7 : 2.3);
+  const tint = hours(start);
+  const sun = new DirectionalLight();
+  tint.light(sun, '#fff2d8/#a9c0f0', 2.3, 0.7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 16, bottom: -16, far: 70 });
   sun.shadow.normalBias = 0.04;
-  scene.add(
-    new HemisphereLight(
-      dark ? '#7f97cc' : '#f3f8ff',
-      dark ? '#2b3040' : '#a89f8c',
-      dark ? 1.5 : 1.9,
-    ),
-    ...[sun, sun.target],
-  );
+  const air = new HemisphereLight();
+  tint.light(air, '#f3f8ff/#7f97cc', 1.9, 1.5);
+  tint.color(air.groundColor, '#a89f8c/#2b3040');
+  scene.add(air, sun, sun.target);
+
+  // They burn at night only, but are always there: another number of lamps would stop the picture for a moment.
+  const lamps = [0, 1, 2, 3].map(() => {
+    const it = new PointLight('#ffd9a0', 0, 15, 1.7);
+    tint.light(it, '#ffd9a0', 0, 34);
+    scene.add(it);
+    return it;
+  });
 
   // ---- Paint, made once and shared ----
 
@@ -104,7 +116,7 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
     const key = `${color} ${bright}`;
     let it = paints.get(key);
     if (!it) {
-      it = bright ? new MeshBasicMaterial({ color }) : new MeshLambertMaterial({ color });
+      it = bright ? tint.bright(color) : tint.paint(color);
       paints.set(key, it);
     }
     return it;
@@ -122,7 +134,7 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
       pen.fillStyle = ground;
       pen.fillRect(0, 0, 256, 128);
     }
-    pen.fillStyle = ink;
+    pen.fillStyle = ground ? ink : '#ffffff';
     pen.textAlign = 'center';
     pen.textBaseline = 'middle';
     pen.font = '700 88px "Overpass Variable", "Readex Pro Variable", sans-serif';
@@ -131,9 +143,7 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
     map.colorSpace = SRGBColorSpace;
     map.anisotropy = 8;
     // Boards are lit from inside, so their letters can be read at night.
-    it = ground
-      ? new MeshBasicMaterial({ map })
-      : new MeshLambertMaterial({ map, transparent: true });
+    it = ground ? new MeshBasicMaterial({ map }) : tint.paint(ink, { map, transparent: true });
     signs.set(key, it);
     return it;
   }
@@ -161,7 +171,7 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
     for (const [color, all] of parts) {
       const mesh = new Mesh(
         mergeGeometries(all),
-        paint(color.replace('*', ''), color.endsWith('*')),
+        paint(color.replace('**', ''), color.endsWith('**')),
       );
       for (const it of all) it.dispose();
       mesh.castShadow = mesh.receiveShadow = true;
@@ -192,27 +202,27 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
     const [west, east] = [-DOCK, right + DOCK];
 
     // Floor, the yard outside, and the lines people follow.
-    box([west, east], [-0.4, 0], [back, FRONT], dark ? '#5c6474' : '#d3d1c9');
-    const yellow = dark ? '#c9a13a' : YELLOW;
+    box([west, east], [-0.4, 0], [back, FRONT], '#d3d1c9/#5c6474');
+    const yellow = '#f0c23a/#c9a13a';
     for (const x of [-0.75, right + 0.65])
       box([x, x + 0.1], [0, 0.012], [back + 0.2, FRONT - 0.2], yellow);
     for (let r = 0; r < racks; r += 2)
       box([-0.65, right + 0.65], [0, 0.012], [rackAt(r).z + 0.85, rackAt(r).z + 0.93], yellow);
-    const chalk = dark ? '#aab4c8' : '#ffffff';
+    const chalk = '#ffffff/#aab4c8';
     board(words.in, [3, 1.5], new Vector3(-DOCK / 2 - 0.4, 0.02, FRONT - 0.75), chalk);
     board(words.out, [3, 1.5], new Vector3(right + DOCK / 2 + 0.4, 0.02, FRONT - 0.75), chalk);
 
     // The back wall: ribbed steel, a blue band, high windows, an office and a clock.
-    const wall = dark ? '#3f4c69' : '#dfe4e6';
+    const wall = '#dfe4e6/#3f4c69';
     box([west, east], [0, 5.4], [back - 0.2, back], wall);
     for (let x = west + 0.4; x < east; x += 0.8)
-      box([x, x + 0.06], [0, 5.4], [back, back + 0.03], dark ? '#36425c' : '#cfd6d9');
+      box([x, x + 0.06], [0, 5.4], [back, back + 0.03], '#cfd6d9/#36425c');
     box([west, east], [4.95, 5.4], [back, back + 0.06], BLUE);
     for (let x = west + 1; x < east - 2; x += 3)
-      box([x, x + 1.9], [4.05, 4.7], [back, back + 0.05], dark ? '#152240*' : '#a9d3ec*');
+      box([x, x + 1.9], [4.05, 4.7], [back, back + 0.05], '#a9d3ec/#152240**');
     const office = right / 2 - 1.8;
     box([office, office + 3.6], [2.5, 2.62], [back, back + 1.1], '#4a5560');
-    box([office, office + 3.6], [2.62, 3.95], [back, back + 0.9], dark ? '#55658a' : '#f4f5f3');
+    box([office, office + 3.6], [2.62, 3.95], [back, back + 0.9], '#f4f5f3/#55658a');
     for (const x of [0.2, 1.35, 2.5])
       box(
         ...([
@@ -220,7 +230,7 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
           [2.95, 3.7],
           [back + 0.88, back + 0.93],
         ] as const),
-        dark ? '#ffd48a*' : '#7fb3cf',
+        '#7fb3cf/#ffd48a*',
       );
     for (let i = 0; i < 9; i++)
       box(
@@ -265,7 +275,7 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
         const post = new CylinderGeometry(0.1, 0.1, 1.1, 12);
         add(post.translate(x + out * 0.7, 0.15, z), YELLOW);
       }
-      const chalkLine = dark ? '#8c96aa' : '#f3f3ee';
+      const chalkLine = '#f3f3ee/#8c96aa';
       for (const n of [-1, 0, 1]) {
         const z = lane(n) - LANES / 2;
         const far = x + out * (BED + 3);
@@ -293,17 +303,15 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
     place.add(yard);
 
     // Lamps along the wall; at night they are what lights the hall.
-    for (let x = west + 2; x < east; x += (east - west - 4) / 3) {
+    for (let i = 0; i < lamps.length; i++) {
+      const x = west + 2 + (i * (east - west - 4)) / 3;
       const shade = new Mesh(new CylinderGeometry(0.12, 0.42, 0.3, 20, 1, true), paint('#33404d'));
       shade.position.set(x, 4.9, back + 1.3);
       const bulb = new Mesh(new SphereGeometry(0.16, 12, 8), paint('#ffe6b0', true));
       bulb.position.set(x, 4.78, back + 1.3);
       place.add(shade, bulb);
-      if (dark) {
-        const light = new PointLight('#ffd9a0', 34, 15, 1.7);
-        light.position.set(x, 4.4, back + 2.6);
-        place.add(light);
-      }
+      const light = lamps[i] as PointLight;
+      light.position.set(x, 4.4, back + 2.6);
     }
     face.position.set(right / 2, 4.5, back + 0.08);
     sun.position.set(right / 2 - 9, 22, FRONT + 14);
@@ -317,7 +325,7 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
 
   function rack(r: number) {
     const { x, z } = rackAt(r);
-    const [post, beam] = dark ? ['#3c62b0', '#d9823a'] : ['#2b5fc0', '#e8823a'];
+    const [post, beam] = ['#2b5fc0/#3c62b0', '#e8823a/#d9823a'];
     const top = LEVELS * LEVEL - 0.1;
     for (let b = 0; b <= BAYS; b++)
       for (const side of [-0.5, 0.5])
@@ -354,7 +362,7 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
       leaf.translate(0.85, 0, 0);
       leaf.rotateZ(-0.35 - (i % 2) * 0.3);
       leaf.rotateY((i / 9) * Math.PI * 2);
-      add(leaf.translate(x, 2.85, z), dark ? '#2f5a48' : '#4f8a5b');
+      add(leaf.translate(x, 2.85, z), '#4f8a5b/#2f5a48');
     }
   }
   /** Someone in a safety vest. */
@@ -397,7 +405,7 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
     for (const z of [-1.15, 1.05]) box([-BED, 0], [0, 0.22], [z, z + 0.1], band ?? '#4a5560');
     box([-BED - 0.1, -BED], [0, 1.7], [-1.15, 1.15], '#4a5560');
     box([-BED - 1.6, -BED - 0.15], [-0.1, 1.75], [-1.1, 1.1], color);
-    box([-BED - 1.63, -BED - 0.9], [0.8, 1.5], [-1.12, 1.12], dark ? '#ffd48a*' : '#27333f');
+    box([-BED - 1.63, -BED - 0.9], [0.8, 1.5], [-1.12, 1.12], '#27333f/#ffd48a*');
     if (band) box([-BED - 1.62, -BED - 0.14], [0.25, 0.5], [-1.12, 1.12], band);
     for (const x of [-BED - 0.9, -1.7, -0.7])
       for (const z of [-0.95, 0.95])
@@ -631,9 +639,11 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
   } | null = null;
   let turning: { x: number; y: number; az: number; el: number; moved: boolean } | null = null;
   let over: number | null = null;
+  const edge = new LineBasicMaterial();
+  tint.color(edge.color, '#1c4fa8/#8db4f5');
   const halo = new LineSegments(
     new EdgesGeometry(new BoxGeometry(1.3, 1.15, 1.08).translate(0, 0.56, 0)),
-    new LineBasicMaterial({ color: dark ? '#8db4f5' : '#1c4fa8' }),
+    edge,
   );
   scene.add(halo);
   /** Green ground under every place that is free, while a package is in the air. */
@@ -906,6 +916,10 @@ export function startHall(canvas: HTMLCanvasElement, still: boolean, dark: boole
 
   return {
     show,
+    setTime(t) {
+      tint.set(t);
+      wake();
+    },
     reset,
     stop() {
       cancelAnimationFrame(frame);

@@ -576,10 +576,21 @@ export const ar: Text = {
   },
 
   site: {
-    name: 'Logistics',
+    name: 'Dawnhaul',
     track: 'تتبّع توصيلة',
     tour: 'يوم توصيلة',
+    contact: 'تواصل معنا',
     signIn: 'تسجيل الدخول',
+    talk: 'تحدّث إلينا',
+    openUntil: (time) => `يجيبك أحدنا حتى ${time}. اضغط على لوحة لنسخها.`,
+    closedUntil: (time) => `البوابة مغلقة. يجيبك أحدنا من ${time}.`,
+    way: { phone: 'الهاتف', email: 'البريد الإلكتروني', address: 'العنوان' },
+    exampleAddress: '1 شارع المثال، القوز، دبي',
+    copyIt: 'نسخ',
+    copiedIt: 'تم النسخ',
+    atHour: (time) => `البوابة عند ${time} في دبي`,
+    exampleHelp:
+      'اسحب الساعة لترى متى تكون البوابة مفتوحة. هذه البيانات من وحي الخيال، لأن Dawnhaul مشروع لمعرض أعمال وليس شركة حقيقية.',
     code: 'رمز التتبّع',
     find: 'ابحث',
     badCode: 'الرمز من 12 خانة، من 0 إلى 9 ومن A إلى F، مثل \u20687F3A-92C1-B04E\u2069.',

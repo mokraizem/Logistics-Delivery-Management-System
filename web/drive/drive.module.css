@@ -209,7 +209,7 @@
   display: block;
   width: 100%;
   fill: none;
-  stroke: light-dark(#1c4fa8, #cfe0ff);
+  stroke: color-mix(in srgb, #1c4fa8, #cfe0ff var(--night));
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -390,7 +390,7 @@
 }
 
 .share input:checked {
-  background: light-dark(#2c7a3c, #4d9d5e);
+  background: color-mix(in srgb, #2c7a3c, #4d9d5e var(--night));
 }
 
 .share input:checked::after {

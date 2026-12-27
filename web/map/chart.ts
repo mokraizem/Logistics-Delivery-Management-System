@@ -43,6 +43,7 @@ const LIGHT = {
   roof: '#a9bac6',
   high: '#8fc0e4',
   low: '#e2ecf0',
+  lit: '#8fb0c6', // the rooms where someone stays after dark
 };
 const DARK: typeof LIGHT = {
   land: '#1f2022',
@@ -60,6 +61,32 @@ const DARK: typeof LIGHT = {
   roof: '#566b8e',
   high: '#0d1528',
   low: '#2c3c58',
+  lit: '#ffd48a',
+};
+
+/** Those colors at an hour, 0 is day and 1 is night. */
+function colorsAt(t: number) {
+  const part = (hex: string, i: number) => Number.parseInt(hex.slice(i, i + 2), 16);
+  const mix = (a: string, b: string) =>
+    `rgb(${[1, 3, 5].map((i) => Math.round(part(a, i) + (part(b, i) - part(a, i)) * t)).join(', ')})`;
+  return Object.fromEntries(
+    Object.entries(LIGHT).map(([k, day]) => [k, mix(day, DARK[k as keyof typeof LIGHT])]),
+  ) as typeof LIGHT;
+}
+const skyOf = (c: typeof LIGHT) => ({
+  'sky-color': c.high,
+  'horizon-color': c.low,
+  'fog-color': c.low,
+  'sky-horizon-blend': 0.7,
+  'horizon-fog-blend': 0.6,
+  'fog-ground-blend': 0.75,
+});
+/** Which color each layer has. */
+const PAINT: Record<string, keyof typeof LIGHT> = {
+  ...{ land: 'land', green: 'green', water: 'water', rail: 'metro', route: 'route' },
+  ...{ tertiary: 'road', secondary: 'road', trunk: 'road', motorway: 'motorway', trail: 'trail' },
+  ...{ 'secondary edge': 'edge', 'trunk edge': 'edge', 'motorway edge': 'edge' },
+  ...{ [streets1]: 'street', [streets2]: 'street', [streets3]: 'street', roofs: 'roof' },
 };
 
 const nothing = { type: 'FeatureCollection' as const, features: [] };
@@ -67,16 +94,16 @@ const wide = (at10: number, at16: number) =>
   ['interpolate', ['exponential', 1.6], ['zoom'], 10, at10, 16, at16] as unknown as number;
 
 /** A piece of a front, four windows wide and four floors high, that repeats around every tower. */
-function front(wall: string, pane: string, dark: boolean) {
+function front(c: typeof LIGHT) {
   const size = 64;
   const sheet = document.createElement('canvas');
   sheet.width = sheet.height = size;
   const pen = sheet.getContext('2d') as CanvasRenderingContext2D;
-  pen.fillStyle = wall;
+  pen.fillStyle = c.tower;
   pen.fillRect(0, 0, size, size);
   for (let i = 0; i < 16; i++) {
     const [x, y] = [(i % 4) * 16, (i >> 2) * 16];
-    pen.fillStyle = dark && (i * 7) % 5 < 2 ? '#ffd48a' : pane;
+    pen.fillStyle = (i * 7) % 5 < 2 ? c.lit : c.pane;
     pen.fillRect(x + 4, y + 4, 8, 9);
     pen.fillStyle = 'rgb(20 40 66 / 0.16)';
     pen.fillRect(x, y + 14, 16, 2);
@@ -86,10 +113,10 @@ function front(wall: string, pane: string, dark: boolean) {
 
 export function makeChart(
   container: HTMLElement,
-  dark: boolean,
+  start: number,
   onArea: (inside: (at: LonLat) => boolean) => void,
 ) {
-  const c = dark ? DARK : LIGHT;
+  let c = colorsAt(start);
   const line = (id: string, color: string, width: number, extra = {}): LayerSpecification => ({
     id,
     type: 'line',
@@ -152,14 +179,7 @@ export function makeChart(
       },
       // Tilted, the map ends at the same sky as the other pages.
       light: { anchor: 'viewport', color: '#ffffff', intensity: 0.22 },
-      sky: {
-        'sky-color': c.high,
-        'horizon-color': c.low,
-        'fog-color': c.low,
-        'sky-horizon-blend': 0.7,
-        'horizon-fog-blend': 0.6,
-        'fog-ground-blend': 0.75,
-      },
+      sky: skyOf(c),
       layers: [
         { id: 'land', type: 'background', paint: { 'background-color': c.land } },
         area('green', c.green),
@@ -196,7 +216,7 @@ export function makeChart(
       );
     }
     // Every building of 45 meters and more, as high as it really is.
-    map.addImage('front', front(c.tower, c.pane, dark), { pixelRatio: 2 });
+    map.addImage('front', front(c), { pixelRatio: 2 });
     map.addSource('tall', { type: 'geojson', data: tallUrl });
     map.addLayer({
       id: 'tall',
@@ -227,7 +247,16 @@ export function makeChart(
     if (e.originalEvent.target === map.getCanvas())
       map.easeTo({ zoom: map.getZoom() + 1, around: e.lngLat });
   });
-  return map;
+  function setTime(t: number) {
+    c = colorsAt(t);
+    for (const { id, type } of map.getStyle().layers) {
+      const color = PAINT[id];
+      if (color) map.setPaintProperty(id, `${type}-color` as 'line-color', c[color]);
+    }
+    map.setSky(skyOf(c));
+    if (map.hasImage('front')) map.updateImage('front', front(c));
+  }
+  return { map, setTime };
 }
 
 export function draw(map: MapLibre, what: 'route' | 'trail', lines: LonLat[][]) {

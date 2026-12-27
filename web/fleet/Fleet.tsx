@@ -23,7 +23,7 @@ import { type Note, Panel } from '../lists/Lists.tsx';
 import panel from '../lists/lists.module.css';
 import { Together, together } from '../lists/Together.tsx';
 import { minutesOf } from '../orders/minutes.ts';
-import { Skyline, Van } from '../scene/Scene.tsx';
+import { Skyline, Sun, Van } from '../scene/Scene.tsx';
 import css from './fleet.module.css';
 import { Shift } from './Shift.tsx';
 
@@ -151,7 +151,7 @@ export function Fleet() {
       <div className={css.main}>
         <header className={css.scene}>
           <Skyline className={css.city} />
-          <i className={css.sun} aria-hidden="true" />
+          <Sun className={css.sun} />
           <div>
             <h1>{t.title}</h1>
             <p>{t.help}</p>

@@ -618,7 +618,7 @@
   border-radius: 8px;
   background: var(--copy-yellow);
   fill: none;
-  stroke: light-dark(#1c4fa8, #cfe0ff);
+  stroke: color-mix(in srgb, #1c4fa8, #cfe0ff var(--night));
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;

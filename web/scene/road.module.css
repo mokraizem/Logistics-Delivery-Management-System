@@ -7,7 +7,6 @@
   background: var(--asphalt);
   color: #fff;
   font-size: 15px;
-  transition: background-color 320ms;
 }
 
 .lane {

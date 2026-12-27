@@ -3,7 +3,7 @@ import * as m from 'motion/react-m';
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { Stage } from '../../shared/orders.ts';
 import { useText } from '../lang.tsx';
-import { Skyline, useWheels, Van } from '../scene/Scene.tsx';
+import { Skyline, Sun, useWheels, Van } from '../scene/Scene.tsx';
 import { Depot, Villa } from './Buildings.tsx';
 import css from './site.module.css';
 
@@ -62,7 +62,7 @@ export function Journey({
 
   return (
     <div className={css.journey} data-held={stage === 'held' || undefined}>
-      <i className={css.disc} aria-hidden="true" />
+      <Sun className={css.disc} />
       <Skyline className={css.far} />
       <Depot className={css.depot} />
       <Villa className={css.home} />

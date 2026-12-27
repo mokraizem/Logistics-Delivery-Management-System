@@ -6,7 +6,7 @@
 
 /* The same motorway sign as the sign-in page, stretched across the top. */
 .bar {
-  --sign: light-dark(#1c4fa8, #17376f);
+  --sign: color-mix(in srgb, #1c4fa8, #17376f var(--night));
   display: flex;
   align-items: center;
   gap: var(--s3);

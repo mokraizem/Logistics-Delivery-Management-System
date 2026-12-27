@@ -46,9 +46,6 @@
   left: 62%;
   width: 40px;
   height: 40px;
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow: 0 0 44px 12px color-mix(in srgb, var(--sun) 45%, transparent);
 }
 
 .top nav {
@@ -98,7 +95,7 @@
 }
 
 .top nav [data-part="wall"] {
-  fill: light-dark(#cfd6da, #55658a);
+  fill: color-mix(in srgb, #cfd6da, #55658a var(--night));
 }
 
 .top nav [data-part="band"] {
@@ -106,11 +103,11 @@
 }
 
 .top nav [data-part="gate"] {
-  fill: light-dark(#7c858c, #1b2438);
+  fill: color-mix(in srgb, #7c858c, #1b2438 var(--night));
 }
 
 .top nav [data-part="goods"] {
-  fill: light-dark(#d3ab78, #ffd48a);
+  fill: color-mix(in srgb, #d3ab78, #ffd48a var(--night));
   transition: d 300ms;
 }
 
@@ -136,7 +133,7 @@
   position: relative;
   min-height: 0;
   overflow: hidden;
-  background: light-dark(#aeb1b3, #252a35);
+  background: color-mix(in srgb, #aeb1b3, #252a35 var(--night));
 }
 
 .hall canvas {
@@ -321,7 +318,7 @@
 }
 
 .lists .leaving em {
-  color: light-dark(#b3261e, #ffc2bc);
+  color: color-mix(in srgb, #b3261e, #ffc2bc var(--flip));
 }
 
 .lists .leaving > :is(button, span) {

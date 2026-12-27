@@ -14,6 +14,7 @@ import {
 } from '../../shared/reports.ts';
 import { api, problemOf, useMe } from '../api.ts';
 import { useText } from '../lang.tsx';
+import { Sun } from '../scene/Scene.tsx';
 import css from './reports.module.css';
 import { type Span, Towers } from './Towers.tsx';
 
@@ -105,6 +106,7 @@ function City({
   return (
     <main className={css.page}>
       <header>
+        <Sun className={css.sun} />
         <div>
           <h1>{total(ends) ? t.sentence(ends.on_time, total(ends)) : t.nothing}</h1>
           <p>

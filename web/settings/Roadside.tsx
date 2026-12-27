@@ -7,7 +7,7 @@ import { LIMITS, type Subscription } from '../../shared/subscription.ts';
 import { api, problemOf } from '../api.ts';
 import { useText } from '../lang.tsx';
 import { PaymentList } from '../lists/PaymentList.tsx';
-import { Skyline, useWheels, Van } from '../scene/Scene.tsx';
+import { Skyline, Sun, useWheels, Van } from '../scene/Scene.tsx';
 import scene from '../scene/scene.module.css';
 import { Palm } from '../site/Buildings.tsx';
 import css from './roadside.module.css';
@@ -67,7 +67,7 @@ export function Roadside({ plan, onDone }: { plan: boolean; onDone: () => void }
     <>
       <div ref={street} className={css.street} data-alone={!plan || undefined}>
         <Skyline className={css.city} />
-        <i className={css.sun} aria-hidden="true" />
+        <Sun className={css.sun} />
         <div className={css.plots}>
           {data && <Station data={data} onLook={drive} />}
           {!plan && <Garden />}

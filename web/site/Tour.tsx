@@ -13,7 +13,7 @@ import type { Role } from '../../shared/api.ts';
 import { clock } from '../../shared/clock.ts';
 import { useText } from '../lang.tsx';
 import { Road } from '../scene/Road.tsx';
-import { Skyline, Van } from '../scene/Scene.tsx';
+import { Moon, Skyline, Van } from '../scene/Scene.tsx';
 import { Depot, Motorway, Office, Shop, Villa } from './Buildings.tsx';
 import { CodeForm } from './CodeForm.tsx';
 import { gsap, startScroll } from './scroll.ts';
@@ -158,6 +158,8 @@ function Day() {
           <div data-sky="night" />
           <i data-sky="sun" />
           <i data-sky="moon" />
+          <div data-sky="van" />
+          <Moon className={css.moon} />
         </div>
         <svg className={css.clouds} data-move="clouds" aria-hidden="true">
           {CLOUDS.map(([x, y, size]) => (

@@ -18,7 +18,11 @@
 .arrow {
   fill: none;
   stroke: #1c4fa8;
-  stroke-width: 4;
+  stroke-width: 5;
+}
+
+.dawn {
+  fill: #f2b632;
 }
 
 .plate {
@@ -44,8 +48,7 @@
 }
 
 .beam {
-  fill: light-dark(transparent, rgb(251 239 171 / 0.5));
-  transition: fill 320ms;
+  fill: color-mix(in srgb, transparent, rgb(251 239 171 / 0.5) var(--night));
 }
 
 .skyline {
@@ -91,12 +94,12 @@
 }
 
 .skyline [data-part="edge"] {
-  fill: light-dark(rgb(255 255 255 / 0.4), rgb(160 190 240 / 0.14));
+  fill: color-mix(in srgb, rgb(255 255 255 / 0.4), rgb(160 190 240 / 0.14) var(--night));
 }
 
 /* By day all glass is the same; after dark some rooms have their lamps on. */
 .skyline [data-part="glass"] {
-  fill: light-dark(rgb(48 82 112 / 0.42), rgb(6 12 26 / 0.5));
+  fill: color-mix(in srgb, rgb(48 82 112 / 0.42), rgb(6 12 26 / 0.5) var(--night));
 }
 
 .skyline [data-part="lit"] {
@@ -114,16 +117,16 @@
 }
 
 .skyline [data-part="green"] {
-  fill: light-dark(#6f9577, #2b4a45);
+  fill: color-mix(in srgb, #6f9577, #2b4a45 var(--night));
 }
 
 .skyline [data-part="beacon"] {
-  fill: light-dark(#c9564b, #ff6a5c);
+  fill: color-mix(in srgb, #c9564b, #ff6a5c var(--night));
 }
 
 /* Buildings close to the road, wherever they stand. */
 .parts [data-part="wall"] {
-  fill: light-dark(#f1ece1, #5a6680);
+  fill: color-mix(in srgb, #f1ece1, #5a6680 var(--night));
 }
 
 .parts [data-part="shade"] {
@@ -131,7 +134,7 @@
 }
 
 .parts [data-part="roof"] {
-  fill: light-dark(#c98a62, #7b4e3a);
+  fill: color-mix(in srgb, #c98a62, #7b4e3a var(--night));
 }
 
 .parts [data-part="band"] {
@@ -139,23 +142,23 @@
 }
 
 .parts [data-part="gate"] {
-  fill: light-dark(#8d959d, #3a4150);
+  fill: color-mix(in srgb, #8d959d, #3a4150 var(--night));
 }
 
 .parts [data-part="glass"] {
-  fill: light-dark(#8fb2c8, #ffd48a);
+  fill: color-mix(in srgb, #8fb2c8, #ffd48a var(--night));
 }
 
 .parts [data-part="door"] {
-  fill: light-dark(#4f6a5c, #2a374b);
+  fill: color-mix(in srgb, #4f6a5c, #2a374b var(--night));
 }
 
 .parts [data-part="awning"] {
-  fill: light-dark(#f0c23a, #b98f2b);
+  fill: color-mix(in srgb, #f0c23a, #b98f2b var(--night));
 }
 
 .parts [data-part="trim"] {
-  fill: light-dark(#9fa9b0, #aab4c2);
+  fill: color-mix(in srgb, #9fa9b0, #aab4c2 var(--night));
 }
 
 .parts [data-part="line"] {
@@ -164,39 +167,74 @@
 }
 
 .parts [data-part="green"] {
-  fill: light-dark(#5d8c56, #3a5a4a);
+  fill: color-mix(in srgb, #5d8c56, #3a5a4a var(--night));
 }
 
 .parts [data-part="white"] {
-  fill: light-dark(#fff, #c9d2e2);
+  fill: color-mix(in srgb, #fff, #c9d2e2 var(--night));
 }
 
 .parts [data-part="yellow"] {
-  fill: light-dark(#f6e27a, #c9ae3f);
+  fill: color-mix(in srgb, #f6e27a, #c9ae3f var(--night));
 }
 
 .parts [data-part="pink"] {
-  fill: light-dark(#f3bfcb, #b77f8f);
+  fill: color-mix(in srgb, #f3bfcb, #b77f8f var(--night));
 }
 
 .parts [data-part="blue"] {
-  fill: light-dark(#bfd9ee, #6f94b4);
+  fill: color-mix(in srgb, #bfd9ee, #6f94b4 var(--night));
 }
 
 .parts [data-part="skin"] {
-  fill: light-dark(#b98360, #8a6249);
+  fill: color-mix(in srgb, #b98360, #8a6249 var(--night));
 }
 
 .parts [data-part="dark"] {
-  fill: light-dark(#33404d, #131a28);
+  fill: color-mix(in srgb, #33404d, #131a28 var(--night));
 }
 
 .parts [data-part="lamp"] {
-  fill: light-dark(#d5dde3, #ffe2a0);
+  fill: color-mix(in srgb, #d5dde3, #ffe2a0 var(--night));
 }
 
 .parts [data-part="wire"] {
   fill: none;
-  stroke: light-dark(#7d8b97, #8d9ab0);
+  stroke: color-mix(in srgb, #7d8b97, #8d9ab0 var(--night));
   stroke-width: 3;
+}
+
+/* The sun, the moon and the stars over every page. The page says where, they come and go by themselves. */
+:is(.sun, .moon) > i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+
+.sun > i {
+  background: color-mix(in srgb, #fff3c4, #ff8a4a var(--dusk));
+  box-shadow:
+    0 0 0 8px color-mix(in srgb, rgb(255 243 196 / 0.3), rgb(255 138 74 / 0.3) var(--dusk)),
+    0 0 60px 16px color-mix(in srgb, rgb(255 236 170 / 0.5), rgb(255 130 70 / 0.5) var(--dusk));
+}
+
+.moon > i {
+  background:
+    radial-gradient(circle at 34% 36%, #cdd6e8 12%, transparent 13%),
+    radial-gradient(circle at 66% 44%, #cdd6e8 8%, transparent 9%),
+    radial-gradient(circle at 48% 72%, #cdd6e8 14%, transparent 15%), #eef2fb;
+  box-shadow: 0 0 34px 6px rgb(200 218 255 / 0.4);
+}
+
+.stars {
+  position: absolute;
+  z-index: -3;
+  inset: 0 0 auto;
+  height: min(62%, 220px);
+  pointer-events: none;
+  background:
+    radial-gradient(circle, #dfe8ff 0 0.8px, transparent 1.3px) 0 0 / 97px 41px,
+    radial-gradient(circle, #dfe8ff 0 0.6px, transparent 1.1px) 31px 17px / 61px 53px,
+    radial-gradient(circle, #dfe8ff 0 1.1px, transparent 1.7px) 12px 8px / 173px 67px;
+  mask: linear-gradient(#000 60%, transparent);
 }

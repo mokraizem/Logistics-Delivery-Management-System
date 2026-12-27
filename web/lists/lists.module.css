@@ -32,11 +32,6 @@
   left: 44%;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow:
-    0 0 0 7px color-mix(in srgb, var(--sun) 28%, transparent),
-    0 0 50px 12px color-mix(in srgb, var(--sun) 40%, transparent);
 }
 
 /* The city lies behind the band the lists stand on. */
@@ -133,11 +128,12 @@
 /* Sky, then the track of the metro on its legs. */
 .columns[data-ground="rail"] {
   background:
-    linear-gradient(light-dark(#dcdfe0, #59616f) 0 0) 0 80px / 100% 9px no-repeat,
+    linear-gradient(color-mix(in srgb, #dcdfe0, #59616f var(--night)) 0 0) 0 80px / 100% 9px
+    no-repeat,
     repeating-linear-gradient(
       90deg,
       transparent 0 50px,
-      light-dark(#c3c9cc, #48505e) 0 60px,
+      color-mix(in srgb, #c3c9cc, #48505e var(--night)) 0 60px,
       transparent 0 110px
     )
     0 89px / 100% 20px no-repeat,

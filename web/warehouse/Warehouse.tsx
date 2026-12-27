@@ -20,13 +20,13 @@ import {
   shelvesOf,
 } from '../../shared/warehouse.ts';
 import { api, problemOf, queries, useMe } from '../api.ts';
-import { useDark } from '../appearance.ts';
+import { night } from '../appearance.ts';
 import { useText } from '../lang.tsx';
 import { type Note, Panel } from '../lists/Lists.tsx';
 import { minutesOf } from '../orders/minutes.ts';
 import { OrderPage } from '../orders/OrderPage.tsx';
 import orderCss from '../orders/orders.module.css';
-import { Skyline } from '../scene/Scene.tsx';
+import { Skyline, Sun } from '../scene/Scene.tsx';
 import type { Aim, Hall, Shown } from './hall.ts';
 import { ParcelPanel } from './ParcelPanel.tsx';
 import css from './warehouse.module.css';
@@ -184,7 +184,7 @@ export function Warehouse() {
       <div className={css.main}>
         <header className={css.top}>
           <Skyline className={css.city} />
-          <i className={css.sun} aria-hidden="true" />
+          <Sun className={css.sun} />
           <div>
             <h1>{t.title}</h1>
             <p>{t.help}</p>
@@ -650,7 +650,6 @@ function View({ shown, title, ...hands }: { shown: Shown; title: string } & Hand
   const canvas = useRef<HTMLCanvasElement>(null);
   const hall = useRef<Hall>(null);
   const still = useReducedMotion() ?? false;
-  const dark = useDark();
   const latest = useRef({ shown, hands });
   latest.current = { shown, hands };
 
@@ -661,7 +660,7 @@ function View({ shown, title, ...hands }: { shown: Shown; title: string } & Hand
         // Order numbers are painted once, so their font has to be there.
         await document.fonts.load('700 88px "Overpass Variable"');
         if (gone || !canvas.current) return;
-        hall.current = startHall(canvas.current, still, dark, {
+        hall.current = startHall(canvas.current, still, night.get(), {
           onOpen: (id) => latest.current.hands.onOpen(id),
           onHover: (id) => latest.current.hands.onHover(id),
           onAim: (aim) => latest.current.hands.onAim(aim),
@@ -673,12 +672,14 @@ function View({ shown, title, ...hands }: { shown: Shown; title: string } & Hand
       .catch(() => {
         if (canvas.current) canvas.current.hidden = true;
       });
+    const stop = night.on('change', (t) => hall.current?.setTime(t));
     return () => {
       gone = true;
+      stop();
       hall.current?.stop();
       hall.current = null;
     };
-  }, [still, dark]);
+  }, [still]);
   const { racks, now, signs, parcels, open, lit } = shown;
   useEffect(() => {
     hall.current?.show({ racks, now, signs, parcels, open, lit });

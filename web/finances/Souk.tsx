@@ -4,7 +4,7 @@ import { type ReactNode, useRef, useState } from 'react';
 import { today } from '../../shared/api.ts';
 import { type Bill, sum } from '../../shared/finances.ts';
 import { useText } from '../lang.tsx';
-import { Skyline, useWheels, Van } from '../scene/Scene.tsx';
+import { Skyline, Sun, useWheels, Van } from '../scene/Scene.tsx';
 import scene from '../scene/scene.module.css';
 import { House } from '../shipments/Street.tsx';
 import css from './finances.module.css';
@@ -45,7 +45,7 @@ export function Souk({
   return (
     <div className={css.souk}>
       <Skyline className={css.city} />
-      <i className={css.sun} aria-hidden="true" />
+      <Sun className={css.sun} />
       {children}
       <div className={css.street}>
         <button

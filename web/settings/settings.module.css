@@ -26,6 +26,15 @@
   background: none;
 }
 
+.sun {
+  position: absolute;
+  z-index: -2;
+  top: 16px;
+  left: 62%;
+  width: 44px;
+  height: 44px;
+}
+
 .city {
   position: absolute;
   z-index: -1;

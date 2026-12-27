@@ -40,9 +40,6 @@
   right: 7%;
   width: 64px;
   height: 64px;
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow: 0 0 70px 18px color-mix(in srgb, var(--sun) 45%, transparent);
 }
 
 .plots {
@@ -71,7 +68,7 @@
   width: 120px;
   height: var(--yard);
   translate: -50%;
-  background: light-dark(#cfd3d5, #4a5262);
+  background: color-mix(in srgb, #cfd3d5, #4a5262 var(--night));
   clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
 }
 
@@ -110,14 +107,14 @@
   position: absolute;
   z-index: -1;
   inset: 60px 36px 0;
-  border: solid light-dark(#c4cbd0, #566072);
+  border: solid color-mix(in srgb, #c4cbd0, #566072 var(--night));
   border-width: 0 12px;
-  background: light-dark(rgb(255 255 255 / 0.34), rgb(255 212 138 / 0.09));
+  background: color-mix(in srgb, rgb(255 255 255 / 0.34), rgb(255 212 138 / 0.09) var(--night));
 }
 
 .station header {
   padding: 12px var(--s5) 14px;
-  border-bottom: 6px solid light-dark(#f0c23a, #b98f2b);
+  border-bottom: 6px solid color-mix(in srgb, #f0c23a, #b98f2b var(--night));
   border-radius: 10px 10px 4px 4px;
   background: #1c4fa8;
   color: #fff;
@@ -138,7 +135,7 @@
   justify-items: center;
   padding: 14px 6px 12px;
   border: 1px solid var(--separator);
-  border-bottom: 10px solid light-dark(#7d868f, #4b5563);
+  border-bottom: 10px solid color-mix(in srgb, #7d868f, #4b5563 var(--night));
   border-radius: 16px 16px 4px 4px;
   background: var(--surface);
   color: var(--ink);
@@ -201,12 +198,12 @@
 }
 
 .station .hose path {
-  stroke: light-dark(#33404d, #8d99ad);
+  stroke: color-mix(in srgb, #33404d, #8d99ad var(--night));
   stroke-width: 3;
 }
 
 .station .hose path[data-nozzle] {
-  fill: light-dark(#1c4fa8, #8db4f5);
+  fill: color-mix(in srgb, #1c4fa8, #8db4f5 var(--night));
   stroke: none;
 }
 
@@ -214,7 +211,7 @@
   margin: 0 20px;
   padding: 10px var(--s4);
   border-radius: 4px 4px 0 0;
-  background: light-dark(#cfd3d5, #4a5262);
+  background: color-mix(in srgb, #cfd3d5, #4a5262 var(--night));
 }
 
 /* ---- The gatehouse ---- */
@@ -224,7 +221,7 @@
   flex: 0 1 340px;
   min-width: 0;
   border-radius: 6px 6px 0 0;
-  background: light-dark(#f7f3ea, #323a4a);
+  background: color-mix(in srgb, #f7f3ea, #323a4a var(--night));
 }
 
 .house::before {
@@ -233,7 +230,7 @@
   inset: -14px -12px auto;
   height: 16px;
   border-radius: 6px 6px 0 0;
-  background: light-dark(#c98a62, #7b4e3a);
+  background: color-mix(in srgb, #c98a62, #7b4e3a var(--night));
 }
 
 .house h2 {
@@ -295,7 +292,7 @@
 }
 
 .barrier [data-post] {
-  fill: light-dark(#4b5563, #7a8598);
+  fill: color-mix(in srgb, #4b5563, #7a8598 var(--night));
 }
 
 .barrier g {

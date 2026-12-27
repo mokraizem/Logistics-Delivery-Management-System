@@ -242,6 +242,15 @@
   opacity: 0.45;
 }
 
+.sun {
+  position: absolute;
+  z-index: -2;
+  top: 8px;
+  left: 47%;
+  width: 26px;
+  height: 26px;
+}
+
 .toolbar h1 {
   font-size: 17px;
   line-height: 22px;
@@ -386,7 +395,8 @@
     linear-gradient(#1c4fa8 0 0) 16px 7px / 196px 8px no-repeat,
     repeating-linear-gradient(90deg, #8d959d 0 24px, transparent 0 35px) 30px 20px / 168px 20px
     no-repeat,
-    linear-gradient(light-dark(#f4f5f3, #7f8894) 0 0) 20px 15px / 188px 25px no-repeat,
+    linear-gradient(color-mix(in srgb, #f4f5f3, #7f8894 var(--night)) 0 0) 20px 15px / 188px 25px
+    no-repeat,
     var(--asphalt);
 }
 

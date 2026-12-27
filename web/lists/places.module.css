@@ -29,7 +29,7 @@
 
 /* Everything on a tower is a shade of its wall. */
 .district button > svg {
-  --wall: light-dark(#f4f5f3, #46566f);
+  --wall: color-mix(in srgb, #f4f5f3, #46566f var(--night));
   display: block;
   transform-origin: 50% 100%;
   animation: build 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -42,11 +42,11 @@
 }
 
 .district button:nth-of-type(3n + 2) > svg {
-  --wall: light-dark(#ebe5d9, #3f4d63);
+  --wall: color-mix(in srgb, #ebe5d9, #3f4d63 var(--night));
 }
 
 .district button:nth-of-type(3n) > svg {
-  --wall: light-dark(#c5d4de, #38475f);
+  --wall: color-mix(in srgb, #c5d4de, #38475f var(--night));
 }
 
 .district button[data-closed] > svg {
@@ -54,15 +54,15 @@
 }
 
 .district button[data-lit] > svg {
-  --wall: light-dark(#f6d94a, #a48c2c);
+  --wall: color-mix(in srgb, #f6d94a, #a48c2c var(--night));
 }
 
 .district button path {
-  fill: light-dark(#a9bac6, #2a374b);
+  fill: color-mix(in srgb, #a9bac6, #2a374b var(--night));
 }
 
 .district button path[data-on] {
-  fill: light-dark(#2f6fb3, #ffd48a);
+  fill: color-mix(in srgb, #2f6fb3, #ffd48a var(--night));
 }
 
 .district button path[data-part="wall"] {
@@ -79,19 +79,19 @@
 }
 
 .district button path[data-part="ledge"] {
-  fill: color-mix(in srgb, var(--wall), light-dark(#5b7a90, #9fb4d6) 42%);
+  fill: color-mix(in srgb, var(--wall), color-mix(in srgb, #5b7a90, #9fb4d6 var(--night)) 42%);
 }
 
 .district button path[data-part="glass"] {
-  fill: light-dark(#7fa3bb, #ffe2a6);
+  fill: color-mix(in srgb, #7fa3bb, #ffe2a6 var(--night));
 }
 
 .district button path[data-part="door"] {
-  fill: light-dark(#33404d, #141c2b);
+  fill: color-mix(in srgb, #33404d, #141c2b var(--night));
 }
 
 .district button path[data-part="awning"] {
-  fill: light-dark(#1c4fa8, #4a72bb);
+  fill: color-mix(in srgb, #1c4fa8, #4a72bb var(--night));
 }
 
 .site {
@@ -115,12 +115,12 @@
 }
 
 .shell path {
-  fill: light-dark(#c9a24b, #8f7434);
+  fill: color-mix(in srgb, #c9a24b, #8f7434 var(--night));
 }
 
 .shell path + path {
   fill: none;
-  stroke: light-dark(rgb(201 162 75 / 0.4), rgb(143 116 52 / 0.5));
+  stroke: color-mix(in srgb, rgb(201 162 75 / 0.4), rgb(143 116 52 / 0.5) var(--night));
   stroke-width: 2;
 }
 
@@ -131,15 +131,15 @@
 }
 
 .train path {
-  fill: light-dark(#fbfcfc, #b3bccb);
+  fill: color-mix(in srgb, #fbfcfc, #b3bccb var(--night));
 }
 
 .train path:nth-child(2) {
-  fill: light-dark(#33404d, #ffd48a);
+  fill: color-mix(in srgb, #33404d, #ffd48a var(--night));
 }
 
 .train path:nth-child(3) {
-  fill: light-dark(#4f93d1, #3c6f9c);
+  fill: color-mix(in srgb, #4f93d1, #3c6f9c var(--night));
 }
 
 .station > div {
@@ -154,8 +154,8 @@
 
 .station button svg {
   display: block;
-  fill: light-dark(#1f3f73, #e3e9f3);
-  stroke: light-dark(#fff, #17253f);
+  fill: color-mix(in srgb, #1f3f73, #e3e9f3 var(--night));
+  stroke: color-mix(in srgb, #fff, #17253f var(--night));
   stroke-width: 1.5;
   paint-order: stroke;
   overflow: visible;
@@ -163,12 +163,12 @@
 }
 
 .station button[data-closed] svg {
-  fill: light-dark(#b3546b, #f0a3b4);
+  fill: color-mix(in srgb, #b3546b, #f0a3b4 var(--night));
 }
 
 .station button[data-lit] svg {
   translate: 0 -7px;
-  fill: light-dark(#d39a00, #f6d94a);
+  fill: color-mix(in srgb, #d39a00, #f6d94a var(--night));
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -16,7 +16,7 @@ import { DragPin, TOWNS } from '../map/DragPin.tsx';
 import mapCss from '../map/map.module.css';
 import { Pin, useChart } from '../map/use-chart.tsx';
 import { minutesOf } from '../orders/minutes.ts';
-import { Skyline } from '../scene/Scene.tsx';
+import { Skyline, Sun } from '../scene/Scene.tsx';
 import { Roadside } from './Roadside.tsx';
 import css from './settings.module.css';
 
@@ -46,7 +46,12 @@ export function Settings() {
   return (
     <main className={`${lists.page} ${css.page}`} data-alone={!boss || undefined}>
       <header>
-        {boss && <Skyline className={css.city} />}
+        {boss && (
+          <>
+            <Sun className={css.sun} />
+            <Skyline className={css.city} />
+          </>
+        )}
         <div>
           <h1>{t.title}</h1>
           <p>{boss ? t.company : t.own}</p>

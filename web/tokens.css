@@ -1,36 +1,77 @@
 :root {
   color-scheme: light dark;
+}
 
-  --ground: light-dark(#ecedee, #1b1c1e);
-  --surface: light-dark(#ffffff, #28292c);
-  --ink: light-dark(#1c1d1f, #f1f1f2);
-  --ink-2: light-dark(#55585d, #a9acb2);
-  --action: light-dark(#1c4fa8, #8db4f5);
-  --on-action: light-dark(#ffffff, #14233f);
-  --problem: light-dark(#b3261e, #ff9d94);
+/*
+ * The van on the road sets the hour, see appearance.ts: --night goes from 0% to 100% for everything that is drawn,
+ * --turn does the same in the middle of the way for paper and buttons, so words on them stay readable,
+ * and --dusk is the red of the sky while the sun or the moon is low. Ink changes at once, half way: that is --flip.
+ */
+[data-night] {
+  --night: 100%;
+  --turn: 100%;
+  --flip: 100%;
+  --dusk: 0%;
+}
+
+:root {
+  --van-night: var(--night);
+  --van-dusk: var(--dusk);
+}
+
+/* A part of a page that has an hour of its own mixes these again. */
+:root,
+[data-hour],
+[data-night] {
+  --ground: color-mix(in srgb, #ecedee, #1b1c1e var(--turn));
+  --surface: color-mix(in srgb, #ffffff, #28292c var(--turn));
+  --ink: color-mix(in srgb, #1c1d1f, #f1f1f2 var(--flip));
+  /* As strong as the other ink while the paper is neither light nor dark. */
+  --ink-2: color-mix(
+    in srgb,
+    color-mix(in srgb, #55585d, #a9acb2 var(--flip)),
+    var(--ink) calc(min(var(--turn), 100% - var(--turn)) * 2)
+  );
+  --action: color-mix(in srgb, #1c4fa8, #8db4f5 var(--turn));
+  --on-action: color-mix(in srgb, #ffffff, #14233f var(--flip));
+  --problem: color-mix(in srgb, #b3261e, #ff9d94 var(--turn));
   --separator: color-mix(in srgb, var(--ink) 12%, transparent);
   --glass: color-mix(in srgb, var(--ground) 76%, transparent);
 
   /* Shipment stages, after the copies of a multipart waybill. */
-  --copy-white: light-dark(#ffffff, #3b3d42);
-  --copy-yellow: light-dark(#f6e27a, #5c4f17);
-  --copy-blue: light-dark(#bfd9ee, #27465e);
-  --copy-green: light-dark(#c3e0c4, #2c4b34);
-  --copy-pink: light-dark(#f3bfcb, #63323f);
+  --copy-white: color-mix(in srgb, #ffffff, #3b3d42 var(--turn));
+  --copy-yellow: color-mix(in srgb, #f6e27a, #5c4f17 var(--turn));
+  --copy-blue: color-mix(in srgb, #bfd9ee, #27465e var(--turn));
+  --copy-green: color-mix(in srgb, #c3e0c4, #2c4b34 var(--turn));
+  --copy-pink: color-mix(in srgb, #f3bfcb, #63323f var(--turn));
 
   /* The city behind every page: day in light, night in dark. The sign-in page has its own sky. */
-  --sky-high: light-dark(#8fc0e4, #0d1528);
-  --sky-mid: light-dark(#bfdbeb, #17253f);
-  --sky-low: light-dark(#e2ecf0, #2c3c58);
-  --sun: light-dark(#fff3c4, #eef2fb);
-  --sea: light-dark(#6fafc7, #1b3a52);
-  --sand: light-dark(#e2d6bd, #3a3f4b);
-  --city: light-dark(#a3bccb, #2c3d5c);
-  --city-far: light-dark(#b7ccd8, #35486a);
-  --window: light-dark(#c9dae3, #ffd48a);
-  --asphalt: light-dark(#62676d, #26282c);
-  --steel: light-dark(#e0b13a, #b98f2b);
+  --sky-high: color-mix(in srgb, #8fc0e4, #0d1528 var(--night));
+  --sky-mid: color-mix(
+    in srgb,
+    color-mix(in srgb, #bfdbeb, #17253f var(--night)),
+    #e9a98f calc(var(--dusk) * 0.6)
+  );
+  --sky-low: color-mix(
+    in srgb,
+    color-mix(in srgb, #e2ecf0, #2c3c58 var(--night)),
+    #f6b27c calc(var(--dusk) * 1)
+  );
+  --sun: color-mix(in srgb, #fff3c4, #eef2fb var(--night));
+  --sea: color-mix(
+    in srgb,
+    color-mix(in srgb, #6fafc7, #1b3a52 var(--night)),
+    #c98a7c calc(var(--dusk) * 0.5)
+  );
+  --sand: color-mix(in srgb, #e2d6bd, #3a3f4b var(--night));
+  --city: color-mix(in srgb, #a3bccb, #2c3d5c var(--night));
+  --city-far: color-mix(in srgb, #b7ccd8, #35486a var(--night));
+  --window: color-mix(in srgb, #c9dae3, #ffd48a var(--night));
+  --asphalt: color-mix(in srgb, #62676d, #26282c var(--night));
+  --steel: color-mix(in srgb, #e0b13a, #b98f2b var(--night));
+}
 
+:root {
   --s1: 4px;
   --s2: 8px;
   --s3: 12px;

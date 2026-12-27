@@ -13,7 +13,7 @@
 
 /* A white van on a white panel needs a color. */
 .page aside svg {
-  --van: light-dark(#dbe4ec, #fff);
+  --van: color-mix(in srgb, #dbe4ec, #fff var(--night));
 }
 
 /* ---- The depot in Al Quoz, seen from its yard ---- */
@@ -44,11 +44,6 @@
   left: 56%;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow:
-    0 0 0 7px color-mix(in srgb, var(--sun) 28%, transparent),
-    0 0 50px 12px color-mix(in srgb, var(--sun) 40%, transparent);
 }
 
 .scene h1 {
@@ -92,7 +87,7 @@
   margin: 0 -10px;
   padding: 5px var(--s4) 4px;
   border-radius: 6px 6px 0 0;
-  background: light-dark(#1c4fa8, #17376f);
+  background: color-mix(in srgb, #1c4fa8, #17376f var(--night));
   color: #fff;
   font-size: 15px;
   line-height: 20px;
@@ -100,7 +95,7 @@
 }
 
 .workshop h2 {
-  background: light-dark(#8a5a00, #6b4a0e);
+  background: color-mix(in srgb, #8a5a00, #6b4a0e var(--night));
 }
 
 .depot h2 span {
@@ -111,13 +106,19 @@
   display: flex;
   height: 116px;
   overflow: auto hidden;
-  background: linear-gradient(light-dark(#f4f5f3, #59616f) 74px, transparent 0);
+  background: linear-gradient(
+    color-mix(in srgb, #f4f5f3, #59616f var(--night)) 74px,
+    transparent 0
+  );
   outline: none;
 }
 
 .workshop [role="grid"] {
   min-width: 190px;
-  background: linear-gradient(light-dark(#ece3cf, #57503f) 74px, transparent 0);
+  background: linear-gradient(
+    color-mix(in srgb, #ece3cf, #57503f var(--night)) 74px,
+    transparent 0
+  );
 }
 
 .depot [role="grid"][data-drop-target] {
@@ -153,8 +154,8 @@
   width: 84px;
   height: 54px;
   background: repeating-linear-gradient(
-    light-dark(#c4cbd0, #3d4553) 0 5px,
-    light-dark(#aeb7bd, #343b48) 0 6px
+    color-mix(in srgb, #c4cbd0, #3d4553 var(--night)) 0 5px,
+    color-mix(in srgb, #aeb7bd, #343b48 var(--night)) 0 6px
   );
   font-style: normal;
   transition: background-size 300ms;
@@ -163,11 +164,11 @@
 .bay[data-out] i {
   background:
     repeating-linear-gradient(
-      light-dark(#c4cbd0, #3d4553) 0 5px,
-      light-dark(#aeb7bd, #343b48) 0 6px
+      color-mix(in srgb, #c4cbd0, #3d4553 var(--night)) 0 5px,
+      color-mix(in srgb, #aeb7bd, #343b48 var(--night)) 0 6px
     )
     0 0 / 100% 10px no-repeat,
-    light-dark(#4a5560, #161b24);
+    color-mix(in srgb, #4a5560, #161b24 var(--night));
   color: #fff;
 }
 
@@ -190,7 +191,7 @@
 }
 
 .workshop .bay i {
-  background: light-dark(#4a5560, #161b24);
+  background: color-mix(in srgb, #4a5560, #161b24 var(--night));
 }
 
 /* Parked, or drawn small beside a name: lights off. */
@@ -400,7 +401,7 @@
   width: 2px;
   margin: 0;
   border: 0;
-  background: light-dark(#b3261e, #ff9d94);
+  background: color-mix(in srgb, #b3261e, #ff9d94 var(--turn));
   pointer-events: none;
 }
 
@@ -412,16 +413,16 @@
   border-radius: 12px;
   background: linear-gradient(
     90deg,
-    var(--night) 21%,
+    var(--dark-hours) 21%,
     var(--red) 26%,
-    var(--day) 31%,
-    var(--day) 68%,
+    var(--light-hours) 31%,
+    var(--light-hours) 68%,
     var(--red) 74%,
-    var(--night) 80%
+    var(--dark-hours) 80%
   );
-  --night: light-dark(#7186ab, #10182a);
-  --red: light-dark(#f3cba6, #7a4a33);
-  --day: light-dark(#cfe5f0, #2f4a66);
+  --dark-hours: color-mix(in srgb, #7186ab, #10182a var(--night));
+  --red: color-mix(in srgb, #f3cba6, #7a4a33 var(--night));
+  --light-hours: color-mix(in srgb, #cfe5f0, #2f4a66 var(--night));
 }
 
 .shift.shift.shift {
@@ -434,7 +435,7 @@
   overflow: hidden;
   padding: 0 14px;
   border-radius: 9px;
-  background: light-dark(#fff, #e6e9ee);
+  background: color-mix(in srgb, #fff, #e6e9ee var(--night));
   color: #1c1d1f;
   font-weight: 600;
   touch-action: none;
@@ -465,7 +466,7 @@
 
 .shift.shift.shift[data-pulled] {
   box-shadow:
-    0 0 0 2px light-dark(#1c4fa8, #8db4f5),
+    0 0 0 2px color-mix(in srgb, #1c4fa8, #8db4f5 var(--night)),
     0 6px 16px rgb(0 0 0 / 0.3);
 }
 

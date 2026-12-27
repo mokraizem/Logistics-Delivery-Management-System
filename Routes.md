@@ -1,7 +1,7 @@
 # Routes
 
 Every address of the app and where it leads. The app runs at `http://localhost:5173`.
-A page that your role may not open sends you to your own first page. `/track`, `/tour` and `/register` are open to everyone. The road with the van at the foot of every page switches between light and dark.
+A page that your role may not open sends you to your own first page. `/track`, `/tour`, `/contact` and `/register` are open to everyone. The road with the van at the foot of every page switches between light and dark.
 
 ## Pages
 
@@ -13,6 +13,7 @@ A page that your role may not open sends you to your own first page. `/track`, `
 "/track"        ->  "Track a delivery": for anyone, without an account
 "/track/7F3A-92C1-B04E" ->  "One delivery": where it is now (the code is on the page of the order)
 "/tour"         ->  "A delivery's day": the story of one delivery, and how long a drive takes
+"/contact"      ->  "Talk to us": example phone, email and address, and the hours when someone answers
 "/companies"    ->  "Companies": registered companies, their plan, payments and end date
 "/people"       ->  "People": employees and their roles
 "/finances"     ->  "Finances": who still has to pay, costs, what is left each month, and delivery prices

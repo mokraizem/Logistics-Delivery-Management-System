@@ -47,9 +47,6 @@
   left: 58%;
   width: 52px;
   height: 52px;
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow: 0 0 60px 16px color-mix(in srgb, var(--sun) 45%, transparent);
 }
 
 .street header {

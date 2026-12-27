@@ -60,7 +60,15 @@ test.describe('Warehouse Manager', () => {
     const screen = () => page.evaluate(() => document.documentElement.style.colorScheme);
     await van.click();
     expect(await screen()).toBe('');
+    // Everything drawn follows it on the way, not only at the end.
+    const night = () =>
+      page.evaluate(() =>
+        Number.parseInt(document.documentElement.style.getPropertyValue('--night'), 10),
+      );
+    await expect.poll(night, { intervals: [100] }).toBeGreaterThan(5);
+    expect(await night()).toBeLessThan(60);
     await expect.poll(screen, { timeout: 15_000 }).toBe('dark');
+    await expect.poll(night, { timeout: 15_000 }).toBe(100);
     await expect(page.locator('canvas')).toBeVisible();
     await page.getByRole('link', { name: 'Orders' }).click();
     await expect(van).toBeChecked();

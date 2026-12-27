@@ -2,7 +2,7 @@ import { animate, useMotionValue, useReducedMotion } from 'motion/react';
 import * as m from 'motion/react-m';
 import { useLayoutEffect, useRef } from 'react';
 import type { Stage } from '../../shared/orders.ts';
-import { Skyline, useWheels, Van } from '../scene/Scene.tsx';
+import { Skyline, Sun, useWheels, Van } from '../scene/Scene.tsx';
 import css from './way.module.css';
 
 const VAN = 62;
@@ -38,6 +38,7 @@ export function Way({ stage }: { stage: Stage }) {
 
   return (
     <div className={css.way} data-at={stage} aria-hidden="true">
+      <Sun className={css.sun} />
       <Skyline className={css.city} />
       <svg aria-hidden="true" className={css.depot} width="92" height="52" viewBox="0 0 92 52">
         <path d="M0 14h86v38H0z" />

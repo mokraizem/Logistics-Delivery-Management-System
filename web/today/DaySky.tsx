@@ -24,8 +24,9 @@ export function DaySky({
   return (
     <header
       className={css.sky}
-      data-dark={dark > 0.4 || undefined}
-      style={{ '--red': red, '--dark': dark } as CSSProperties}
+      data-hour
+      data-night={dark > 0.4 || undefined}
+      style={{ '--red': red, '--dark': `${dark * 100}%` } as CSSProperties}
     >
       <i className={css.stars} aria-hidden="true" />
       <div className={css.arc}>

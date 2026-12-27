@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Step 6 done:** finances of a company with example prices (section 8.19). **27 December:** registering for customers and companies, and the day or night road on every page (section 8.20). Every planned step is built, except what waits for an answer in section 2. **Online** on Vercel (section 5). Waiting for: real plan prices (Q11).
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Step 6 done:** finances of a company with example prices (section 8.19). **27 December:** registering for customers and companies, and the day or night road on every page (section 8.20). Every planned step is built, except what waits for an answer in section 2. **Online** on Vercel (section 5). **A portfolio project**, not a real business (Mohammed, 27 December): names and details are made up, and it stays on free plans. **Name, contact page, and the hour of the van on every page** (section 8.21).
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -46,14 +46,14 @@ This file is the single source of truth. Update it at the end of every step, bef
 | # | Question | What I assume until answered |
 |---|---|---|
 | Q5 | What is moved: parcels, pallets, full trucks, food? | Parcels and pallets, own fleet, last-mile and regional |
-| Q7 | Is there a company name, logo or brand color? | None; the direction in 6.1 is used, and the site is called "Logistics" for now (`site.name` in `web/text.ts`) |
+| Q7 | Is there a company name, logo or brand color? | **Answered 27 December: Claude picks.** The product is called **Dawnhaul** (8.21). It stands in `site.name` in `web/text.ts` and `web/text.ar.ts`, in `web/index.html` and in `web/icon.svg` |
 | Q12 | May someone without an account request a delivery, and from which company? | No. Since 27 December anyone can register as a customer of a company first (8.20) |
-| Q13 | Which phone number, e-mail, address and opening hours belong on the public site? | None shown until answered, so P6 is not built |
-| Q14 | Do prices include VAT, and does a company send invoices from here? | Prices are without VAT and there are no invoices. Both need the legal name and tax number of the company |
+| Q13 | Which phone number, e-mail, address and opening hours belong on the public site? | **Answered 27 December: made-up ones.** They are on `/contact`, which also says that they are made up (8.21) |
+| Q14 | Do prices include VAT, and does a company send invoices from here? | **Answered 27 December: yes, with made-up company details.** Not built yet; prices are without VAT until then |
 | Q8 | Are real GPS devices or driver phones available? | No; a simulator produces vehicle positions |
 | Q9 | Where will it be hosted? | On Vercel at mokraizem-logestics.vercel.app, see "Online, on Vercel" in section 5. A Linux server with Docker stays possible |
 | Q10 | Should companies pay their subscription by card inside the system? | No; the Super Admin sets each company's plan and end date by hand |
-| Q11 | What are the subscription plans called, and what does each include? | Trial, Standard and Premium with example prices and limits, which the Super Admin changes on the Companies page; a new company gets a 30-day trial |
+| Q11 | What are the subscription plans called, and what does each include? | **Answered 27 December: keep the example prices.** Trial, Standard and Premium, which the Super Admin changes on the Companies page; a new company gets a 30-day trial |
 
 ---
 
@@ -433,7 +433,7 @@ GSAP is free for commercial use. Its license forbids using it inside a tool that
 | P3 Coverage | Where we deliver and how fast | Choose an area | Area shows delivery time | Zoom to area | Move the map; drag a pin to test an address | MapLibre, anime.js |
 | P4 Track a shipment | Get an answer in one step | Open the result | Event shows exact time and place | Copy the tracking number | Drag the time scrubber through the journey | anime.js, Motion |
 | P5 Request a delivery | Short form with live estimate | Choose size and time | Size compares to a familiar object | Fill with the last address | Drag pickup and drop-off to swap them; drag stops to reorder | Motion |
-| P6 Contact and footer | Reach a person | Open contact options | Depot shows opening hours | Copy the phone number or address | Drag the day slider to see opening hours | Motion |
+| P6 Contact (built, 8.21) | Reach a person | Open contact options | Depot shows opening hours | Copy the phone number or address | Drag the day slider to see opening hours | Motion |
 
 P1 loads as a still image first, then becomes interactive, so the page is fast. **What of this is built, and how, is in section 8.15.**
 
@@ -790,6 +790,23 @@ Asked for by Mohammed on 27 December 2026.
 - `public-accounts.txt` holds the second account of every role but the Super Admin. It is in `.gitignore` until Mohammed decides whether it goes to GitHub.
 
 **Left out on purpose:** confirming the email address (there is no mail service yet, so somebody can register with an address that is not theirs), a forgotten password, checking the licence with the authorities, and approval by a Super Admin.
+
+### 8.21 Dawnhaul, one hour for every page, and contact (built 27 December 2026)
+
+**Name and icon.** Dawnhaul: dawn, and hauling goods. It fits "From first light to last delivery." The icon is a rising sun shaped as a D, and the arrow of the road. It stands in the browser tab, on every top bar, on the sign-in page and on the side of every van (`web/scene/Mark.tsx`). A web search on 27 December found no delivery company with this name; that is not a trademark check.
+
+**The van sets the hour of everything** (asked for by Mohammed on 27 December). `web/appearance.ts` holds one number from 0 (day) to 1 (night), and the page gets it in whole percents:
+- `--night` for everything drawn: skies, sea, sand, buildings, windows, vehicles, containers, shops.
+- `--turn` for cards, panels and buttons. It moves in the middle third of the way, so words stay readable.
+- `--flip` for ink. It changes at once, half way.
+- `--dusk` for the red of the sky at sunset and before the moon.
+- **Rule:** never write `light-dark()`. A new color is `color-mix(in srgb, day, night var(--night))`.
+- `<Sun />` in `web/scene/Scene.tsx` draws the sun, the moon and the stars of a page. The page only says where they stand.
+- The warehouse and the loading dock mix their paint and lamps in `web/scene/hours.ts`; the maps in `web/map/chart.ts`. None of them is built again any more.
+- On "A delivery's day" the hours of the story stay with the scrolling; the night of the van lies over them. On Today the sun still stands above the time of the day and turns into the moon in its place.
+- Main page: the sun and the moon go down behind the towers of Downtown. The far sea turns into air, so its edge no longer cuts them.
+
+**Contact** (`/contact`). Phone, email and address are signs beside the depot; one click copies. The gate is open at the hours when someone answers, and the clock below it can be dragged. The details are made up and the page says so (`.example` is an ending that can never be a real address).
 
 ## 9. Performance budgets
 

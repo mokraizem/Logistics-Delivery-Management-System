@@ -1,9 +1,9 @@
 /* The two colors of the chart are the ones of the reports, checked for color blindness. */
 .page {
-  --income: light-dark(#2a5fc0, #5b8ae0);
-  --costs: light-dark(#b87a00, #c08a1c);
-  --gold: light-dark(#e3a81c, #e8b53c);
-  --gold-edge: light-dark(#a87406, #96690f);
+  --income: color-mix(in srgb, #2a5fc0, #5b8ae0 var(--night));
+  --costs: color-mix(in srgb, #b87a00, #c08a1c var(--night));
+  --gold: color-mix(in srgb, #e3a81c, #e8b53c var(--night));
+  --gold-edge: color-mix(in srgb, #a87406, #96690f var(--night));
   display: block;
   overflow: auto;
   container-type: inline-size;
@@ -51,9 +51,6 @@
   right: 12%;
   width: 56px;
   height: 56px;
-  border-radius: 50%;
-  background: var(--sun);
-  box-shadow: 0 0 60px 16px color-mix(in srgb, var(--sun) 45%, transparent);
 }
 
 .street {
@@ -112,7 +109,7 @@
 }
 
 .lid {
-  fill: light-dark(#6d4a34, #573b2b);
+  fill: color-mix(in srgb, #6d4a34, #573b2b var(--night));
   transform-origin: 6px 34px;
   transition: rotate 200ms ease-out;
 }
@@ -122,7 +119,7 @@
 }
 
 .inside {
-  fill: light-dark(#5b3a2c, #3d271f);
+  fill: color-mix(in srgb, #5b3a2c, #3d271f var(--night));
 }
 
 .chain {
@@ -147,8 +144,8 @@
 }
 
 .lantern {
-  fill: light-dark(#e9d9ae, #ffd48a);
-  filter: drop-shadow(0 0 light-dark(0px, 7px) light-dark(transparent, #ffc96b));
+  fill: color-mix(in srgb, #e9d9ae, #ffd48a var(--night));
+  filter: drop-shadow(0 0 7px color-mix(in srgb, transparent, #ffc96b var(--night)));
 }
 
 .street li b {
@@ -166,7 +163,7 @@
 
 .street small {
   font-size: 12px;
-  color: light-dark(#40454b, var(--ink-2));
+  color: color-mix(in srgb, #40454b, var(--ink-2) var(--flip));
 }
 
 .coins {
@@ -195,7 +192,7 @@
 
 .coin ellipse {
   fill: var(--gold);
-  stroke: light-dark(#f7d877, #f8dc8d);
+  stroke: color-mix(in srgb, #f7d877, #f8dc8d var(--night));
   stroke-width: 0.8;
 }
 
@@ -459,12 +456,12 @@
 }
 
 .scales path {
-  fill: light-dark(#9c7430, #b08a45);
+  fill: color-mix(in srgb, #9c7430, #b08a45 var(--night));
 }
 
 .scales path[data-line] {
   fill: none;
-  stroke: light-dark(#7a5c2a, #d0ab66);
+  stroke: color-mix(in srgb, #7a5c2a, #d0ab66 var(--night));
   stroke-width: 1.2;
 }
 
@@ -473,7 +470,7 @@
 }
 
 .scales .carton path:first-child {
-  fill: light-dark(#d2a873, #a07c50);
+  fill: color-mix(in srgb, #d2a873, #a07c50 var(--night));
 }
 
 .scales > div {
