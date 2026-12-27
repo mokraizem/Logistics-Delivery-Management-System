@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import pg from 'pg';
 import { type Company, type Me, today } from '../shared/api.ts';
+import type { Finances } from '../shared/finances.ts';
 import type { Fleet, Vehicle } from '../shared/fleet.ts';
 import type { Load } from '../shared/load.ts';
 import type { BoardDay, MyDay, OrderList, Positions } from '../shared/orders.ts';
@@ -797,6 +798,70 @@ test('the Company Admin settles the depot, the traffic and the hours of new driv
 
   const { depot, traffic, ...hours } = was;
   await set(boss, { depot, traffic, hours });
+});
+
+test('a delivery has a price, and only the Company Admin handles the money', async () => {
+  const boss = await signIn('company@quoz.test');
+  const desk = await signIn('dispatcher@quoz.test');
+  const driver = await signIn('driver@quoz.test');
+  await ownerPool.query('update company set active = true'); // one was closed by a test above
+  const other = await signIn('company@creek.test');
+  const prices = { start: 30, kg: 20, more: 5 };
+  assert.equal((await desk.call('PUT', '/api/prices', prices)).status, 403);
+  assert.equal((await driver.call('GET', '/api/prices')).status, 403);
+  assert.equal((await boss.call('PUT', '/api/prices', { ...prices, start: -1 })).status, 400);
+  assert.equal((await boss.call('PUT', '/api/prices', prices)).status, 200);
+  assert.deepEqual((await desk.call('GET', '/api/prices')).body, { ...prices, example: false });
+  assert.equal((await other.call('GET', '/api/prices')).body.example, true);
+
+  // The price is kept when prices change, and follows the weight.
+  const made = await desk.call('POST', '/api/orders', { ...fresh, kg: 41 });
+  const url = `/api/orders/${made.body.id}`;
+  const bill = async (who = desk) => (await who.call('GET', url)).body.bill;
+  assert.deepEqual(await bill(), { fee: 45, paid: false });
+  await boss.call('PUT', '/api/prices', { ...prices, start: 100 });
+  await desk.call('PUT', url, { ...fresh, kg: 41, goods: 'other goods' });
+  assert.equal((await bill()).fee, 45);
+  await desk.call('PUT', url, { ...fresh, kg: 10 });
+  assert.equal((await bill()).fee, 100);
+
+  const money = async () => (await boss.call('GET', '/api/finances')).body as Finances;
+  const mark = (who: typeof boss, paid: boolean, orders = [made.body.id]) =>
+    who.call('POST', '/api/finances/paid', { orders, paid });
+  for (const who of [desk, driver])
+    assert.equal((await who.call('GET', '/api/finances')).status, 403);
+  assert.equal((await mark(boss, true)).status, 409); // not delivered yet
+  await ownerPool.query(`update "order" set stage = 'delivered', driver_id = $2 where id = $1`, [
+    made.body.id,
+    ((await driver.call('GET', '/api/me')).body as Me).id,
+  ]);
+  assert.equal(await bill(driver), null);
+  const fee = `/api/finances/fee/${made.body.id}`;
+  assert.equal((await other.call('PUT', fee, { fee: 1 })).status, 409);
+  assert.equal((await boss.call('PUT', fee, { fee: 80 })).status, 200);
+  const owes = async () => (await money()).owed.find((o) => o.id === made.body.id)?.fee;
+  assert.equal(await owes(), 80);
+  assert.equal((await mark(desk, true)).status, 403);
+  assert.equal((await mark(other, true)).status, 409);
+  assert.equal((await mark(boss, true, [made.body.id, 1])).status, 409); // all or none
+  assert.equal(await owes(), 80);
+  assert.equal((await mark(boss, true)).status, 200);
+  assert.equal(await owes(), undefined);
+  assert.equal((await boss.call('PUT', fee, { fee: 1 })).status, 409);
+  assert.equal((await mark(boss, false)).status, 200);
+  assert.equal(await owes(), 80);
+
+  const was = (await money()).months;
+  assert.equal(was.length, 6);
+  const spent = { day: today(), kind: 'fuel', amount: 350, note: null };
+  assert.equal((await desk.call('POST', '/api/finances/costs', spent)).status, 403);
+  const cost = await boss.call('POST', '/api/finances/costs', spent);
+  assert.equal(cost.status, 201);
+  const now = (await money()).months.at(-1);
+  assert.deepEqual([now?.month, now?.costs], [today().slice(0, 7), (was.at(-1)?.costs ?? 0) + 350]);
+  const gone = `/api/finances/costs/${cost.body.id}`;
+  assert.equal((await other.call('DELETE', gone)).status, 404);
+  assert.equal((await boss.call('DELETE', gone)).status, 200);
 });
 
 // The last one, because it fills the database with months of orders.

@@ -43,6 +43,7 @@ test.describe('Company Admin', () => {
       '/problems',
       '/map',
       '/board',
+      '/finances',
       '/reports',
       '/settings',
     ]) {

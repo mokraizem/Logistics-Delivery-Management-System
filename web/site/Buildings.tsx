@@ -35,7 +35,7 @@ const Person = ({ x, y = 330, part }: { x: number; y?: number; part: string }) =
   </g>
 );
 
-const Palm = ({ x, high = 96 }: { x: number; high?: number }) => (
+export const Palm = ({ x, high = 96 }: { x: number; high?: number }) => (
   <g transform={`translate(${x} ${330 - high})`}>
     <path data-part="roof" d={`M-3 0q4 ${high / 2}-2 ${high}h8Q7 ${high / 2} 3 0z`} />
     <path

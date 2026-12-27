@@ -12,12 +12,7 @@
     "api": {
       "root": ".",
       "runtime": "container",
-      "entrypoint": "Dockerfile#server",
-      "command": [
-        "sh",
-        "-c",
-        "DB_HOST=$PGHOST_UNPOOLED DB_NAME=$PGDATABASE DB_USER=$PGUSER DB_PASSWORD=$PGPASSWORD exec node api/start.ts"
-      ]
+      "entrypoint": "Dockerfile#server"
     }
   },
   "rewrites": [

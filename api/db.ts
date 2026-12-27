@@ -11,18 +11,20 @@ export function env(name: string): string {
 
 pg.types.setTypeParser(pg.types.builtins.DATE, (day) => day);
 
+// The database on Vercel brings its own names for its address and login.
+const online = Boolean(process.env.PGHOST_UNPOOLED);
 // "Today" in the database is the day in Dubai, also on a hosted database that runs on UTC.
 const at = {
-  host: env('DB_HOST'),
-  database: env('DB_NAME'),
+  host: env(online ? 'PGHOST_UNPOOLED' : 'DB_HOST'),
+  database: env(online ? 'PGDATABASE' : 'DB_NAME'),
   onConnect: async (db: pg.ClientBase) => {
     await db.query("set timezone to 'Asia/Dubai'");
   },
 };
 export const ownerPool = new pg.Pool({
   ...at,
-  user: process.env.DB_USER || 'owner',
-  password: env('DB_PASSWORD'),
+  user: online ? env('PGUSER') : 'owner',
+  password: env(online ? 'PGPASSWORD' : 'DB_PASSWORD'),
 });
 const appPool = new pg.Pool({ ...at, user: 'app', password: env('APP_DB_PASSWORD') });
 

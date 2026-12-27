@@ -3,7 +3,7 @@ import { today } from '../shared/api.ts';
 import { readAccounts, refresh, seedAccounts } from './accounts.ts';
 import { forget } from './map.ts';
 import { migrate } from './migrate.ts';
-import { refreshDemo, seed, seedHistory, seedOrders } from './seed.ts';
+import { refreshDemo, seed, seedHistory, seedMoney, seedOrders } from './seed.ts';
 import { server } from './server.ts';
 import { keepDriving } from './sim.ts';
 
@@ -27,6 +27,7 @@ if (DEMO_COPY) {
     await seedHistory();
   }
 }
+if (DEMO_PASSWORD || DEMO_COPY) await seedMoney();
 await server.listen({ host: '0.0.0.0', port: 3000 });
 if (DEMO_PASSWORD) {
   await keepDriving();

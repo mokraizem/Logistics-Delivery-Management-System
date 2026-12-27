@@ -186,7 +186,7 @@ function Coming({
 }
 
 /** Three houses of the same street: a villa, a corner house with a shop, and a low one with a wind tower. */
-function House({ kind }: { kind: number }) {
+export function House({ kind }: { kind: number }) {
   return (
     <svg
       className={`${scene.parts} ${css.house}`}

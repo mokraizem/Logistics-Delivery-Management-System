@@ -12,6 +12,7 @@ A page that your role may not open sends you to your own first page. `/track` an
 "/tour"         ->  "A delivery's day": the story of one delivery, and how long a drive takes
 "/companies"    ->  "Companies": registered companies, their plan, payments and end date
 "/people"       ->  "People": employees and their roles
+"/finances"     ->  "Finances": who still has to pay, costs, what is left each month, and delivery prices
 "/reports"      ->  "Reports": how many deliveries of past days were on time, late or not delivered
 "/settings"     ->  "Settings": your own password; for the Company Admin also the depot, traffic, hours and name
 "/today"        ->  "Today": what needs someone now, for the Operations Manager
@@ -33,15 +34,15 @@ A page that your role may not open sends you to your own first page. `/track` an
 
 The first page in each line is where that role lands after signing in. Everyone also has `/settings`, behind their own name.
 
-| Role               | Pages                                                                                                       |
-| ------------------ | ----------------------------------------------------------------------------------------------------------- |
-| Super Admin        | `/companies`, `/reports`                                                                                    |
-| Company Admin      | `/orders`, `/problems`, `/board`, `/routes`, `/warehouse`, `/load`, `/map`, `/fleet`, `/people`, `/reports` |
-| Operations Manager | `/today`, `/problems`, `/map`, `/board`, `/routes`, `/warehouse`, `/load`, `/fleet`, `/orders`, `/reports`  |
-| Dispatcher         | `/board`, `/routes`, `/load`, `/problems`, `/map`, `/fleet`, `/orders`                                      |
-| Warehouse Manager  | `/warehouse`, `/load`, `/orders`                                                                            |
-| Driver             | `/drive`, `/orders`                                                                                         |
-| Customer           | `/shipments`, `/orders`                                                                                     |
+| Role               | Pages                                                                                                                    |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| Super Admin        | `/companies`, `/reports`                                                                                                 |
+| Company Admin      | `/orders`, `/problems`, `/board`, `/routes`, `/warehouse`, `/load`, `/map`, `/fleet`, `/people`, `/finances`, `/reports` |
+| Operations Manager | `/today`, `/problems`, `/map`, `/board`, `/routes`, `/warehouse`, `/load`, `/fleet`, `/orders`, `/reports`               |
+| Dispatcher         | `/board`, `/routes`, `/load`, `/problems`, `/map`, `/fleet`, `/orders`                                                   |
+| Warehouse Manager  | `/warehouse`, `/load`, `/orders`                                                                                         |
+| Driver             | `/drive`, `/orders`                                                                                                      |
+| Customer           | `/shipments`, `/orders`                                                                                                  |
 
 ## API
 
@@ -67,6 +68,13 @@ GET    "/api/people"                  ->  "List the people of my company"
 POST   "/api/people"                  ->  "Add a person"
 PATCH  "/api/people/:id"              ->  "Change a person or their role"
 GET    "/api/team"                    ->  "Drivers and customers to choose from"
+GET    "/api/prices"                  ->  "What a delivery costs (whoever can make an order)"
+PUT    "/api/prices"                  ->  "Change it (Company Admin)"
+GET    "/api/finances"                ->  "Income, costs and unpaid deliveries (Company Admin)"
+POST   "/api/finances/paid"           ->  "Mark deliveries as paid, or not paid after all"
+PUT    "/api/finances/fee/:id"        ->  "Give one unpaid order another price"
+POST   "/api/finances/costs"          ->  "Write down a cost"
+DELETE "/api/finances/costs/:id"      ->  "Remove a cost"
 
 GET    "/api/orders"                  ->  "List, search and sort orders"
 POST   "/api/orders"                  ->  "Create an order"

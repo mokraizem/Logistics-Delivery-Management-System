@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Plan, Problem, Role } from '../shared/api.ts';
 import { clock } from '../shared/clock.ts';
+import type { CostKind } from '../shared/finances.ts';
 import type { Size } from '../shared/load.ts';
 import { REASONS, type Reason, type Stage } from '../shared/orders.ts';
 import type { Counts, End } from '../shared/reports.ts';
@@ -664,6 +665,80 @@ export const en = {
     date: 'Day',
   },
 
+  finances: {
+    title: (month: string, left: number) =>
+      left < 0
+        ? `${month} has cost AED ${kg(-left)} more than it earned`
+        : `${month} leaves AED ${kg(left)} so far`,
+    owed: (n: number) =>
+      n
+        ? `Customers still owe you AED ${kg(n)}. Carry the gold of a shop to the cash box when it is paid.`
+        : 'Every delivery is paid.',
+    souk: 'Customers who have not paid',
+    shop: (name: string, n: number, orders: number) =>
+      `${name} owes AED ${kg(n)} for ${orders === 1 ? '1 delivery' : `${orders} deliveries`}`,
+    since: (days: number) => (days === 1 ? 'since yesterday' : `for ${days} days`),
+    today: 'since today',
+    nothingOwed: 'All paid',
+    box: 'Cash box',
+    boxHelp: 'Show what was paid last',
+    lately: 'Paid last',
+    nothingPaid: 'Nothing is paid yet.',
+    back: 'Not paid after all',
+    allPaid: 'All paid',
+    onePaid: 'Paid',
+    paid: (name: string, n: number) => `${name} paid AED ${kg(n)}`,
+    unpaid: 'Marked as not paid',
+    unpriced: 'Set the missing prices first.',
+    feeOf: (id: number) => `Price of order ${id} in AED`,
+    months: 'The last six months',
+    monthsHelp: 'Choose a month to see what it cost.',
+    income: 'Deliveries',
+    costs: 'Costs',
+    left: 'Left',
+    month: (name: string, income: number, costs: number) =>
+      `${name}: deliveries AED ${kg(income)}, costs AED ${kg(costs)}, left AED ${kg(income - costs)}`,
+    spent: (month: string) => `Costs in ${month}`,
+    noCosts: 'No cost written down for this month.',
+    kind: {
+      salaries: 'Salaries',
+      fuel: 'Fuel',
+      repairs: 'Repairs',
+      rent: 'Rent',
+      tolls: 'Tolls and parking',
+      other: 'Something else',
+    } as Record<CostKind, string>,
+    addCost: 'Write down a cost',
+    what: 'For what',
+    amount: 'AED',
+    day: 'Day',
+    note: 'Remark, if you like',
+    add: 'Add cost',
+    added: (kind: string, n: number) => `${kind}, AED ${kg(n)}, written down`,
+    remove: (kind: string, n: number) => `Remove ${kind}, AED ${kg(n)}`,
+    removed: 'Cost removed',
+    prices: 'What a delivery costs',
+    example: 'These prices are examples. Save your own.',
+    sentence: (start: ReactNode, upTo: ReactNode, more: ReactNode): ReactNode => [
+      'AED ',
+      start,
+      ' up to ',
+      upTo,
+      ' kg, and AED ',
+      more,
+      ' for each further 10 kg.',
+    ],
+    start: 'AED for a delivery',
+    upTo: 'Kilograms included',
+    more: 'AED for each further 10 kg',
+    weigh: 'Try a weight',
+    weighs: (weight: number, fee: number) => `A delivery of ${kg(weight)} kg costs AED ${kg(fee)}`,
+    newOnly:
+      'New prices count for new orders. Orders you already have keep theirs. VAT is not added.',
+    savePrices: 'Save prices',
+    saved: 'Prices saved',
+  },
+
   settings: {
     title: 'Settings',
     company: 'Everything here is saved at once, and every plan follows it.',
@@ -718,6 +793,7 @@ export const en = {
     shipments: 'My deliveries',
     companies: 'Companies',
     people: 'People',
+    finances: 'Finances',
     reports: 'Reports',
     settings: 'Settings',
     platform: 'Platform',
@@ -815,6 +891,10 @@ export const en = {
     sure: 'A cancelled order cannot be opened again. Cancel it?',
     keep: 'Keep order',
     toDrive: 'Open in My day',
+    price: 'Price',
+    noPrice: 'Not set yet',
+    paid: 'paid',
+    willCost: (n: number) => `This delivery costs AED ${kg(n)}.`,
     receivedBy: (name: string) => `Received by ${name}`,
     signature: 'Signature',
     photo: 'Photo from the door',

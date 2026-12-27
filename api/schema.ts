@@ -14,6 +14,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { PLANS, ROLES } from '../shared/api.ts';
+import { COSTS } from '../shared/finances.ts';
 import type { Hold, Size, Spot } from '../shared/load.ts';
 import { EVENTS, STAGES } from '../shared/orders.ts';
 import { PARCEL_EVENTS, STEPS } from '../shared/warehouse.ts';
@@ -40,6 +41,10 @@ export const company = pgTable('company', {
   traffic: integer().notNull().default(140),
   shiftFrom: integer('shift_from').notNull().default(480),
   shiftTo: integer('shift_to').notNull().default(1020),
+  feeStart: integer('fee_start').notNull().default(25),
+  feeKg: integer('fee_kg').notNull().default(50),
+  feeMore: integer('fee_more').notNull().default(2),
+  feeExample: boolean('fee_example').notNull().default(true),
 });
 
 export const plan = pgTable('plan', {
@@ -131,6 +136,8 @@ export const order = pgTable('order', {
   handlerId: text('handler_id'),
   code: text().notNull().default(sql`upper(left(replace(gen_random_uuid()::text, '-', ''), 12))`),
   createdAt: at('created_at').notNull().defaultNow(),
+  fee: integer(),
+  paidAt: at('paid_at'),
 });
 
 export const orderEvent = pgTable('order_event', {
@@ -205,6 +212,15 @@ export const parcelEvent = pgTable('parcel_event', {
   at: at('at').notNull().defaultNow(),
   who: text().notNull(),
   what: text({ enum: PARCEL_EVENTS }).notNull(),
+  note: text(),
+});
+
+export const cost = pgTable('cost', {
+  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  companyId: uuid('company_id').notNull(),
+  day: date().notNull(),
+  kind: text({ enum: COSTS }).notNull(),
+  amount: integer().notNull(),
   note: text(),
 });
 

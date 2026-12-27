@@ -1,6 +1,7 @@
 // What the API accepts. Everything from a browser passes through here.
 import { z } from 'zod';
 import { COMPANY_ROLES, PLANS } from '../shared/api.ts';
+import { COSTS } from '../shared/finances.ts';
 import { MAX_PIECES } from '../shared/load.ts';
 import { STAGES } from '../shared/orders.ts';
 import { PLACES, TRAFFIC } from '../shared/places.ts';
@@ -21,6 +22,26 @@ export const PlanChange = z.object({
   ...{ people: most, vehicles: most, orders: most },
 });
 export const NewPayment = z.object({ months: z.int().min(1).max(36), amount: dirhams });
+export const NewPrices = z.object({
+  start: dirhams,
+  kg: z.int().min(0).max(40_000),
+  more: z.int().min(0).max(10_000),
+});
+export const NewFee = z.object({ fee: dirhams });
+export const NewCost = z.object({
+  day: z.iso.date(),
+  kind: z.enum(COSTS),
+  amount: dirhams.min(1),
+  note: z.string().trim().max(200).nullable(),
+});
+export const Paid = z.object({
+  orders: z
+    .array(z.int().min(1).max(2_147_483_647))
+    .min(1)
+    .max(5000)
+    .refine((all) => new Set(all).size === all.length),
+  paid: z.boolean(),
+});
 export const NewPerson = z.object({ name, email, role: z.enum(COMPANY_ROLES), password });
 export const PersonChange = z
   .object({ name, role: z.enum(COMPANY_ROLES), active: z.boolean() })

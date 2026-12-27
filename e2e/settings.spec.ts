@@ -7,7 +7,7 @@ test.describe('Company Admin', () => {
   test('sees what the plan allows and how much is used', async ({ page }) => {
     await page.goto('/settings');
     await expect(page.getByRole('heading', { name: 'Your plan is Standard' })).toBeVisible();
-    await page.getByRole('link', { name: /^Vehicles \d+ of \d+/ }).click();
+    await page.getByRole('link', { name: /^\d+ of \d+ Vehicles/ }).click();
     await expect(page).toHaveURL(/\/fleet$/);
   });
 
@@ -51,5 +51,17 @@ test.describe('Driver', () => {
     await page.getByLabel(/^New password/).fill('something-longer');
     await page.getByRole('button', { name: 'Change password' }).click();
     await expect(page.getByRole('alert')).toHaveText('That is not your current password.');
+  });
+
+  test('a new password opens the barrier', async ({ page }) => {
+    // Answered here, because the other tests still sign in with the old one.
+    await page.route('**/api/auth/change-password', (route) => route.fulfill({ json: {} }));
+    await page.goto('/settings');
+    await page.getByLabel('Current password').fill('the-old-password');
+    await page.getByLabel(/^New password/).fill('something-longer');
+    await page.getByRole('button', { name: 'Change password' }).click();
+    await expect(page.locator('[data-barrier][data-open]')).toBeAttached();
+    await expect(page.getByRole('status')).toHaveText(/^Your password is changed/);
+    await expect(page.getByLabel('Current password')).toHaveValue('');
   });
 });

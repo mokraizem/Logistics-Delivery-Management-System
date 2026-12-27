@@ -22,8 +22,8 @@ import {
   isPlanner,
   type MyDay,
   nextStages,
+  type OneOrder,
   type OrderDetails,
-  type OrderEvent,
   type OrderList,
   PLANNERS,
   type SavedOrder,
@@ -35,6 +35,7 @@ import { insider, Refused } from './auth.ts';
 import { driversFor, ordersOn, planning } from './board.ts';
 import { nowOn } from './clock.ts';
 import { inCompany, type Tx } from './db.ts';
+import { feeFor } from './finances.ts';
 import { NewHandler, NewOrder, NewStage, OrderSearch, PHOTO_LIMIT } from './forms.ts';
 import { room } from './plans.ts';
 import { order, orderEvent, user, vehicle } from './schema.ts';
@@ -44,7 +45,15 @@ const Id = z.object({ id: z.coerce.number().int().min(1).max(2_147_483_647) });
 const Photo = Id.extend({ event: z.coerce.number().int().min(1) });
 const idOf = (req: FastifyRequest) => Id.parse(req.params).id;
 
-const { companyId: _c, createdAt: _d, handlerId: _h, ...columns } = getTableColumns(order);
+// Money is only for some: a driver or the warehouse does not read what a delivery costs.
+const {
+  companyId: _c,
+  createdAt: _d,
+  handlerId: _h,
+  fee: _f,
+  paidAt: _p,
+  ...columns
+} = getTableColumns(order);
 export const selectOrders = (tx: Tx) =>
   tx
     .select({ ...columns, driver: user.name })
@@ -128,7 +137,7 @@ export function orderRoutes(server: FastifyInstance) {
     });
   });
 
-  server.get('/api/orders/:id', async (req): Promise<SavedOrder & { events: OrderEvent[] }> => {
+  server.get('/api/orders/:id', async (req): Promise<OneOrder> => {
     const me = await insider(req);
     const id = idOf(req);
     return inCompany(me, async (tx) => {
@@ -144,8 +153,13 @@ export function orderRoutes(server: FastifyInstance) {
           and(eq(orderEvent.orderId, id), isPlanner(me.role) ? undefined : ne(what, 'handed')),
         )
         .orderBy(orderEvent.id);
+      const { fee, paidAt } = order;
+      const [bill] = canCreate(me.role)
+        ? await tx.select({ fee, paidAt }).from(order).where(eq(order.id, id))
+        : [];
       return {
         ...found,
+        bill: bill ? { fee: bill.fee, paid: bill.paidAt !== null } : null,
         events: events.map(({ event, ...e }) => ({
           ...e,
           at: e.at.toISOString(),
@@ -199,7 +213,8 @@ export function orderRoutes(server: FastifyInstance) {
     const me = await insider(req);
     if (!canCreate(me.role)) throw new Refused(403, 'forbidden');
     const id = await inCompany(me, async (tx) => {
-      const values = { ...(await details(tx, me, req.body)), companyId: me.companyId };
+      const sent = await details(tx, me, req.body);
+      const values = { ...sent, companyId: me.companyId, fee: await feeFor(tx, sent.kg) };
       await room(tx, me.companyId, 'orders');
       const [made] = await tx.insert(order).values(values).returning({ id: order.id });
       const { id } = made as { id: number };
@@ -217,7 +232,12 @@ export function orderRoutes(server: FastifyInstance) {
       const was = await take(tx, id);
       if (!canEdit(me.role, was.stage)) throw new Refused(403, 'forbidden');
       const now = await details(tx, me, req.body);
-      await tx.update(order).set(now).where(eq(order.id, id));
+      // Another weight has another price. A price somebody set by hand stays otherwise.
+      const fee = was.kg === now.kg ? {} : { fee: await feeFor(tx, now.kg) };
+      await tx
+        .update(order)
+        .set({ ...now, ...fee })
+        .where(eq(order.id, id));
       await tx.insert(orderEvent).values({ orderId: id, who: me.name, what: 'edited' });
       // A heavier order, a longer stop or another day may no longer fit where it was planned.
       if (was.stage === 'assigned' && was.start !== null) {

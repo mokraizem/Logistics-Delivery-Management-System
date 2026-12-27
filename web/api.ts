@@ -1,5 +1,6 @@
 import { QueryClient, queryOptions, useQuery } from '@tanstack/react-query';
 import type { Me, Problem } from '../shared/api.ts';
+import type { Prices } from '../shared/finances.ts';
 import { BASE } from '../shared/places.ts';
 import type { Shipments } from '../shared/shipments.ts';
 
@@ -40,6 +41,10 @@ export const shipmentsQuery = queryOptions({
   queryKey: ['orders', 'shipments'],
   queryFn: () => api<Shipments>('shipments'),
   refetchInterval: ({ state }) => (state.data?.live.length ? 5000 : 20_000),
+});
+export const pricesQuery = queryOptions({
+  queryKey: ['prices'],
+  queryFn: () => api<Prices>('prices'),
 });
 /** Only for screens inside the frame, which waits until this is known. */
 export const useMe = () => useQuery(meQuery).data as Me;

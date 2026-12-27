@@ -32,6 +32,7 @@ type Page =
   | 'board'
   | 'companies'
   | 'people'
+  | 'finances'
   | 'reports';
 
 const PAGES: Record<Role, [Page, ...Page[]]> = {
@@ -46,6 +47,7 @@ const PAGES: Record<Role, [Page, ...Page[]]> = {
     'map',
     'fleet',
     'people',
+    'finances',
     'reports',
   ],
   operations_manager: [
@@ -272,6 +274,14 @@ const router = createRouter({
       component: only(
         'people',
         lazyRouteComponent(() => import('./lists/People.tsx'), 'People'),
+      ),
+    }),
+    createRoute({
+      getParentRoute: () => root,
+      path: '/finances',
+      component: only(
+        'finances',
+        lazyRouteComponent(() => import('./finances/Finances.tsx'), 'Finances'),
       ),
     }),
     createRoute({

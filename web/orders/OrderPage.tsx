@@ -4,19 +4,20 @@ import * as m from 'motion/react-m';
 import { type ReactNode, useState } from 'react';
 import { today } from '../../shared/api.ts';
 import { clock } from '../../shared/clock.ts';
+import { feeOf } from '../../shared/finances.ts';
 import {
   canEdit,
   nextStages,
+  type OneOrder,
   type OrderDetails,
   type OrderEvent,
-  type SavedOrder,
   SHEET,
   type Stage,
   type Team,
 } from '../../shared/orders.ts';
 import { PLACES } from '../../shared/places.ts';
 import { showCode } from '../../shared/tracking.ts';
-import { api, problemOf, queries, useMe } from '../api.ts';
+import { api, pricesQuery, problemOf, queries, useMe } from '../api.ts';
 import { Mark } from '../board/Slip.tsx';
 import { useText } from '../lang.tsx';
 import { Together, together } from '../lists/Together.tsx';
@@ -41,7 +42,7 @@ export function OrderPage({ id, team, draft, onOpen }: Props) {
 
   const { data: o, error } = useQuery({
     queryKey: ['orders', id],
-    queryFn: () => api<SavedOrder & { events: OrderEvent[] }>(`orders/${encodeURIComponent(id)}`),
+    queryFn: () => api<OneOrder>(`orders/${encodeURIComponent(id)}`),
     enabled: id !== 'new',
   });
   const refresh = () => queries.invalidateQueries({ queryKey: ['orders'] });
@@ -134,6 +135,15 @@ export function OrderPage({ id, team, draft, onOpen }: Props) {
               </>
             )}
           </dd>
+          {o.bill && (
+            <>
+              <dt>{t.price}</dt>
+              <dd>
+                {o.bill.fee === null ? t.noPrice : text.companies.aed(o.bill.fee)}
+                {o.bill.paid && `, ${t.paid}`}
+              </dd>
+            </>
+          )}
           <dt>{t.tracking}</dt>
           <dd>
             <Link to="/track/$code" params={{ code: showCode(o.code) }} target="_blank">
@@ -333,6 +343,8 @@ function Details({
   const text = useText();
   const t = text.orders;
   const me = useMe();
+  const [kg, setKg] = useState(o?.kg ?? 0);
+  const prices = useQuery(pricesQuery).data;
   return (
     <form
       className={css.details}
@@ -429,7 +441,15 @@ function Details({
       </label>
       <label>
         {t.weight}
-        <input name="kg" type="number" min={1} max={40000} defaultValue={o?.kg} required />
+        <input
+          name="kg"
+          type="number"
+          min={1}
+          max={40000}
+          defaultValue={o?.kg}
+          onChange={(e) => setKg(e.target.valueAsNumber || 0)}
+          required
+        />
       </label>
       <label>
         {t.minutes}
@@ -455,6 +475,11 @@ function Details({
         {t.to}
         <input name="to" type="time" defaultValue={clock(o?.to ?? 1020)} required />
       </label>
+      {prices && kg > 0 && kg !== o?.kg && (
+        <p data-wide role="status">
+          {t.willCost(feeOf(prices, kg))}
+        </p>
+      )}
       {children}
     </form>
   );

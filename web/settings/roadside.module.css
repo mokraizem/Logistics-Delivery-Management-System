@@ -1,0 +1,400 @@
+/* Sky, sand and the road: the plan and the password stand on the same street. */
+.street {
+  /* From the houses to the road. */
+  --yard: 34px;
+  --sand-high: calc(var(--yard) + 74px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+  background:
+    linear-gradient(var(--sand) 0 0) bottom / 100% var(--sand-high) no-repeat,
+    linear-gradient(var(--sky-high), var(--sky-low) calc(100% - var(--sand-high)));
+}
+
+/* Without a plan the street is the whole page. */
+.street[data-alone] {
+  --yard: clamp(34px, 13vh, 130px);
+  overflow: visible;
+  overflow-x: clip;
+  background: linear-gradient(var(--sand) 0 0) bottom / 100% var(--sand-high) no-repeat;
+}
+
+.city {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: var(--sand-high);
+}
+
+.street[data-alone] .city {
+  scale: 2.4;
+  transform-origin: 0 100%;
+}
+
+.sun {
+  position: absolute;
+  z-index: -2;
+  top: 30px;
+  right: 7%;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 70px 18px color-mix(in srgb, var(--sun) 45%, transparent);
+}
+
+.plots {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  gap: 72px;
+  padding: 64px var(--s6) var(--yard);
+}
+
+.street[data-alone] .plots {
+  gap: var(--s6);
+}
+
+.garden {
+  flex: none;
+}
+
+/* The way from the door to the road. */
+.street[data-alone] .house::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: 100%;
+  left: 50%;
+  width: 120px;
+  height: var(--yard);
+  translate: -50%;
+  background: light-dark(#cfd3d5, #4a5262);
+  clip-path: polygon(16% 0, 84% 0, 100% 100%, 0 100%);
+}
+
+.street[data-alone] .house {
+  flex-basis: 380px;
+}
+
+.street h2 {
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 650;
+}
+
+.road {
+  height: 52px;
+  background:
+    repeating-linear-gradient(90deg, #fff 0 18px, transparent 18px 40px) 0 46px / 100% 2px no-repeat,
+    var(--asphalt);
+}
+
+.road > div {
+  width: 76px;
+  padding-top: 4px;
+}
+
+/* ---- The fuel station: a roof on two posts, and a pump for every limit ---- */
+
+.station {
+  position: relative;
+  flex: 0 1 620px;
+  text-align: center;
+}
+
+.station::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 60px 36px 0;
+  border: solid light-dark(#c4cbd0, #566072);
+  border-width: 0 12px;
+  background: light-dark(rgb(255 255 255 / 0.34), rgb(255 212 138 / 0.09));
+}
+
+.station header {
+  padding: 12px var(--s5) 14px;
+  border-bottom: 6px solid light-dark(#f0c23a, #b98f2b);
+  border-radius: 10px 10px 4px 4px;
+  background: #1c4fa8;
+  color: #fff;
+}
+
+.station ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 34px;
+  margin: 0;
+  padding: 34px 64px 0;
+  list-style: none;
+}
+
+.street .station a {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 14px 6px 12px;
+  border: 1px solid var(--separator);
+  border-bottom: 10px solid light-dark(#7d868f, #4b5563);
+  border-radius: 16px 16px 4px 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 400;
+  text-align: center;
+  text-decoration: none;
+}
+
+.street .station a:hover {
+  background: color-mix(in srgb, var(--surface), var(--action) 9%);
+}
+
+.station li b {
+  margin-top: var(--s1);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.station li span {
+  min-height: 36px;
+  color: var(--ink-2);
+}
+
+.station li svg {
+  max-width: 100%;
+}
+
+.station li path {
+  fill: none;
+  stroke: color-mix(in srgb, var(--ink) 16%, transparent);
+  stroke-width: 9;
+}
+
+.station li path[data-used] {
+  stroke: var(--action);
+}
+
+.station li[data-full] path[data-used] {
+  stroke: var(--problem);
+}
+
+.station li path[data-needle] {
+  stroke: var(--ink);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transform-origin: 60px 60px;
+  transition: rotate 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.station li circle {
+  fill: var(--ink);
+}
+
+.station li .hose {
+  position: absolute;
+  top: 26px;
+  left: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.station .hose path {
+  stroke: light-dark(#33404d, #8d99ad);
+  stroke-width: 3;
+}
+
+.station .hose path[data-nozzle] {
+  fill: light-dark(#1c4fa8, #8db4f5);
+  stroke: none;
+}
+
+.station > p {
+  margin: 0 20px;
+  padding: 10px var(--s4);
+  border-radius: 4px 4px 0 0;
+  background: light-dark(#cfd3d5, #4a5262);
+}
+
+/* ---- The gatehouse ---- */
+
+.house {
+  position: relative;
+  flex: 0 1 340px;
+  min-width: 0;
+  border-radius: 6px 6px 0 0;
+  background: light-dark(#f7f3ea, #323a4a);
+}
+
+.house::before {
+  content: "";
+  position: absolute;
+  inset: -14px -12px auto;
+  height: 16px;
+  border-radius: 6px 6px 0 0;
+  background: light-dark(#c98a62, #7b4e3a);
+}
+
+.house h2 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s2);
+  padding: 12px var(--s4) 10px;
+  background: #1c4fa8;
+  color: #fff;
+}
+
+.house h2 path {
+  fill: none;
+  stroke: #f6e27a;
+  stroke-width: 2.4;
+}
+
+.house h2 path[data-body] {
+  fill: #f6e27a;
+}
+
+.street .house form {
+  display: grid;
+  gap: var(--s4);
+  padding: var(--s5) var(--s6) var(--s6);
+}
+
+.street .house label {
+  display: grid;
+  gap: var(--s1);
+  color: var(--ink);
+}
+
+.street .house input {
+  width: 100%;
+  height: 40px;
+  border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent);
+  border-radius: 10px;
+}
+
+.street.street .house button:not([slot]) {
+  height: 40px;
+  border-radius: 20px;
+}
+
+.house [role="alert"] {
+  text-align: center;
+}
+
+/* It lies over the road, in the way of the van. */
+.barrier {
+  position: absolute;
+  z-index: 1;
+  right: -28px;
+  bottom: calc(-42px - var(--yard));
+  overflow: visible;
+  pointer-events: none;
+}
+
+.barrier [data-post] {
+  fill: light-dark(#4b5563, #7a8598);
+}
+
+.barrier g {
+  transform-origin: 107px 36px;
+  transition: rotate 700ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.barrier[data-open] g {
+  rotate: 78deg;
+}
+
+.barrier [data-arm] {
+  fill: #fff;
+}
+
+.barrier [data-red] {
+  fill: #c9302c;
+}
+
+.barrier circle {
+  fill: #e2483f;
+}
+
+.barrier[data-open] circle {
+  fill: #46b06a;
+}
+
+.payments {
+  max-width: 620px;
+  margin: 0 auto;
+  padding: var(--s6);
+}
+
+@container (width < 1100px) {
+  .plots {
+    flex-direction: column;
+    align-items: center;
+    justify-content: end;
+    gap: 56px;
+  }
+
+  .station,
+  .house {
+    flex: none;
+    width: min(100%, 620px);
+  }
+
+  .house {
+    width: min(100% - 24px, 380px);
+  }
+
+  /* The sand begins where the station stands. */
+  .street:not([data-alone]) {
+    background: linear-gradient(var(--sky-high), var(--sky-low) 330px, var(--sand) 0);
+  }
+
+  .street:not([data-alone]) .city {
+    top: 258px;
+    bottom: auto;
+  }
+}
+
+@container (width < 1100px) {
+  .garden {
+    display: none;
+  }
+}
+
+@container (width < 700px) {
+  .plots {
+    padding-inline: var(--s3);
+  }
+
+  .station::before {
+    inset-inline: 4px;
+    border-width: 0 6px;
+  }
+
+  .station ul {
+    gap: 16px;
+    padding: 24px 22px 0 14px;
+  }
+
+  .station > p {
+    margin-inline: 0;
+  }
+
+  .station li .hose {
+    width: 14px;
+  }
+
+  .street .station a {
+    padding-inline: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .barrier g,
+  .station li path[data-needle] {
+    transition: none;
+  }
+}

@@ -7,6 +7,7 @@ import { platform } from './db.ts';
 import {
   address,
   company,
+  cost,
   order,
   orderEvent,
   parcel,
@@ -324,6 +325,36 @@ export async function seedHistory() {
     const [admin] = await platform.select().from(user).where(eq(user.email, email));
     if (admin?.companyId) await addHistory(admin.companyId, admin.name, least);
   }
+}
+
+/**
+ * What the demo deliveries cost, which of them are paid, and what the companies spent. Only orders
+ * without a price get one, and it follows from the order itself, so every copy of the demo is alike.
+ */
+export async function seedMoney() {
+  await platform.transaction(async (tx) => {
+    // Two servers can start at the same moment.
+    await tx.execute(sql`select pg_advisory_xact_lock(4822)`);
+    const { rowCount } = await tx.execute(sql`
+      update "order" o set
+        fee = c.fee_start + greatest(0, ceil((o.kg - c.fee_kg) / 10.0))::int * c.fee_more,
+        paid_at = case when o.stage = 'delivered' and
+          (o.day < current_date - 28 and o.id % 41 > 0 or o.day < current_date - 6 and o.id % 5 > 1)
+          then o.day + interval '6 days 10 hours' end
+      from company c where c.id = o.company_id and o.fee is null`);
+    if (!rowCount || (await tx.$count(cost))) return;
+    // A share of what a month brought in, on the day it is usually paid.
+    await tx.execute(sql`
+      insert into cost (company_id, day, kind, amount, note)
+      select o.company_id, date_trunc('month', o.day)::date + k.day, k.kind,
+        greatest(20, round(sum(o.fee) * k.part / 10)::int * 10), k.note
+      from "order" o, (values
+        ('salaries', 0.46, 26, null), ('fuel', 0.05, 7, null), ('fuel', 0.06, 20, null),
+        ('rent', 0.13, 0, 'Depot'), ('tolls', 0.02, 24, 'Salik'), ('repairs', 0.04, 12, 'Tyres and brakes')
+      ) as k (kind, part, day, note)
+      where o.stage = 'delivered' and date_trunc('month', o.day)::date + k.day <= current_date
+      group by o.company_id, date_trunc('month', o.day), k.kind, k.part, k.day, k.note`);
+  });
 }
 
 type Receiver = {

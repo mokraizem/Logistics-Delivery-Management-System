@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
 Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Next:** finances of a company. **Online** on Vercel (section 5). Waiting for: real plan prices (Q11).
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Step 6 done:** finances of a company with example prices (section 8.19). Every planned step is built, except what waits for an answer in section 2. **Online** on Vercel (section 5). Waiting for: real plan prices (Q11).
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -49,6 +49,7 @@ This file is the single source of truth. Update it at the end of every step, bef
 | Q7 | Is there a company name, logo or brand color? | None; the direction in 6.1 is used, and the site is called "Logistics" for now (`site.name` in `web/text.ts`) |
 | Q12 | May someone without an account request a delivery, and from which company? | No; customers get an account from their company |
 | Q13 | Which phone number, e-mail, address and opening hours belong on the public site? | None shown until answered, so P6 is not built |
+| Q14 | Do prices include VAT, and does a company send invoices from here? | Prices are without VAT and there are no invoices. Both need the legal name and tax number of the company |
 | Q8 | Are real GPS devices or driver phones available? | No; a simulator produces vehicle positions |
 | Q9 | Where will it be hosted? | On Vercel at mokraizem-logestics.vercel.app, see "Online, on Vercel" in section 5. A Linux server with Docker stays possible |
 | Q10 | Should companies pay their subscription by card inside the system? | No; the Super Admin sets each company's plan and end date by hand |
@@ -731,7 +732,7 @@ The page is a street in Dubai where **every day is a tower and every delivery a 
 - Keyboard: arrows move along the towers, Shift chooses more days, Escape lets go. The days are also there as a table.
 - **What counts:** orders whose day is over. On time means handed over before the end of the promised window. An order that was called off before anything went wrong does not count. Today is left to Today and Problems.
 - The three colors were checked for color blindness, and each has its word beside it. anime.js raises the towers, Motion drives the van.
-- **Not built:** costs, because nothing in the system has a price yet, and export to a file, because nobody asked for it.
+- **Not built:** costs, which are on the Finances page, and export to a file, because nobody asked for it.
 
 ### 8.17 Settings as built (Phase 6, step 2)
 
@@ -753,11 +754,27 @@ Each change is saved at once, and all but the password have Undo. The board, the
 - Open a company to write down a payment: 1, 3, 6 or 12 months, with the amount filled in from the price. The end date moves with it, counted from today when the subscription had ended. Undo takes the payment back while the end date is still the same.
 - The top says what the running subscriptions bring in per month. A company that has more than its plan allows says so.
 
-**Settings, for the Company Admin:** the own plan, its end, payments, and a gauge each for staff, vehicles and new orders this month. A gauge opens the page it is about.
+**Settings, for the Company Admin:** the plan is a **fuel station** with a pump each for staff, vehicles and new orders this month. Its needle shows how much is used, the van drives to the pump you point at, and a click opens the page it is about. Beside it stands the **gatehouse** for the own password: when a new one is saved, the barrier opens and the van drives through. Everyone without a plan has the gatehouse alone, in the middle of a street that fills the page (Mohammed asked for both, centered, on 26 December).
 
 **The limits are real.** The server refuses one more staff member, vehicle or order when the plan is full, also when two people try at the same moment. Customers do not count as staff. What a company has already always stays, also on a smaller plan.
 
 **Left out on purpose:** paying by card (Q10), invoices as a document (needs the legal name, address and tax number of whoever runs the platform).
+
+### 8.19 Finances as built (Phase 6, step 6)
+
+`/finances`, for the Company Admin only. The page is the **gold souk**: every customer who has not paid is a shop, with a gold coin for each unpaid delivery (40 at most are drawn).
+- **Drag the gold of a shop to the cash box** and everything it owes is marked as paid. A double click on the shop does the same, both have Undo. One click opens its deliveries, where each can be marked alone or get another price. A shop that owes nothing closes its shutter. The cash box shows what was paid last, and takes a payment back.
+- **The last six months** as two bars each: what the deliveries are worth, and what was spent. A month opens its costs. Salaries, fuel, repairs, rent, tolls or something else are written down below, and can be removed.
+- **What a delivery costs** is one sentence: a price up to some weight, and more for each further 10 kg begun. The scales of the gold trader try it with any weight.
+
+**How the money is counted**
+- An order gets its price when it is made and keeps it (migration 014). Another weight gives it the price of that weight. New prices only count for new orders.
+- Income is the price of the orders delivered in a month, paid or not. All amounts are whole dirhams without VAT.
+- The price is on the order for the office and the customer, also in the form before it is sent. Drivers and the warehouse do not see it.
+
+**The prices, AED 25 up to 50 kg and AED 2 for each further 10 kg, are examples** and say so until somebody saves real ones. The demo costs are examples too.
+
+**Left out on purpose:** paying online (Q10); invoices as a document and VAT, because they need the legal name and tax number of the company (Q14); prices by distance or area, until Mohammed wants them.
 
 ## 9. Performance budgets
 
@@ -846,7 +863,7 @@ Each change is saved at once, and all but the password have Undo. The board, the
 | **4 Planning** | **Step 1 (done):** driver phone view with GPS and proof of delivery. **Step 2 (done):** fleet and drivers. **Step 3 (done):** route planner on real road times. **Step 4 (done):** 3D load planner | A route is optimized, a truck is loaded, and a driver completes a delivery |
 | **4b Warehouse (done)** | Incoming and outgoing shipments, packages, inventory, transfers | A package is received, stored, moved and sent out |
 | **5 Customers and public site** | **Step 1 (done):** customer area and news. **Step 2 (done):** public tracking and the public site, without contact details and requests from strangers | A customer can request and track a real order |
-| **6 Finish** | **Step 1 (done):** reports, also for all companies together. **Step 2 (done):** settings. **Step 3 (done):** performance, accessibility and slop checks. **Step 4 (done):** production setup; online on Vercel (section 5). **Step 5 (done):** subscriptions, prices are examples until the real ones are typed in (Q11). Then finances of a company | All budgets and checklists pass |
+| **6 Finish** | **Step 1 (done):** reports, also for all companies together. **Step 2 (done):** settings. **Step 3 (done):** performance, accessibility and slop checks. **Step 4 (done):** production setup; online on Vercel (section 5). **Step 5 (done):** subscriptions, prices are examples until the real ones are typed in (Q11). **Step 6 (done):** finances of a company, with example prices | All budgets and checklists pass |
 | **Later** | Card payment of subscriptions, dedicated GPS devices | Agreed separately |
 
 The public site comes after the system so it can show the real product instead of invented pictures.
