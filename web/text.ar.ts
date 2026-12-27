@@ -1,7 +1,7 @@
 import { clock } from '../shared/clock.ts';
 import { PLACES } from '../shared/places.ts';
 import { LIMITS, type Limit } from '../shared/subscription.ts';
-import { date, inWords, kg, type Text } from './text.ts';
+import { date, fils, inWords, kg, type Text } from './text.ts';
 
 /** Keeps a Latin name in one piece inside a right-to-left sentence. */
 const q = (s: string | number) => `\u2068${s}\u2069`;
@@ -746,11 +746,59 @@ export const ar: Text = {
     weigh: 'جرّب وزنًا',
     weighs: (weight, fee) => `توصيل ${kg(weight)} كغ يكلف ${kg(fee)} درهم`,
     newOnly:
-      'تسري الأسعار الجديدة على الطلبات الجديدة. الطلبات الحالية تحتفظ بأسعارها. ضريبة القيمة المضافة غير مضافة.',
+      'تسري الأسعار الجديدة على الطلبات الجديدة. الطلبات الحالية تحتفظ بأسعارها. تُضاف ضريبة القيمة المضافة في الفاتورة.',
     savePrices: 'حفظ الأسعار',
     saved: 'حُفظت الأسعار',
   },
 
+  invoice: {
+    title: (n) => `الفاتورة ${n}`,
+    tax: 'فاتورة ضريبية',
+    plain: 'فاتورة',
+    otherLang: 'en',
+    otherTax: 'Tax Invoice',
+    otherPlain: 'Invoice',
+    example: 'هذا مثال. الشركة وعنوانها ورقمها الضريبي من نسج الخيال.',
+    isPaid: 'كل توصيلاتها مدفوعة.',
+    isOpen: 'لم تُدفع بعد.',
+    toFinances: 'العودة إلى المالية',
+    toOrders: 'العودة إلى الطلبات',
+    drag: 'اسحب الورقة إلى الطابعة',
+    print: 'طباعة أو حفظ PDF',
+    from: 'من',
+    to: 'إلى',
+    date: 'التاريخ',
+    currency: 'العملة',
+    trn: (n) => `الرقم الضريبي ${q(n)}`,
+    what: 'التوصيل',
+    delivered: 'تاريخ التسليم',
+    count: 'الكمية',
+    price: 'السعر',
+    vat: (rate) => `الضريبة ${rate}%`,
+    total: 'المجموع',
+    line: (id, town) => `الطلب ${id} إلى ${town}`,
+    net: 'دون الضريبة',
+    toPay: 'المبلغ المستحق',
+    stamp: 'مدفوعة',
+    write: (n) =>
+      `كتابة فاتورة لـ${count(n, 'توصيل واحد', 'توصيلين', 'توصيلات', 'توصيلًا', 'توصيل')}`,
+    noAddress: 'أدخل عنوان شركتك أولًا، في قسم الفواتير أدناه.',
+    theirAddress: 'عنوان العميل، إن كنت تعرفه',
+    theirTrn: 'الرقم الضريبي للعميل، إن وُجد',
+    sure: (net, vat, total) =>
+      `${vat ? `${fils(net)} درهم مع ضريبة ${fils(vat)} درهم تساوي ${fils(total)} درهم` : `${fils(total)} درهم دون ضريبة`}. راجعها جيدًا، فلا يمكن تغيير الفاتورة لاحقًا.`,
+    make: 'كتابة الفاتورة',
+    all: 'الفواتير',
+    aed: (n) => `${fils(n)} درهم`,
+    open: 'غير مدفوعة',
+    none: 'لا فواتير بعد. افتح متجر أحد العملاء أعلاه لكتابة الأولى.',
+    details: 'ما يظهر فيها عنك',
+    address: 'العنوان',
+    ourTrn: 'رقمك الضريبي',
+    withVat: 'مع الرقم الضريبي تضيف كل فاتورة جديدة ضريبة 5%.',
+    withoutVat: 'دون رقم ضريبي لا ضريبة في الفواتير.',
+    save: 'حفظ هذه البيانات',
+  },
   settings: {
     title: 'الإعدادات',
     company: 'يُحفظ كل شيء هنا فورًا، وتتبعه كل الخطط.',

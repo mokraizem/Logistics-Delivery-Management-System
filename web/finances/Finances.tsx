@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Children, type CSSProperties, useState } from 'react';
 import { today } from '../../shared/api.ts';
 import {
@@ -17,6 +17,7 @@ import { useText } from '../lang.tsx';
 import type { Note } from '../lists/Lists.tsx';
 import lists from '../lists/lists.module.css';
 import css from './finances.module.css';
+import { Invoices, NewInvoice } from './Invoicing.tsx';
 import { Coins, type Debt, debtsOf, Souk } from './Souk.tsx';
 
 type Act = { method: string; path: string; body?: unknown; say?: string; undo?: Act };
@@ -33,6 +34,7 @@ export function Finances() {
   const [open, setOpen] = useState<string | null>(null);
   const [chosen, setChosen] = useState(today().slice(0, 7));
   const [note, setNote] = useState<Note>(null);
+  const go = useNavigate();
   const save = useMutation({
     mutationFn: ({ method, path, body }: Act) => api<{ id?: number }>(path, method, body),
     onError: (e) => setNote({ text: text.problem[problemOf(e)], problem: true }),
@@ -127,33 +129,48 @@ export function Finances() {
             </button>
           </header>
           <Bills bills={debt.bills} action={t.onePaid} onAction={(b) => pay(b.customer, [b])}>
-            {(b) => (
-              <input
-                // Another price from the server replaces what stands here.
-                key={b.fee}
-                type="number"
-                min={0}
-                max={1_000_000}
-                aria-label={t.feeOf(b.id)}
-                defaultValue={b.fee ?? ''}
-                placeholder={text.orders.noPrice}
-                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
-                onBlur={(e) => {
-                  const fee = e.target.valueAsNumber;
-                  if (fee === b.fee) return;
-                  if (!e.target.checkValidity() || Number.isNaN(fee)) {
-                    e.target.value = String(b.fee ?? '');
-                    return;
-                  }
-                  const set = (fee: number): Act => ({
-                    ...{ method: 'PUT', path: `finances/fee/${b.id}`, body: { fee } },
-                    say: text.lists.saved(text.orders.label(b.id)),
-                  });
-                  act({ ...set(fee), ...(b.fee !== null && { undo: set(b.fee) }) });
-                }}
-              />
-            )}
+            {(b) =>
+              b.invoice ? (
+                <b>{text.companies.aed(b.fee ?? 0)}</b>
+              ) : (
+                <input
+                  // Another price from the server replaces what stands here.
+                  key={b.fee}
+                  type="number"
+                  min={0}
+                  max={1_000_000}
+                  aria-label={t.feeOf(b.id)}
+                  defaultValue={b.fee ?? ''}
+                  placeholder={text.orders.noPrice}
+                  onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                  onBlur={(e) => {
+                    const fee = e.target.valueAsNumber;
+                    if (fee === b.fee) return;
+                    if (!e.target.checkValidity() || Number.isNaN(fee)) {
+                      e.target.value = String(b.fee ?? '');
+                      return;
+                    }
+                    const set = (fee: number): Act => ({
+                      ...{ method: 'PUT', path: `finances/fee/${b.id}`, body: { fee } },
+                      say: text.lists.saved(text.orders.label(b.id)),
+                    });
+                    act({ ...set(fee), ...(b.fee !== null && { undo: set(b.fee) }) });
+                  }}
+                />
+              )
+            }
           </Bills>
+          <NewInvoice
+            key={debt.name}
+            debt={debt}
+            money={data}
+            busy={save.isPending}
+            onMake={(body) =>
+              act({ method: 'POST', path: 'invoices', body }, (id) =>
+                go({ to: '/invoices/$id', params: { id: String(id) } }),
+              )
+            }
+          />
         </section>
       )}
       {open === BOX && (
@@ -214,6 +231,13 @@ export function Finances() {
             act({ ...put(body), undo: put(was) });
           }}
         />
+        <Invoices
+          money={data}
+          busy={save.isPending}
+          onSave={(body) =>
+            act({ method: 'PATCH', path: 'settings', body, say: text.settings.saved })
+          }
+        />
       </div>
 
       <div className={css.note} data-shown={note !== null || undefined}>
@@ -255,7 +279,17 @@ function Bills({
             {text.orders.label(b.id)}
           </Link>
           <span>{day.format(new Date(b.day))}</span>
-          <span dir="auto">{named ? b.customer : text.place(b.town)}</span>
+          <span dir="auto">
+            {named ? b.customer : text.place(b.town)}
+            {b.invoice && (
+              <>
+                {', '}
+                <Link to="/invoices/$id" params={{ id: String(b.invoice.id) }}>
+                  {text.invoice.title(b.invoice.number)}
+                </Link>
+              </>
+            )}
+          </span>
           {children(b)}
           <button
             type="button"

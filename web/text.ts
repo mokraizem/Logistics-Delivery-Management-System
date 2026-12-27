@@ -17,6 +17,9 @@ export const inWords = (reasons: Record<Reason, string>) => (hold: string) => {
 };
 
 export const kg = (n: number) => n.toLocaleString('en-GB');
+/** Fils as dirhams, such as 1,234.50. */
+export const fils = (n: number) =>
+  (n / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export const date = (day: string, locale = 'en-GB') =>
   new Date(day).toLocaleDateString(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -747,11 +750,59 @@ export const en = {
     weigh: 'Try a weight',
     weighs: (weight: number, fee: number) => `A delivery of ${kg(weight)} kg costs AED ${kg(fee)}`,
     newOnly:
-      'New prices count for new orders. Orders you already have keep theirs. VAT is not added.',
+      'New prices count for new orders. Orders you already have keep theirs. VAT comes on top, on the invoice.',
     savePrices: 'Save prices',
     saved: 'Prices saved',
   },
 
+  invoice: {
+    title: (n: number) => `Invoice ${n}`,
+    tax: 'Tax Invoice',
+    plain: 'Invoice',
+    otherLang: 'ar',
+    otherTax: 'فاتورة ضريبية',
+    otherPlain: 'فاتورة',
+    example: 'An example. The company, its address and its tax number are made up.',
+    isPaid: 'Every delivery on it is paid.',
+    isOpen: 'Not paid yet.',
+    toFinances: 'Back to the finances',
+    toOrders: 'Back to the orders',
+    drag: 'Drag the sheet to the printer',
+    print: 'Print or save as PDF',
+    from: 'From',
+    to: 'To',
+    date: 'Date',
+    currency: 'Currency',
+    trn: (n: string) => `Tax number (TRN) ${n}`,
+    what: 'Delivery',
+    delivered: 'Delivered',
+    count: 'Quantity',
+    price: 'Price',
+    vat: (rate: number) => `VAT ${rate}%`,
+    total: 'Total',
+    line: (id: number, town: string) => `Order ${id} to ${town}`,
+    net: 'Without VAT',
+    toPay: 'Total to pay',
+    stamp: 'Paid',
+    write: (n: number) =>
+      n === 1 ? 'Write an invoice for 1 delivery' : `Write an invoice for ${n} deliveries`,
+    noAddress: 'First fill in the address of your company, under Invoices below.',
+    theirAddress: 'Address of the customer, if you know it',
+    theirTrn: 'Tax number of the customer, if they have one',
+    sure: (net: number, vat: number, total: number) =>
+      `${vat ? `AED ${fils(net)} and AED ${fils(vat)} VAT make AED ${fils(total)}` : `AED ${fils(total)}, without VAT`}. Look twice: an invoice cannot be changed afterwards.`,
+    make: 'Write the invoice',
+    all: 'Invoices',
+    aed: (n: number) => `AED ${fils(n)}`,
+    open: 'Not paid',
+    none: 'None yet. Open the shop of a customer above to write the first one.',
+    details: 'What stands on them about you',
+    address: 'Address',
+    ourTrn: 'Your tax number (TRN)',
+    withVat: 'With a tax number, every new invoice adds 5% VAT.',
+    withoutVat: 'Without a tax number, invoices have no VAT.',
+    save: 'Save these details',
+  },
   settings: {
     title: 'Settings',
     company: 'Everything here is saved at once, and every plan follows it.',

@@ -1,6 +1,7 @@
 // Demo companies and one account for each role. Runs only when DEMO_PASSWORD is set.
 import { and, eq, isNull, like, lt, sql } from 'drizzle-orm';
 import { COMPANY_ROLES, today } from '../shared/api.ts';
+import { EXAMPLE } from '../shared/invoice.ts';
 import { orders as board, drivers } from '../web/board/demo.ts';
 import { addUser } from './auth.ts';
 import { platform } from './db.ts';
@@ -39,7 +40,7 @@ export async function seed(password: string) {
     const made = await tx
       .insert(company)
       .values([
-        { name: 'Al Quoz Haulage', plan: 'standard', paidUntil: day(210) },
+        { name: 'Al Quoz Haulage', plan: 'standard', paidUntil: day(210), ...EXAMPLE },
         { name: 'Creek Couriers', plan: 'premium', paidUntil: day(96) },
         { name: 'Jebel Ali Pallets', plan: 'trial', paidUntil: day(12) },
         { name: 'Al Mina Freight', plan: 'standard', paidUntil: day(-9) },

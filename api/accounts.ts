@@ -1,6 +1,7 @@
 // Demo data for the accounts in accounts.txt. That file stays on the PC and out of the repository.
 import { and, eq, like, lt, sql } from 'drizzle-orm';
 import { type Role, today } from '../shared/api.ts';
+import { EXAMPLE } from '../shared/invoice.ts';
 import type { Stage } from '../shared/orders.ts';
 import { type Driver, firstFree, type Order } from '../web/board/plan.ts';
 import { addUser } from './auth.ts';
@@ -103,7 +104,7 @@ export async function seedAccounts(accounts: Account[]) {
   const companyId = await platform.transaction(async (tx) => {
     const [made] = await tx
       .insert(company)
-      .values({ name: COMPANY, plan: 'standard', paidUntil: sql`current_date + 365` })
+      .values({ name: COMPANY, plan: 'standard', paidUntil: sql`current_date + 365`, ...EXAMPLE })
       .returning();
     const companyId = (made as { id: string }).id;
     for (const { role, email, password } of accounts) {

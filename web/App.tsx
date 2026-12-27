@@ -295,6 +295,12 @@ const router = createRouter({
         lazyRouteComponent(() => import('./finances/Finances.tsx'), 'Finances'),
       ),
     }),
+    // For the Company Admin and the customer; the API refuses everyone else.
+    createRoute({
+      getParentRoute: () => root,
+      path: '/invoices/$id',
+      component: lazyRouteComponent(() => import('./finances/InvoicePage.tsx'), 'InvoicePage'),
+    }),
     createRoute({
       getParentRoute: () => root,
       path: '/settings',

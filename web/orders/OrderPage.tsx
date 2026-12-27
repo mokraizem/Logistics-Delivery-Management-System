@@ -141,6 +141,14 @@ export function OrderPage({ id, team, draft, onOpen }: Props) {
               <dd>
                 {o.bill.fee === null ? t.noPrice : text.companies.aed(o.bill.fee)}
                 {o.bill.paid && `, ${t.paid}`}
+                {o.bill.invoice && (
+                  <>
+                    <br />
+                    <Link to="/invoices/$id" params={{ id: String(o.bill.invoice.id) }}>
+                      {text.invoice.title(o.bill.invoice.number)}
+                    </Link>
+                  </>
+                )}
               </dd>
             </>
           )}

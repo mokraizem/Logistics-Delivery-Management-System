@@ -585,3 +585,122 @@
     transition: none;
   }
 }
+
+/* ---- Invoices ---- */
+
+.write {
+  margin-top: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--separator);
+}
+
+.write summary {
+  width: fit-content;
+  color: var(--action);
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.write > p {
+  margin-top: var(--s2);
+}
+
+.write form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+
+.write label {
+  display: grid;
+  gap: var(--s1);
+  color: var(--ink-2);
+}
+
+.write input {
+  color: var(--ink);
+}
+
+.write form p {
+  align-self: center;
+}
+
+.parts > .invoices {
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: var(--s3) var(--s8);
+}
+
+.invoices > h2 {
+  grid-column: 1 / -1;
+}
+
+.invoices ul {
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.invoices li a {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 64px 112px 72px;
+  gap: var(--s3);
+  padding: var(--s2);
+  border-top: 1px solid var(--separator);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.invoices li a:hover {
+  background: var(--surface);
+}
+
+.invoices li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.invoices li b:last-of-type {
+  text-align: right;
+}
+
+.invoices li small {
+  color: var(--problem);
+  font-size: 13px;
+}
+
+.invoices li[data-paid] small {
+  color: var(--ink-2);
+}
+
+.invoices h3 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 650;
+}
+
+.invoices form :is(p, label:first-of-type) {
+  grid-column: 1 / -1;
+}
+
+@container (max-width: 700px) {
+  .write form,
+  .parts > .invoices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .invoices li a {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+  }
+
+  .invoices li :is(span:nth-of-type(2), small) {
+    display: none;
+  }
+}

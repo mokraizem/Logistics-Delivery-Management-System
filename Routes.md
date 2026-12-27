@@ -19,6 +19,7 @@ A page that your role may not open sends you to your own first page. `/track`, `
 "/companies"    ->  "Companies": registered companies, their plan, payments and end date
 "/people"       ->  "People": employees and their roles
 "/finances"     ->  "Finances": who still has to pay, costs, what is left each month, and delivery prices
+"/invoices/12"  ->  "Invoice": one invoice with VAT, to print or save as a PDF (Company Admin, and its customer)
 "/reports"      ->  "Reports": how many deliveries of past days were on time, late or not delivered
 "/settings"     ->  "Settings": your own password; for the Company Admin also the depot, traffic, hours and name
 "/today"        ->  "Today": what needs someone now, for the Operations Manager
@@ -84,6 +85,8 @@ POST   "/api/finances/paid"           ->  "Mark deliveries as paid, or not paid 
 PUT    "/api/finances/fee/:id"        ->  "Give one unpaid order another price"
 POST   "/api/finances/costs"          ->  "Write down a cost"
 DELETE "/api/finances/costs/:id"      ->  "Remove a cost"
+POST   "/api/invoices"                ->  "Write an invoice for delivered orders (Company Admin)"
+GET    "/api/invoices/:id"            ->  "One invoice (Company Admin, and its customer)"
 
 GET    "/api/orders"                  ->  "List, search and sort orders"
 POST   "/api/orders"                  ->  "Create an order"

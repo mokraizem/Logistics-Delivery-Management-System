@@ -44,6 +44,36 @@ test.describe('Company Admin', () => {
     await expect(remove).toBeHidden();
   });
 
+  test('writes an invoice with VAT, and drags it to the printer', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.print = () => document.body.setAttribute('data-printed', '');
+    });
+    await page.goto('/finances');
+    await page
+      .getByTitle(/owes AED/)
+      .last()
+      .press('Enter');
+    await page.getByText(/^Write an invoice for/).click();
+    await page.getByLabel('Address of the customer, if you know it').fill('Street 9, Deira');
+    await expect(page.getByText(/VAT make AED [\d,.]+\. Look twice/)).toBeVisible();
+    await page.getByRole('button', { name: 'Write the invoice' }).click();
+    await expect(page).toHaveURL(/\/invoices\/\d+$/);
+    const sheet = page.getByRole('article', { name: /^Invoice \d+$/ });
+    await expect(sheet).toContainText('Tax Invoice');
+    await expect(sheet).toContainText('VAT 5%');
+    await expect(sheet).toContainText('Street 9, Deira');
+    const [from, to] = [
+      await sheet.getByRole('heading').boundingBox(),
+      await page.getByRole('button', { name: 'Print or save as PDF' }).boundingBox(),
+    ];
+    if (!from || !to) throw new Error('no desk');
+    await page.mouse.move(from.x + 40, from.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(to.x + 80, to.y + 60, { steps: 10 });
+    await page.mouse.up();
+    await expect(page.locator('body[data-printed]')).toBeAttached();
+  });
+
   test('sets the prices, and a new order says what it costs', async ({ page }) => {
     await page.goto('/finances');
     await page.getByLabel('AED for a delivery').fill('40');

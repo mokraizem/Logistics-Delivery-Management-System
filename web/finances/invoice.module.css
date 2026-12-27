@@ -1,0 +1,380 @@
+.page {
+  display: block;
+  overflow: auto;
+  container-type: inline-size;
+  background: var(--desk);
+  --desk: color-mix(in srgb, #a97c50, #3a2b22 var(--night));
+  --desk-edge: color-mix(in srgb, #8a6240, #2a1f19 var(--night));
+}
+
+.missing {
+  padding: var(--s8) var(--s6);
+}
+
+/* The window of the counting house. */
+.view {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 184px;
+  border-bottom: 10px solid var(--desk-edge);
+  background: linear-gradient(var(--sky-high), var(--sky-low) 80%);
+}
+
+.view header {
+  display: grid;
+  justify-items: start;
+  gap: var(--s1);
+  padding: var(--s5) var(--s6);
+}
+
+.view h1 {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 650;
+}
+
+.view a {
+  color: var(--ink);
+  font-weight: 550;
+}
+
+.city {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 0;
+}
+
+.sun {
+  position: absolute;
+  z-index: -2;
+  top: 26px;
+  right: 14%;
+  width: 56px;
+  height: 56px;
+}
+
+.desk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: center;
+  gap: var(--s6) var(--s8);
+  padding: var(--s6);
+}
+
+/* ---- The sheet ---- */
+
+.sheet {
+  position: relative;
+  flex: 0 1 760px;
+  min-width: 0;
+  padding: 0 var(--s8) var(--s8);
+  border-radius: 3px;
+  background: var(--surface);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.3),
+    0 10px 24px rgb(0 0 0 / 0.22);
+}
+
+.sheet > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 calc(-1 * var(--s8));
+  padding: var(--s5) var(--s8);
+  border-bottom: 2px solid var(--ink);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sheet > header:active {
+  cursor: grabbing;
+}
+
+.sheet h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s4);
+  font-size: 22px;
+  line-height: 30px;
+  font-weight: 650;
+}
+
+.sheet h2 span {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+
+.sheet > header b {
+  font-size: 28px;
+  line-height: 30px;
+}
+
+.example {
+  margin-top: var(--s3);
+  color: var(--ink-2);
+}
+
+.who {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  gap: var(--s6);
+  padding: var(--s5) 0 var(--s6);
+}
+
+.who p {
+  display: grid;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+
+.who :is(small, dt) {
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.who p b {
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.who dl {
+  display: grid;
+  align-content: start;
+}
+
+.who dd {
+  margin-bottom: var(--s2);
+  font-weight: 550;
+}
+
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.sheet :is(th, td) {
+  padding: var(--s2) var(--s2);
+  border-bottom: 1px solid var(--separator);
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.sheet :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+
+.sheet :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.sheet th {
+  color: var(--ink-2);
+  font-weight: 550;
+}
+
+.sheet tbody tr:hover {
+  background: color-mix(in srgb, var(--copy-yellow) 45%, transparent);
+}
+
+.sheet td a {
+  color: var(--action);
+  font-weight: 550;
+}
+
+.sheet td small {
+  display: block;
+  color: var(--ink-2);
+  font-size: 13px;
+}
+
+.sums {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: end;
+  gap: var(--s1) var(--s6);
+  margin-top: var(--s4);
+  text-align: right;
+}
+
+.sums :is(dt, dd):nth-last-of-type(1) {
+  margin-top: var(--s1);
+  padding-top: var(--s2);
+  border-top: 2px solid var(--ink);
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 650;
+}
+
+.stamp {
+  position: absolute;
+  left: var(--s8);
+  bottom: var(--s6);
+  padding: var(--s1) var(--s4);
+  border: 3px solid currentcolor;
+  border-radius: 6px;
+  color: color-mix(in srgb, #2c7a45, #7fcb95 var(--turn));
+  font-size: 22px;
+  line-height: 30px;
+  rotate: -7deg;
+}
+
+/* ---- The printer ---- */
+
+.page.page .printer:not([slot]) {
+  position: sticky;
+  top: var(--s6);
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  width: 176px;
+  height: auto;
+  padding: var(--s4);
+  border-radius: var(--r-card);
+  background: var(--desk-edge);
+  color: #fff;
+  font-weight: 550;
+}
+
+.page.page .printer[data-over]:not([slot]) {
+  outline: 3px solid #f6e27a;
+}
+
+.feed,
+.out {
+  fill: var(--surface);
+}
+
+.body {
+  fill: color-mix(in srgb, #dfe3e6, #6a7078 var(--night));
+}
+
+.slot {
+  fill: color-mix(in srgb, #3c4147, #17191c var(--night));
+}
+
+.ink {
+  fill: none;
+  stroke: var(--ink-2);
+  stroke-width: 2;
+}
+
+.lamp {
+  fill: #58b26f;
+}
+
+.out,
+.ink {
+  translate: 0 -26px;
+  clip-path: inset(26px 0 0);
+  transition:
+    translate 300ms ease-out,
+    clip-path 300ms ease-out;
+}
+
+:is(.printer:hover, .printer:focus-visible, .printer[data-over]) :is(.out, .ink) {
+  translate: 0 0;
+  clip-path: inset(0);
+}
+
+@container (max-width: 700px) {
+  .desk {
+    padding: var(--s4);
+  }
+
+  .sheet {
+    padding: 0 var(--s4) var(--s8);
+  }
+
+  .sheet > header {
+    margin: 0 calc(-1 * var(--s4));
+    padding: var(--s4);
+  }
+
+  .who {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+  }
+
+  /* The day and the quantity of one leave; the total says enough on a phone. */
+  .sheet :is(th, td):is(:nth-child(2), :nth-child(3)) {
+    display: none;
+  }
+
+  .stamp {
+    position: static;
+    display: table;
+    margin-top: var(--s4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .out,
+  .ink {
+    transition: none;
+  }
+}
+
+/* On paper there is only the sheet, and it is always day. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  :global(:is(html, body, #root, #root > div):has([data-invoice])) {
+    display: block;
+    height: auto;
+    background: none;
+  }
+
+  :global(#root > div:has([data-invoice]) > :is(header, footer)),
+  .view,
+  .printer.printer.printer {
+    display: none;
+  }
+
+  .page,
+  .desk {
+    display: block;
+    overflow: visible;
+    padding: 0;
+    background: none;
+    container-type: normal;
+  }
+
+  .sheet {
+    padding: 0;
+    box-shadow: none;
+    --night: 0%;
+    --turn: 0%;
+    --flip: 0%;
+    color: var(--ink);
+    color-scheme: light;
+  }
+
+  .sheet > header {
+    margin: 0;
+    padding: 0 0 var(--s3);
+  }
+
+  .sheet td a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .sheet :is(tr, .sums) {
+    break-inside: avoid;
+  }
+
+  .stamp {
+    bottom: 0;
+    left: 0;
+  }
+}

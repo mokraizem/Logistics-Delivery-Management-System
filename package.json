@@ -7,7 +7,7 @@
     "dev": "vite",
     "api": "node --watch api/start.ts",
     "build": "vite build",
-    "test": "node --test \"{web,api,shared}/**/*.test.ts\"",
+    "test": "node --test --test-concurrency=1 \"{web,api,shared}/**/*.test.ts\"",
     "check": "tsc && biome check .",
     "e2e": "playwright test"
   },

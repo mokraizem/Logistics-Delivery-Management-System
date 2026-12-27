@@ -34,12 +34,13 @@ export const NewCost = z.object({
   amount: dirhams.min(1),
   note: z.string().trim().max(200).nullable(),
 });
+const orderIds = z
+  .array(z.int().min(1).max(2_147_483_647))
+  .min(1)
+  .max(5000)
+  .refine((all) => new Set(all).size === all.length);
 export const Paid = z.object({
-  orders: z
-    .array(z.int().min(1).max(2_147_483_647))
-    .min(1)
-    .max(5000)
-    .refine((all) => new Set(all).size === all.length),
+  orders: orderIds,
   paid: z.boolean(),
 });
 export const NewPerson = z.object({ name, email, role: z.enum(COMPANY_ROLES), password });
@@ -71,14 +72,34 @@ const post = z
 export const VehicleMove = z.object({ from: post, to: post });
 const minute = z.int().min(0).max(1440);
 const hours = z.object({ from: minute, to: minute }).refine((s) => s.to - s.from >= 60);
+// Spaces and dashes are for people; the number is stored without them.
+const phone = z
+  .string()
+  .max(30)
+  .transform((p) => p.replace(/[\s()-]/g, ''))
+  .pipe(z.string().regex(/^\+971\d{8,9}$/));
+const street = z.string().trim().min(3).max(200);
+const trn = z
+  .string()
+  .transform((n) => n.replace(/[\s-]/g, '') || null)
+  .pipe(
+    z
+      .string()
+      .regex(/^\d{15}$/)
+      .nullable(),
+  );
 export const CompanySettings = z
   .object({
     name,
     depot: z.string().refine((t) => Object.hasOwn(PLACES, t)),
     traffic: z.int().min(TRAFFIC.from).max(TRAFFIC.to).multipleOf(TRAFFIC.step),
     hours,
+    address: street,
+    phone: phone.nullable(),
+    trn,
   })
   .partial();
+export const NewInvoice = z.object({ orders: orderIds, address: street.nullable(), trn });
 export const Shift = z.object({ from: minute, to: minute }).refine((s) => s.from < s.to);
 export const DayOff = z.object({ day: z.iso.date(), off: z.boolean() });
 
@@ -106,13 +127,6 @@ const parcelSpot = z
   .refine((s) => (s.step === 'shelf') === (s.shelf !== null));
 export const ParcelMove = z.object({ from: parcelSpot, to: parcelSpot });
 
-// Spaces and dashes are for people; the number is stored without them.
-const phone = z
-  .string()
-  .max(30)
-  .transform((p) => p.replace(/[\s()-]/g, ''))
-  .pipe(z.string().regex(/^\+971\d{8,9}$/));
-const street = z.string().trim().min(3).max(200);
 export const NewAddress = z.object({ name, phone, town, address: street });
 
 export const NewCustomer = z.object({ name, email, password, company: z.uuid() });
@@ -123,15 +137,7 @@ export const RegisterCompany = z.object({
     .string()
     .trim()
     .regex(/^[A-Za-z0-9][A-Za-z0-9/. -]{2,29}$/),
-  trn: z
-    .string()
-    .transform((n) => n.replace(/[\s-]/g, '') || null)
-    .pipe(
-      z
-        .string()
-        .regex(/^\d{15}$/)
-        .nullable(),
-    ),
+  trn,
   phone,
   depot: town,
   address: street,

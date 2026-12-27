@@ -7,7 +7,8 @@ import { canCreate } from '../shared/orders.ts';
 import { insider, Refused } from './auth.ts';
 import { inCompany, platform, type Tx } from './db.ts';
 import { NewCost, NewFee, NewPrices, Paid } from './forms.ts';
-import { company, cost, order } from './schema.ts';
+import { lastInvoices, sellerOf } from './invoices.ts';
+import { company, cost, invoice, order } from './schema.ts';
 
 const Id = z.object({ id: z.coerce.number().int().positive() });
 const MONTHS = 6;
@@ -60,6 +61,7 @@ export function financeRoutes(server: FastifyInstance) {
       const bill = {
         ...{ id: order.id, customer: order.customer, day: order.day },
         ...{ town: order.town, fee: order.fee },
+        invoice: { id: invoice.id, number: invoice.number },
       };
       const delivered = eq(order.stage, 'delivered');
       return {
@@ -72,14 +74,18 @@ export function financeRoutes(server: FastifyInstance) {
         owed: await tx
           .select(bill)
           .from(order)
+          .leftJoin(invoice, eq(invoice.id, order.invoiceId))
           .where(and(delivered, isNull(order.paidAt)))
           .orderBy(asc(order.day), asc(order.id)),
         paid: await tx
           .select(bill)
           .from(order)
+          .leftJoin(invoice, eq(invoice.id, order.invoiceId))
           .where(isNotNull(order.paidAt))
           .orderBy(desc(order.paidAt), desc(order.id))
           .limit(PAID),
+        seller: await sellerOf(tx),
+        invoices: await lastInvoices(tx),
       };
     });
   });
@@ -106,7 +112,7 @@ export function financeRoutes(server: FastifyInstance) {
     return { orders };
   });
 
-  /** One order at a price of its own, until it is paid. */
+  /** One order at a price of its own, until it is paid or stands on an invoice. */
   server.put('/api/finances/fee/:id', async (req) => {
     const me = await boss(req);
     const { id } = Id.parse(req.params);
@@ -115,7 +121,7 @@ export function financeRoutes(server: FastifyInstance) {
       tx
         .update(order)
         .set({ fee })
-        .where(and(eq(order.id, id), isNull(order.paidAt)))
+        .where(and(eq(order.id, id), isNull(order.paidAt), isNull(order.invoiceId)))
         .returning({ id: order.id }),
     );
     if (!done.length) throw new Refused(409, 'changed');

@@ -64,7 +64,12 @@ export type SavedOrder = OrderDetails & {
 export type OneOrder = SavedOrder & {
   events: OrderEvent[];
   /** What it costs, for those who order or plan. Older orders have no price. */
-  bill: { fee: number | null; paid: boolean } | null;
+  bill: {
+    fee: number | null;
+    paid: boolean;
+    /** Only for those who may read it. */
+    invoice: { id: number; number: number } | null;
+  } | null;
 };
 /** Everything the board and Today show about one day. */
 export type BoardDay = {

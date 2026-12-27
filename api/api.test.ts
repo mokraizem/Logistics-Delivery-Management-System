@@ -5,6 +5,7 @@ import pg from 'pg';
 import { type Company, type Me, today } from '../shared/api.ts';
 import type { Finances } from '../shared/finances.ts';
 import type { Fleet, Vehicle } from '../shared/fleet.ts';
+import { EXAMPLE, type Invoice } from '../shared/invoice.ts';
 import type { Load } from '../shared/load.ts';
 import type { BoardDay, MyDay, OrderList, Positions } from '../shared/orders.ts';
 import type { Report } from '../shared/reports.ts';
@@ -25,7 +26,7 @@ const { migrate } = await import('./migrate.ts');
 const { refreshDemo, seed, seedHistory, seedOrders } = await import('./seed.ts');
 const { server } = await import('./server.ts');
 const { drive, simulate } = await import('./sim.ts');
-const { company, user } = await import('./schema.ts');
+const { company, invoice, user } = await import('./schema.ts');
 
 const PASSWORD = 'only-for-this-test';
 
@@ -818,7 +819,7 @@ test('a delivery has a price, and only the Company Admin handles the money', asy
   const made = await desk.call('POST', '/api/orders', { ...fresh, kg: 41 });
   const url = `/api/orders/${made.body.id}`;
   const bill = async (who = desk) => (await who.call('GET', url)).body.bill;
-  assert.deepEqual(await bill(), { fee: 45, paid: false });
+  assert.deepEqual(await bill(), { fee: 45, paid: false, invoice: null });
   await boss.call('PUT', '/api/prices', { ...prices, start: 100 });
   await desk.call('PUT', url, { ...fresh, kg: 41, goods: 'other goods' });
   assert.equal((await bill()).fee, 45);
@@ -862,6 +863,66 @@ test('a delivery has a price, and only the Company Admin handles the money', asy
   const gone = `/api/finances/costs/${cost.body.id}`;
   assert.equal((await other.call('DELETE', gone)).status, 404);
   assert.equal((await boss.call('DELETE', gone)).status, 200);
+});
+
+test('an invoice is numbered, adds VAT, and stays as it was written', async () => {
+  const boss = await signIn('company@quoz.test');
+  const desk = await signIn('dispatcher@quoz.test');
+  const buyer = await signIn('customer@quoz.test');
+  const driver = await signIn('driver@quoz.test');
+  const other = await signIn('company@creek.test');
+  const mine = ((await buyer.call('GET', '/api/me')).body as Me).id;
+  const { rows } = await ownerPool.query(
+    `insert into "order" (company_id, driver_id, customer_id, customer, phone, town, address, goods, kg, minutes,
+      day, "from", "to", stage, fee)
+    select company_id, $2, id, 'Invoice Test', '+97140000000', 'Deira', 'Unit 1', 'boxes', 10, 30,
+      current_date, 540, 780, 'delivered', f from "user", unnest(array[27, 33, 50, null]) f where id = $1
+    returning id`,
+    [mine, ((await driver.call('GET', '/api/me')).body as Me).id],
+  );
+  const [a, b, c, unpriced] = rows.map((r) => r.id) as [number, number, number, number];
+  const write = (who: typeof boss, orders: number[], more = {}) =>
+    who.call('POST', '/api/invoices', { orders, address: null, trn: '', ...more });
+  for (const who of [desk, buyer]) assert.equal((await write(who, [a])).status, 403);
+  assert.equal((await write(other, [a])).status, 400); // no address of its own yet
+  await other.call('PATCH', '/api/settings', { address: 'Creek Street 1', phone: null, trn: '' });
+  assert.equal((await write(other, [a])).status, 409); // not theirs
+  assert.equal((await write(boss, [a, unpriced])).status, 409);
+  assert.equal((await write(boss, [a], { trn: '123' })).status, 400);
+
+  // Two at the same moment still get two numbers.
+  const [one, two] = await Promise.all([
+    write(boss, [a, b], { address: 'Deira, Street 2', trn: '100 0000 0000 0001' }),
+    write(boss, [c]),
+  ]);
+  assert.deepEqual([one.status, two.status], [201, 201]);
+  const read = async (who: typeof boss, id: number) =>
+    who.call('GET', `/api/invoices/${id}`) as Promise<{ status: number; body: Invoice }>;
+  const first = (await read(boss, one.body.id)).body;
+  const second = (await read(boss, two.body.id)).body;
+  assert.equal(Math.abs(first.number - second.number), 1);
+  assert.deepEqual(
+    [first.rate, first.seller.trn, first.customerTrn, first.paid, first.lines.map((l) => l.fee)],
+    [5, EXAMPLE.trn, '100000000000001', false, [27, 33]],
+  );
+  assert.equal((await write(boss, [a])).status, 409); // only once
+  assert.equal((await boss.call('PUT', `/api/finances/fee/${a}`, { fee: 1 })).status, 409);
+
+  assert.equal((await read(buyer, one.body.id)).body.number, first.number);
+  for (const who of [desk, other]) assert.equal((await read(who, one.body.id)).status, 404);
+  const bill = async (who: typeof boss) => (await who.call('GET', `/api/orders/${a}`)).body.bill;
+  assert.equal((await bill(buyer)).invoice.number, first.number);
+  assert.equal((await bill(desk)).invoice, null);
+
+  await boss.call('PATCH', '/api/settings', { address: 'Somewhere else' });
+  await boss.call('POST', '/api/finances/paid', { orders: [a, b], paid: true });
+  const later = (await read(boss, one.body.id)).body;
+  assert.deepEqual([later.seller, later.paid], [first.seller, true]);
+  const { rows: ours } = await ownerPool.query('select company_id from "user" where id = $1', [
+    mine,
+  ]);
+  const admin = { id: '', role: 'company_admin', companyId: ours[0].company_id };
+  await assert.rejects(inCompany(admin, (tx) => tx.update(invoice).set({ rate: 0 })));
 });
 
 // The last one, because it fills the database with months of orders.

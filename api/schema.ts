@@ -15,6 +15,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { PLANS, ROLES } from '../shared/api.ts';
 import { COSTS } from '../shared/finances.ts';
+import type { InvoiceLine, Seller } from '../shared/invoice.ts';
 import type { Hold, Size, Spot } from '../shared/load.ts';
 import { EVENTS, STAGES } from '../shared/orders.ts';
 import { PARCEL_EVENTS, STEPS } from '../shared/warehouse.ts';
@@ -143,6 +144,7 @@ export const order = pgTable('order', {
   createdAt: at('created_at').notNull().defaultNow(),
   fee: integer(),
   paidAt: at('paid_at'),
+  invoiceId: bigint('invoice_id', { mode: 'number' }),
 });
 
 export const orderEvent = pgTable('order_event', {
@@ -244,4 +246,18 @@ export const position = pgTable('position', {
   lat: doublePrecision().notNull(),
   kmh: integer().notNull(),
   phone: boolean().notNull().default(false),
+});
+
+export const invoice = pgTable('invoice', {
+  id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+  companyId: uuid('company_id').notNull(),
+  number: integer().notNull(),
+  day: date().notNull().default(sql`current_date`),
+  customerId: text('customer_id'),
+  customer: text().notNull(),
+  customerAddress: text('customer_address'),
+  customerTrn: text('customer_trn'),
+  seller: jsonb().$type<Seller>().notNull(),
+  lines: jsonb().$type<InvoiceLine[]>().notNull(),
+  rate: integer().notNull(),
 });

@@ -49,7 +49,7 @@ This file is the single source of truth. Update it at the end of every step, bef
 | Q7 | Is there a company name, logo or brand color? | **Answered 27 December: Claude picks.** The product is called **Dawnhaul** (8.21). It stands in `site.name` in `web/text.ts` and `web/text.ar.ts`, in `web/index.html` and in `web/icon.svg` |
 | Q12 | May someone without an account request a delivery, and from which company? | No. Since 27 December anyone can register as a customer of a company first (8.20) |
 | Q13 | Which phone number, e-mail, address and opening hours belong on the public site? | **Answered 27 December: made-up ones.** They are on `/contact`, which also says that they are made up (8.21) |
-| Q14 | Do prices include VAT, and does a company send invoices from here? | **Answered 27 December: yes, with made-up company details.** Not built yet; prices are without VAT until then |
+| Q14 | Do prices include VAT, and does a company send invoices from here? | **Answered 27 December: yes, with made-up company details.** Built (8.23); prices are without VAT and the invoice adds it |
 | Q8 | Are real GPS devices or driver phones available? | No; a simulator produces vehicle positions |
 | Q9 | Where will it be hosted? | On Vercel at mokraizem-logestics.vercel.app, see "Online, on Vercel" in section 5. A Linux server with Docker stays possible |
 | Q10 | Should companies pay their subscription by card inside the system? | No; the Super Admin sets each company's plan and end date by hand |
@@ -774,7 +774,7 @@ Each change is saved at once, and all but the password have Undo. The board, the
 
 **The prices, AED 25 up to 50 kg and AED 2 for each further 10 kg, are examples** and say so until somebody saves real ones. The demo costs are examples too.
 
-**Left out on purpose:** paying online (Q10); invoices as a document and VAT, because they need the legal name and tax number of the company (Q14); prices by distance or area, until Mohammed wants them.
+**Left out on purpose:** paying online (Q10); prices by distance or area, until Mohammed wants them.
 
 ### 8.20 Registering, and day or night everywhere (built 27 December 2026)
 
@@ -820,6 +820,20 @@ Mohammed wanted emails only if a free and easy way exists. It does: a normal Gma
 - Another mail server can be named in `MAIL_SERVER` when the server is started without Docker Compose.
 
 **Left out on purpose:** news about deliveries by email, and letters in only the reader's language (the server does not know which one it is).
+
+### 8.23 Invoices with VAT (built 27 December 2026)
+**Writing one:** in the finances, the opened shop of a customer has "Write an invoice". It takes every delivery that has no invoice yet, adds 5% VAT and shows the sum before anything is written. The address and tax number of the customer are typed there, and come back by themselves the next time.
+
+**The page** (`/invoices/$id`) is the counting house of the souk: the sheet lies on the desk, the city is in the window. **Drag the head of the sheet to the printer** to print it or save it as a PDF; a click on the printer does the same. A row lights up under the mouse, and its order opens with a click. On paper there is only the sheet, always in day colors. The Company Admin and the customer it belongs to can read it; the customer finds it on the order.
+
+**The rules**
+- What must stand on a UAE tax invoice is on it: the words Tax Invoice in both languages, a number that counts on without gaps in each company, the date, names, addresses and tax numbers, and for each line the day, quantity, price, VAT and total in AED. ([Xero, UAE VAT invoice requirements](https://www.xero.com/ae/guides/uae-vat-invoice-requirements/), read 27 December 2026. This is not tax advice.)
+- A company without a tax number writes a plain invoice without VAT.
+- An invoice is never changed: the database refuses it, and the invoice keeps its own copy of everything on it. The price of an order stays once it is on an invoice.
+- Prices are whole dirhams, so 5% is always exact to the fils.
+- **The details of the demo company are made up**, with the tax number 100000000000000, and its invoices say so. They are changed in the finances under Invoices.
+
+**Left out on purpose:** credit notes (the way to correct an invoice), sending it by email, choosing single deliveries, and the electronic invoices of the UAE.
 
 ## 9. Performance budgets
 

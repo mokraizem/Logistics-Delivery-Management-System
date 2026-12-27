@@ -38,7 +38,7 @@ import { inCompany, type Tx } from './db.ts';
 import { feeFor } from './finances.ts';
 import { NewHandler, NewOrder, NewStage, OrderSearch, PHOTO_LIMIT } from './forms.ts';
 import { room } from './plans.ts';
-import { order, orderEvent, user, vehicle } from './schema.ts';
+import { invoice, order, orderEvent, user, vehicle } from './schema.ts';
 import { leave } from './warehouse.ts';
 
 const Id = z.object({ id: z.coerce.number().int().min(1).max(2_147_483_647) });
@@ -52,6 +52,7 @@ const {
   handlerId: _h,
   fee: _f,
   paidAt: _p,
+  invoiceId: _i,
   ...columns
 } = getTableColumns(order);
 export const selectOrders = (tx: Tx) =>
@@ -155,11 +156,15 @@ export function orderRoutes(server: FastifyInstance) {
         .orderBy(orderEvent.id);
       const { fee, paidAt } = order;
       const [bill] = canCreate(me.role)
-        ? await tx.select({ fee, paidAt }).from(order).where(eq(order.id, id))
+        ? await tx
+            .select({ fee, paidAt, invoice: { id: invoice.id, number: invoice.number } })
+            .from(order)
+            .leftJoin(invoice, eq(invoice.id, order.invoiceId))
+            .where(eq(order.id, id))
         : [];
       return {
         ...found,
-        bill: bill ? { fee: bill.fee, paid: bill.paidAt !== null } : null,
+        bill: bill ? { fee: bill.fee, paid: bill.paidAt !== null, invoice: bill.invoice } : null,
         events: events.map(({ event, ...e }) => ({
           ...e,
           at: e.at.toISOString(),
