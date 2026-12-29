@@ -83,6 +83,11 @@ test('someone who registers confirms the address, and can choose a new password 
   assert.equal((await post('register/customer', { ...lina, company: made?.id })).status, 201);
   assert.equal(letters.length, 1);
   assert.equal(letters[0]?.to, lina.email);
+  // The button leads where the plain text does, and the picture comes along inside the letter.
+  assert.ok(
+    letters[0]?.text.includes(`href="${linkIn(letters[0].text).replaceAll('&', '&amp;')}"`),
+  );
+  assert.match(letters[0]?.text ?? '', /Content-ID: <sign>/i);
 
   const { cookie } = await signIn(lina.email, lina.password);
   assert.equal(await me(cookie), 'unconfirmed');
