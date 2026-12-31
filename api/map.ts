@@ -30,7 +30,9 @@ export function mapRoutes(server: FastifyInstance) {
     const me = await insider(req);
     if (!isPlanner(me.role)) throw new Refused(403, 'forbidden');
     const now = Date.now();
-    const { since } = z.object({ since: z.coerce.number().default(0) }).parse(req.query);
+    const { since } = z
+      .object({ since: z.coerce.number().min(0).max(8.64e15).default(0) })
+      .parse(req.query);
     const { driverId, at, lon, lat, kmh } = position;
     const points = await inCompany(me, (tx) =>
       tx

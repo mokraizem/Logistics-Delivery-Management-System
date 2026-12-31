@@ -226,7 +226,7 @@ export const PlanChanges = z.object({
     .refine((all) => new Set(all.map((c) => c.id)).size === all.length),
 });
 
-export const SORTS = ['id', 'customer', 'town', 'kg', 'day', 'stage', 'driver'] as const;
+const SORTS = ['id', 'customer', 'town', 'kg', 'day', 'stage', 'driver'] as const;
 export const OrderSearch = z.object({
   find: z.string().trim().max(100).default(''),
   stage: z.enum(STAGES).optional(),

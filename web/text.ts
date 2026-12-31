@@ -209,7 +209,7 @@ export const en = {
     too_heavy: 'The orders of this driver are too heavy for that vehicle.',
     outside: 'This driver has orders outside those hours. Move them on the board first.',
     no_proof: 'Add a photo, or a signature with a name.',
-    slow: 'Too many new accounts from your connection. Try again in an hour.',
+    slow: 'Too many tries from your connection. Try again in an hour.',
     failed: 'The server did not answer. Check your connection and try again.',
   } as Record<Problem, string>,
 
@@ -873,7 +873,7 @@ export const en = {
     hide: 'Hide',
     submit: 'Sign in',
     wrong: 'The email or password is not correct.',
-    slow: 'Too many attempts. Wait a minute and try again.',
+    slow: 'Too many attempts. Wait a quarter of an hour and try again.',
     road: 'Day or night',
     day: 'Day',
     night: 'Night',

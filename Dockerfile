@@ -23,8 +23,9 @@ FROM caddy:2-alpine AS site
 COPY Caddyfile /etc/caddy/Caddyfile
 COPY --from=build /app/dist /srv
 
-FROM node:26.15.1-bookworm-slim AS server
-RUN npm install --global pnpm@12.31.0
+FROM node:26.15.1-alpine AS server
+# pg_dump, for the daily copy of the online database: api/backup.ts
+RUN apk add --no-cache postgresql18-client && npm install --global pnpm@12.31.0
 WORKDIR /app
 RUN chown node:node /app
 USER node

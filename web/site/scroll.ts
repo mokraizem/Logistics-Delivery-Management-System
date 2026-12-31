@@ -27,4 +27,4 @@ export function startScroll() {
     },
   };
 }
-export { gsap, ScrollTrigger };
+export { gsap };

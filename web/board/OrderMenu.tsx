@@ -3,7 +3,7 @@ import { Menu, MenuItem, Popover, Separator, SubmenuTrigger, Text } from 'react-
 import { useText } from '../lang.tsx';
 import css from './board.module.css';
 
-export type DriverChoice = { id: string; name: string; note: string; possible: boolean };
+type DriverChoice = { id: string; name: string; note: string; possible: boolean };
 
 type Props = {
   anchor: RefObject<HTMLElement | null>;

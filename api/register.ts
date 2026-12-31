@@ -5,25 +5,13 @@ import { type Deliverer, today } from '../shared/api.ts';
 import { addUser, auth, Refused } from './auth.ts';
 import { platform } from './db.ts';
 import { NewCustomer, RegisterCompany } from './forms.ts';
+import { addressOf, tooMany } from './limit.ts';
 import { canMail } from './mail.ts';
 import { company } from './schema.ts';
 
-const MOST = 20;
-const HOUR = 3_600_000;
-// shortcut: counted in this process only, move it to the database when several servers share the work.
-const tries = new Map<string, number>();
-let since = Date.now();
-
 /** Each try costs a slow password hash and a letter, so one address gets only so many an hour. */
-export function count(req: FastifyRequest) {
-  if (Date.now() - since > HOUR) {
-    tries.clear();
-    since = Date.now();
-  }
-  const from = String(req.headers['x-forwarded-for'] ?? req.ip);
-  const n = (tries.get(from) ?? 0) + 1;
-  tries.set(from, n);
-  if (n > MOST) throw new Refused(429, 'slow');
+export async function count(req: FastifyRequest) {
+  if (await tooMany(`new ${addressOf(req)}`, 20, 60)) throw new Refused(429, 'slow');
 }
 
 const askToConfirm = (email: string) =>
@@ -43,7 +31,7 @@ export function registerRoutes(server: FastifyInstance) {
   });
 
   server.post('/api/register/customer', async (req, reply) => {
-    count(req);
+    await count(req);
     const { password, company: companyId, ...person } = NewCustomer.parse(req.body);
     const id = await platform.transaction(async (tx) => {
       const [found] = await tx
@@ -58,7 +46,7 @@ export function registerRoutes(server: FastifyInstance) {
   });
 
   server.post('/api/register/company', async (req, reply) => {
-    count(req);
+    await count(req);
     const { adminName, email, password, hours, ...details } = RegisterCompany.parse(req.body);
     const shift = { shiftFrom: hours.from, shiftTo: hours.to };
     const id = await platform.transaction(async (tx) => {
@@ -78,7 +66,7 @@ export function registerRoutes(server: FastifyInstance) {
 
   /** Once more to the same address, for whoever just signed in with it. */
   server.post('/api/register/again', async (req) => {
-    count(req);
+    await count(req);
     const headers = new Headers({ cookie: req.headers.cookie ?? '' });
     const found = await auth.api.getSession({ headers });
     if (!found || !canMail) throw new Refused(401, 'signed_out');

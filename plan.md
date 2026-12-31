@@ -1,7 +1,7 @@
 # Logistics & Delivery Management System: plan
 
-Last updated: 26 December 2026
-Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Step 6 done:** finances of a company with example prices (section 8.19). **27 December:** registering for customers and companies, and the day or night road on every page (section 8.20). Every planned step is built, except what waits for an answer in section 2. **Online** on Vercel (section 5). **A portfolio project**, not a real business (the owner, 27 December): names and details are made up, and it stays on free plans. **Name, contact page, and the hour of the van on every page** (section 8.21).
+Last updated: 31 December 2026
+Status: **Phase 2 done:** both languages, the database, sign-in, the seven roles, companies, people, and saved orders with a list and a page for each order. **Phase 3, step 1 done:** the dispatch board works on the saved orders, and the Operations Manager starts on Today. **Step 2 done:** the live map with simulated vehicles. **The main page's idea is on every page** (section 8.7). **Step 3 done:** problems, with a person for each and a suggested fix. **Phase 4, step 1 done:** the driver's phone view with location and proof of delivery (section 8.9). **Step 2 done:** fleet and drivers (section 8.10). **Step 3 done:** the route planner on real road times (section 8.11). **Step 4 done:** the 3D load planner (section 8.12). **Phase 4b done:** the warehouse (section 8.13). **Phase 5, step 1 done:** the customer's own area (section 8.14). **Step 2 done:** tracking without an account and the public story of a delivery (section 8.15). **Phase 6, step 1 done:** reports (section 8.16). **Step 2 done:** settings (section 8.17). **Step 3 done:** speed, accessibility and slop checks (sections 9 and 10). **Step 4 done:** production setup (section 5). **Step 5 done:** subscriptions with example prices (section 8.18). **Step 6 done:** finances of a company with example prices (section 8.19). **27 December:** registering for customers and companies, and the day or night road on every page (section 8.20). Every planned step is built, except what waits for an answer in section 2. **Online** on Vercel (section 5). **A portfolio project**, not a real business (the owner, 27 December): names and details are made up, and it stays on free plans. **Name, contact page, and the hour of the van on every page** (section 8.21). **31 December:** security: sign-in limits, daily backup, locked database (section 8.27).
 
 This file is the single source of truth. Update it at the end of every step, before the git commands are handed over.
 
@@ -117,7 +117,7 @@ Versions are the current stable releases, checked on the npm registry and contai
 | TypeScript | 7.1.2 | Types shared between front-end and API |
 | Vite | 8.4.6 | Fast rebuilds, simple static output that any container can serve |
 | TanStack Router | 1.172.1 | Typed routes and per-route code splitting, which keeps Three.js and the map out of pages that do not use them |
-| TanStack Query | 5.108.9 | Server data, caching, optimistic updates with rollback for drag and drop |
+| TanStack Query | 5.109.0 | Server data, caching, optimistic updates with rollback for drag and drop |
 | React Aria Components | 1.23.0 | Unstyled and accessible. Also covers tables, column resizing, long lists and keyboard drag and drop, so no separate table library |
 | Plain CSS with CSS Modules | built into Vite | Our design tokens are CSS variables; no styling library and no default look to remove |
 | MapLibre GL | 6.23.1 | Open-source map, no API key |
@@ -187,7 +187,7 @@ Docker's documentation says Linux containers receive file-change events only whe
 
 ### Commands
 ```
-copy .env.example .env                          once, before the first start
+copy .env.example .env                          once, before the first start; then fill in the passwords as the file says
 docker compose up --watch --build               start, then open http://localhost:5173
 docker compose down                             stop; add -v to also empty the database
 docker compose run --rm tools pnpm test         test the planning rules, the API and the separation of companies
@@ -202,14 +202,14 @@ docker compose run --rm tools pnpm add -E <package>
 - `vercel.json`: the finished site comes from Vercel's network; `/api` runs the `server` stage of our own `Dockerfile`, in Frankfurt. Same security headers as in `Caddyfile`.
 - **Database:** Neon (PostgreSQL), free plan, in Frankfurt, made in the project under Storage. Vercel gives its address to the server by itself. Our tables use nothing of PostGIS yet, so it is not switched on there.
 - **Settings** are on Vercel under Settings, Environment Variables: `APP_DB_PASSWORD`, `AUTH_SECRET`, `APP_URL`, `PORT`, `PGSSLMODE`, `DEMO_PASSWORD`, `DEMO_TIME`, `DEMO_COPY`. With `DEMO_COPY` the server makes up no accounts or orders of its own, except the five example companies (8.24); it only moves the demo orders to today.
-- **Data and accounts** are a copy of the app on the PC. These two commands replace everything online with what is on the PC now. The PC only gets read. They ask for `DATABASE_URL_UNPOOLED`, which is on Vercel under Storage:
+- **Data and accounts** were copied from the PC once, on 27 December 2026. Since then they are two separate databases. The script for that copy is gone on purpose: running it again would replace everything saved online and bring back old passwords.
+- **Backup:** once a day, between 02:00 and 03:00 in Dubai, Vercel calls `/api/backup` with a secret (`CRON_SECRET`). The server writes the whole database to the private store `dawnhaul-backups` on Vercel (Storage), one file a day, deleted by itself after 14 days. Neon can also go back up to 6 hours by itself on the free plan. To bring a copy back (replaces everything saved since): download the file from Vercel, put it in the project folder as `backup.dump`, and with the app running:
 
 ```
-docker compose cp copy-data.sh db:/tmp/copy-data.sh
-docker compose exec db bash /tmp/copy-data.sh
+docker compose cp backup.dump db:/tmp/backup.dump
+docker compose exec db bash -c 'read -rsp "DATABASE_URL_UNPOOLED: " to; pg_restore --clean --if-exists --no-owner --single-transaction -d "$to" /tmp/backup.dump'
 ```
 
-- From then on the PC and the online app are two separate databases. **Do not copy again:** it would replace everything saved online, and put every password back to the one on the PC, the Super Admin's too. The owner changed that one online on 27 December.
 - After about five minutes without visitors the server sleeps; the next visit waits a few seconds. Simulated vehicles only drive while it is awake.
 - Vercel's free plan is for personal, non-commercial use. Paying customers need the Pro plan, or our own server as below.
 
@@ -375,7 +375,7 @@ anime.js, Motion and GSAP can all animate the same element, and two libraries wr
 |---|---|---|---|
 | **Lenis** | 1.3.32, MIT | Smooth scrolling of long pages: public site, tracking page, reports | Tables, boards, maps, side panels; these keep native scrolling |
 | **GSAP** | 3.15.1, free GSAP license | Anything tied to scroll position, and long multi-step sequences: ScrollTrigger, MotionPath | Mounting, unmounting or reordering React components |
-| **Motion** | 15.0.3, MIT | Interface state: panels opening, cards changing column, list reorder, dragging on boards and lists, including the time marker, press feedback | Scroll stories, SVG drawing |
+| **Motion** | 15.0.4, MIT | Interface state: panels opening, cards changing column, list reorder, dragging on boards and lists, including the time marker, press feedback | Scroll stories, SVG drawing |
 | **anime.js** | 5.1.0, MIT | SVG: drawing route lines, moving a marker along a path, changing stage symbols, chart transitions, and playing time forward | React layout, page scroll |
 | **Three.js** | 0.188.0 (r188), MIT | Real 3D: the city on the sign-in page (built), then truck loading, public opening, later the warehouse | Decoration behind content |
 
@@ -873,6 +873,20 @@ Asked for by the owner: every page on a phone has the design and the content of 
 - **Main page:** up to 600px wide the camera of the city sees more to both sides and the skyline stands above the sign (`web/city.ts`). The bulb sentence is there when the screen is at least about 480px high without the road (`web/city-sign.ts`); on smaller phones it would stand on the sign.
 - **Orders:** three columns with all eight facts in them. **Board:** stages, day and map are back; the map stands under the drivers. **Fleet:** names stay, hours and days off are pushed past them. **Warehouse:** the pictures of the warehouses are back. **Live map:** says again that the vehicles are simulated.
 - **Fields** have 16px letters on a touch screen, because an iPhone zooms into the page for anything smaller.
+
+### 8.27 Security (built 31 December 2026)
+Asked for by the owner as a list of 14 points. What stands where:
+
+- **Keys and passwords:** only in `.env` and in Vercel's settings, where they cannot be read back. `.env.example` has empty fields. All commits on GitHub were searched: none of the owner's own passwords or keys is in them, only the old development values of `.env.example` and the demo sign-ins of `public-accounts.txt`, which the owner decided to leave there (31 December).
+- **Own data only:** every address of the API checks who asks, and the database checks again (row-level security). A test calls every address without signing in.
+- **Input:** `api/forms.ts` checks everything that comes in. What the database cannot store is answered as bad input, not as a fault.
+- **Guessing passwords:** in a quarter of an hour 8 wrong ones for an account from one place, 40 for an account from anywhere, 40 from one place. New accounts: 20 an hour from one place. Counted in the database (`api/limit.ts`), so a restart does not forget.
+- **Sign-in service:** only the five addresses the pages use are open (`DOORS` in `api/server.ts`).
+- **HTTPS:** Vercel and Caddy send every visitor to HTTPS; the server talks to the online database only encrypted.
+- **Passwords** are kept as scrypt hashes with a salt of their own; links from emails are kept as hashes too.
+- **Database:** the login of the app cannot read sessions, passwords or counters, and Neon's own web logins get nothing (`018-security.sql`).
+- **Errors:** visitors get a short code, the details stay in the server's log.
+- **Not covered:** a second step at sign-in, and a scan of the system packages in the container images.
 
 ## 9. Performance budgets
 

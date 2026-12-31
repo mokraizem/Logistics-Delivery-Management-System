@@ -1,14 +1,16 @@
 import { DrizzleQueryError, eq, sql } from 'drizzle-orm';
-import Fastify, { type FastifyRequest } from 'fastify';
+import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { Company, CompanyRole, Me, Person } from '../shared/api.ts';
 import { addUser, auth, insider, mailboxOf, need, Refused, whoIs } from './auth.ts';
+import { backupRoutes } from './backup.ts';
 import { boardRoutes } from './board.ts';
-import { inCompany, platform } from './db.ts';
+import { env, inCompany, platform } from './db.ts';
 import { financeRoutes } from './finances.ts';
 import { fleetRoutes } from './fleet.ts';
 import { CompanyChange, CompanySettings, NewCompany, NewPerson, PersonChange } from './forms.ts';
 import { invoiceRoutes } from './invoices.ts';
+import { addressOf, takeBack, tooMany } from './limit.ts';
 import { loadRoutes } from './load.ts';
 import { canMail } from './mail.ts';
 import { mapRoutes } from './map.ts';
@@ -21,7 +23,13 @@ import { shipmentRoutes } from './shipments.ts';
 import { trackingRoutes } from './tracking.ts';
 import { warehouseRoutes } from './warehouse.ts';
 
-export const server = Fastify({ logger: process.env.NODE_ENV !== 'test' });
+export const server = Fastify({
+  logger: process.env.NODE_ENV !== 'test',
+  // An address that cannot be read never reaches the routes below.
+  frameworkErrors: (_error, _req, reply: FastifyReply) => {
+    reply.code(400).send({ problem: 'invalid' });
+  },
+});
 
 const Id = z.object({ id: z.uuid() });
 const code = (e: unknown) =>
@@ -31,10 +39,18 @@ server.setErrorHandler((error, req, reply) => {
   if (error instanceof Refused) return reply.code(error.status).send({ problem: error.problem });
   if (error instanceof z.ZodError) return reply.code(400).send({ problem: 'invalid' });
   if (code(error) === '23505') return reply.code(409).send({ problem: 'email_taken' });
+  // Something the database cannot store, such as the year 0 or a character that is not one.
+  if (/^2[23]/.test(code(error) ?? '')) return reply.code(400).send({ problem: 'invalid' });
   const status = (error as { statusCode?: number }).statusCode ?? 500;
   if (status < 500) return reply.code(status).send({ problem: 'invalid' });
   req.log.error(error);
   return reply.code(500).send({ problem: 'failed' });
+});
+
+server.setNotFoundHandler((_req, reply) => reply.code(404).send({ problem: 'not_found' }));
+// What one person may read must not stay behind in a cache for the next.
+server.addHook('onRequest', async (_req, reply) => {
+  reply.header('cache-control', 'no-store');
 });
 
 server.get('/api/health', async () => {
@@ -42,17 +58,43 @@ server.get('/api/health', async () => {
   return { ok: true };
 });
 
+/** All that the pages use of Better Auth. Everything else it can do stays shut. */
+const DOORS = [
+  'sign-in/email',
+  'sign-out',
+  'request-password-reset',
+  'reset-password',
+  'verify-email',
+];
+/** Wrong passwords in a quarter of an hour: for one account from one place, for one account, from one place. */
+const guesses = (from: string, email: string): [key: string, most: number][] => [
+  [`sign-in ${from} ${email}`, 8],
+  [`sign-in ${email}`, 40],
+  [`sign-in ${from}`, 40],
+];
+
 server.all('/api/auth/*', async (req, reply) => {
+  const door = (req.params as { '*': string })['*'];
+  if (!DOORS.includes(door)) throw new Refused(404, 'not_found');
+  const { email } = (req.body ?? {}) as { email?: unknown };
+  const tries =
+    door === 'sign-in/email'
+      ? guesses(addressOf(req), String(email).toLowerCase().slice(0, 200))
+      : [];
+  // Counted before the password is looked at, so many tries at the same moment do not slip through.
+  const full = await Promise.all(tries.map(([key, most]) => tooMany(key, most, 15)));
+  if (full.includes(true)) throw new Refused(429, 'slow');
   const headers = new Headers();
   for (const [name, value] of Object.entries(req.headers))
     if (value) headers.set(name, String(value));
   const answer = await auth.handler(
-    new Request(new URL(req.url, `http://${req.headers.host}`), {
+    new Request(new URL(req.url, env('APP_URL')), {
       method: req.method,
       headers,
       body: req.body ? JSON.stringify(req.body) : undefined,
     }),
   );
+  if (answer.ok && tries.length) await takeBack(tries.map(([key]) => key));
   reply.code(answer.status).headers(Object.fromEntries(answer.headers));
   const cookies = answer.headers.getSetCookie();
   if (cookies.length) reply.header('set-cookie', cookies);
@@ -94,7 +136,7 @@ server.get('/api/companies', async (req): Promise<Company[]> => {
 
 server.post('/api/companies', async (req, reply) => {
   await need(req, 'super_admin');
-  if (canMail) count(req);
+  if (canMail) await count(req);
   const { name, adminName, adminEmail, password } = NewCompany.parse(req.body);
   const id = await platform.transaction(async (tx) => {
     // A new company starts on a 30-day trial.
@@ -142,7 +184,7 @@ server.get('/api/people', async (req): Promise<Person[]> => {
 
 server.post('/api/people', async (req, reply) => {
   const me = await companyAdmin(req);
-  if (canMail) count(req);
+  if (canMail) await count(req);
   const { password, ...person } = NewPerson.parse(req.body);
   const id = await inCompany(me, async (tx) => {
     if (person.role !== 'customer') await room(tx, me.companyId, 'people');
@@ -208,3 +250,4 @@ invoiceRoutes(server);
 reportRoutes(server);
 registerRoutes(server);
 warehouseRoutes(server);
+backupRoutes(server);

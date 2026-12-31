@@ -99,7 +99,110 @@ test('nobody gets in without a valid account', async () => {
     headers: { origin: env('APP_URL') },
     payload: { name: 'Stranger', email: 'stranger@demo.test', password: PASSWORD },
   });
-  assert.equal(signUp.statusCode, 400);
+  assert.equal(signUp.statusCode, 404);
+});
+
+test('a stranger gets nothing from any address of the API but the public ones', async () => {
+  const PUBLIC = [
+    ...['GET /api/health', 'GET /api/register/companies', 'GET /api/track/:code'],
+    ...['POST /api/register/customer', 'POST /api/register/company'],
+  ];
+  const { readdir, readFile } = await import('node:fs/promises');
+  const folder = new URL('./', import.meta.url);
+  const files = (await readdir(folder)).filter((f) => f.endsWith('.ts') && !f.includes('.test.'));
+  const code = await Promise.all(files.map((f) => readFile(new URL(f, folder), 'utf8')));
+  const routes = [
+    ...code.join('\n').matchAll(/server\.(get|post|put|patch|delete)\(\s*'(\/api[^']*)'/g),
+  ].map(([, method = '', url = '']) => [method.toUpperCase(), url] as const);
+  assert.ok(routes.length > 50, `found ${routes.length}`);
+  for (const [method, url] of routes) {
+    if (PUBLIC.includes(`${method} ${url}`)) continue;
+    const answer = await server.inject({ method: method as 'GET', url: url.replace(/:\w+/g, '1') });
+    const closed = url === '/api/backup' ? 404 : 401;
+    assert.equal(answer.statusCode, closed, `${method} ${url}`);
+  }
+});
+
+test('wrong passwords are slowed down for the account and the place they come from', async () => {
+  const email = 'operations@quoz.test';
+  const tryIt = async (password: string, from: string) => {
+    const answer = await server.inject({
+      method: 'POST',
+      url: '/api/auth/sign-in/email',
+      headers: { origin: env('APP_URL'), 'x-forwarded-for': from },
+      payload: { email, password },
+    });
+    return answer.statusCode;
+  };
+  // All at the same moment, and in between a right one, which does not count.
+  assert.equal(await tryIt(PASSWORD, '203.0.113.1'), 200);
+  const all = await Promise.all(Array.from({ length: 12 }, () => tryIt('wrong', '203.0.113.1')));
+  assert.equal(all.filter((s) => s === 401).length, 8);
+  assert.equal(all.filter((s) => s === 429).length, 4);
+  assert.equal(await tryIt(PASSWORD, '203.0.113.1'), 429);
+  assert.equal(await tryIt(PASSWORD, '203.0.113.2'), 200);
+  await ownerPool.query("update attempt set until = now() - interval '1 second'");
+  assert.equal(await tryIt(PASSWORD, '203.0.113.1'), 200);
+});
+
+test('bad input is refused, and no answer tells how the server works', async () => {
+  const { call, cookie } = await signIn('company@quoz.test');
+  const person = {
+    name: 'Nul \0 Byte',
+    email: 'nul@quoz.test',
+    role: 'driver',
+    password: PASSWORD,
+  };
+  const cost = { day: '0000-01-01', kind: 'fuel', amount: 5, note: null };
+  const bad = [
+    await call('POST', '/api/people', person),
+    await call('POST', '/api/finances/costs', cost),
+    await call('GET', '/api/positions?since=1e300'),
+    await call('GET', '/api/board?day=yesterday'),
+    await call('GET', "/api/orders/1'%20or%201=1"),
+    await call('GET', '/api/orders/%zz'),
+  ];
+  for (const [i, answer] of bad.entries())
+    assert.deepEqual([answer.status, answer.body], [400, { problem: 'invalid' }], String(i));
+  const broken = await server.inject({
+    method: 'POST',
+    url: '/api/people',
+    headers: { cookie, 'content-type': 'application/json' },
+    payload: '{"name":',
+  });
+  assert.deepEqual([broken.statusCode, broken.json()], [400, { problem: 'invalid' }]);
+  assert.deepEqual((await call('GET', '/api/nothing')).body, { problem: 'not_found' });
+  const search = await call('GET', `/api/orders?find=${encodeURIComponent("' or 1=1 --")}`);
+  assert.deepEqual([search.status, search.body.orders], [200, []]);
+  const me = await server.inject({ url: '/api/me', headers: { cookie } });
+  assert.equal(me.headers['cache-control'], 'no-store');
+});
+
+test('passwords are kept as hashes, and the login of the app cannot read them', async () => {
+  const { rows } = await ownerPool.query('select password from account');
+  // A salt of 16 bytes and a scrypt key of 64.
+  assert.ok(rows.length && rows.every((r) => /^[0-9a-f]{32}:[0-9a-f]{128}$/.test(r.password)));
+  const [a, b] = await platform.select().from(company);
+  assert.ok(a && b);
+  const boss = { id: 'nobody', role: 'company_admin', companyId: a.id };
+  for (const table of ['session', 'account', 'verification', 'attempt', 'migration', 'plan'])
+    await assert.rejects(
+      inCompany(boss, (tx) => tx.execute(`select * from ${table}`)),
+      table,
+    );
+  const { rows: theirs } = await ownerPool.query('select id from "user" where company_id = $1', [
+    b.id,
+  ]);
+  await assert.rejects(
+    inCompany(boss, (tx) =>
+      tx.execute(
+        `insert into account (account_id, provider_id, user_id) values ('x', 'x', '${theirs[0].id}')`,
+      ),
+    ),
+  );
+  const { rows: open } = await ownerPool.query(`select relname from pg_class
+    where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`);
+  assert.deepEqual(open, []);
 });
 
 test('one company cannot see or change the people of another', async () => {

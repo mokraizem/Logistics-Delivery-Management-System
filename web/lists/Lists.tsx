@@ -21,7 +21,7 @@ export type Item = {
   actions?: { text: string; go: () => void }[];
 };
 /** What a list itself stands for, such as the price of a plan. A click changes it. */
-export type About = { text: string; mark?: string; label: string; go: () => void };
+type About = { text: string; mark?: string; label: string; go: () => void };
 export type Note = { text: string; problem?: boolean; undo?: () => void } | null;
 
 type Props = {

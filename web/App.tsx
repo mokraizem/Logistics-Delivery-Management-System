@@ -187,7 +187,16 @@ const drive = createRoute({
 });
 const oneStop = createRoute({ getParentRoute: () => drive, path: '$id' });
 const TrackPage = lazyRouteComponent(() => import('./site/TrackPage.tsx'), 'TrackPage');
+/** Instead of the text of the error, which is for us and not for visitors. */
+function Broken() {
+  return (
+    <p role="alert" className={css.message}>
+      {useText().problem.failed}
+    </p>
+  );
+}
 const router = createRouter({
+  defaultErrorComponent: Broken,
   routeTree: root.addChildren([
     createRoute({ getParentRoute: () => root, path: '/', component: Home }),
     createRoute({ getParentRoute: () => root, path: '/track', component: TrackPage }),

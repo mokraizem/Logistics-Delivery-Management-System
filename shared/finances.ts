@@ -26,7 +26,7 @@ export type Bill = {
   /** Once it stands on an invoice, its price stays. */
   invoice: { id: number; number: number } | null;
 };
-export type Month = {
+type Month = {
   /** As 2026-12. */
   month: string;
   /** What the deliveries of the month are worth, paid or not. */

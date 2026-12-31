@@ -120,6 +120,12 @@ export const verification = pgTable('verification', {
   ...made,
 });
 
+export const attempt = pgTable('attempt', {
+  key: text().primaryKey(),
+  n: integer().notNull(),
+  until: at('until').notNull(),
+});
+
 export const order = pgTable('order', {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   companyId: uuid('company_id').notNull(),

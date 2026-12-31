@@ -57,6 +57,7 @@ The pages talk to these. They answer only to someone who is signed in, except si
 
 ```
 GET    "/api/health"                  ->  "Is the server running?"
+GET    "/api/backup"                  ->  "Copy the online database", only for Vercel, once a day
 POST   "/api/auth/sign-in/email"      ->  "Sign in"
 POST   "/api/auth/request-password-reset"  ->  "Send me a link for a new password"
 POST   "/api/password"                ->  "Send the link to my own mailbox", when signed in

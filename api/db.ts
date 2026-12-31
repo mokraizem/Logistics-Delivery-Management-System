@@ -16,6 +16,8 @@ const online = Boolean(process.env.PGHOST_UNPOOLED);
 // "Today" in the database is the day in Dubai, also on a hosted database that runs on UTC.
 const at = {
   host: env(online ? 'PGHOST_UNPOOLED' : 'DB_HOST'),
+  // Over the internet only encrypted, and only to a server that proves who it is.
+  ssl: online,
   database: env(online ? 'PGDATABASE' : 'DB_NAME'),
   onConnect: async (db: pg.ClientBase) => {
     await db.query("set timezone to 'Asia/Dubai'");
@@ -26,7 +28,13 @@ export const ownerPool = new pg.Pool({
   user: online ? env('PGUSER') : 'owner',
   password: env(online ? 'PGPASSWORD' : 'DB_PASSWORD'),
 });
-const appPool = new pg.Pool({ ...at, user: 'app', password: env('APP_DB_PASSWORD') });
+const appPool = new pg.Pool({
+  ...at,
+  user: 'app',
+  password: env('APP_DB_PASSWORD'),
+  // One slow question must not keep the others waiting.
+  statement_timeout: 15_000,
+});
 
 /** Sees every company. For sign-in, Super Admin and start-up only. */
 export const platform = drizzle(ownerPool, { schema });

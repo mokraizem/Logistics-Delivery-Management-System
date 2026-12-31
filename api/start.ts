@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { today } from '../shared/api.ts';
 import { readAccounts, refresh, seedAccounts } from './accounts.ts';
 import { addExampleCompanies } from './example-companies.ts';
+import { forgetAttempts } from './limit.ts';
 import { forget } from './map.ts';
 import { migrate } from './migrate.ts';
 import { refreshDemo, seed, seedHistory, seedMoney, seedOrders } from './seed.ts';
@@ -41,7 +42,10 @@ if (DEMO_PASSWORD) {
     renew().catch((e) => console.error('The demo day was not renewed:', e));
   }, 60_000).unref();
 }
-const tidy = () => forget().catch((e) => console.error('Old positions were not removed:', e));
+const tidy = () =>
+  Promise.all([forget(), forgetAttempts()]).catch((e) =>
+    console.error('Old positions and attempts were not removed:', e),
+  );
 await tidy();
 setInterval(tidy, 600_000).unref();
 
